@@ -1,25 +1,11 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
-  Flame, 
   Search, 
-  SlidersHorizontal, 
-  RotateCcw, 
-  ShieldCheck, 
-  ShoppingBag, 
-  Sparkles, 
-  Check, 
-  Filter, 
   X, 
-  Layers, 
   ArrowUpDown, 
-  Truck,
   MessageCircle,
-  HelpCircle,
-  Clock,
-  PhoneCall,
-  Star,
-  Calculator,
-  LayoutGrid
+  Filter,
+  ShoppingBag
 } from 'lucide-react';
 import { 
   ProductCategory, 
@@ -29,7 +15,6 @@ import {
   Coupon,
   CustomerReview, 
   NicotineStrength, 
-  FlavorProfile,
   POSSale,
   POSSaleItem,
   StockMovement,
@@ -497,7 +482,12 @@ export default function App() {
   }, []);
 
   // Admin Order & Coupon Handlers
-  const handleUpdateOrderStatus = (orderId: string, newStatus: Order['status'], courier?: Order['courier'], trackingNum?: string) => {
+  const handleUpdateOrderStatus = (
+    orderId: string,
+    newStatus: Order['status'],
+    courier?: Order['courier'],
+    trackingNum?: string
+  ) => {
     setOrders((prev) =>
       prev.map((ord) =>
         ord.orderId === orderId
@@ -715,10 +705,14 @@ export default function App() {
 
   // Distinct Brands with count for the active category
   const availableBrandsWithCounts = useMemo(() => {
-    const relevantProducts = activeCategory === 'all' || activeCategory === 'admin-pos' || activeCategory === 'order' || activeCategory === 'feedback'
-      ? products 
-      : products.filter(p => p.category === activeCategory);
-    
+    const relevantProducts =
+      activeCategory === 'all' ||
+      activeCategory === 'admin-pos' ||
+      activeCategory === 'order' ||
+      activeCategory === 'feedback'
+        ? products
+        : products.filter((p) => p.category === activeCategory);
+
     const brandMap: Record<string, number> = {};
     relevantProducts.forEach((p) => {
       brandMap[p.brand] = (brandMap[p.brand] || 0) + 1;
@@ -736,7 +730,7 @@ export default function App() {
 
   // Array of brand names
   const availableBrands = useMemo(() => {
-    return availableBrandsWithCounts.map(b => b.brand);
+    return availableBrandsWithCounts.map((b) => b.brand);
   }, [availableBrandsWithCounts]);
 
   // Cart Calculations
@@ -750,17 +744,28 @@ export default function App() {
 
   // Cart Actions (immutable updates safe under React 19 StrictMode)
   const handleAddToCart = (
-    product: Product, 
-    options?: { strength?: NicotineStrength; color?: string; resistance?: string; packSize?: string; quantity?: number }
+    product: Product,
+    options?: {
+      strength?: NicotineStrength;
+      color?: string;
+      resistance?: string;
+      packSize?: string;
+      quantity?: number;
+    }
   ) => {
     const qty = Math.max(1, options?.quantity || 1);
-    const strength = options?.strength || product.defaultStrength || (product.strengthOptions && product.strengthOptions[0]);
+    const strength =
+      options?.strength ||
+      product.defaultStrength ||
+      (product.strengthOptions && product.strengthOptions[0]);
     const color =
       options?.color ||
       (product.colorOptions && product.colorStock
-        ? product.colorOptions.find((c) => (product.colorStock?.[c] ?? 1) > 0) || product.colorOptions[0]
+        ? product.colorOptions.find((c) => (product.colorStock?.[c] ?? 1) > 0) ||
+          product.colorOptions[0]
         : product.colorOptions && product.colorOptions[0]);
-    const resistance = options?.resistance || (product.resistanceOptions && product.resistanceOptions[0]);
+    const resistance =
+      options?.resistance || (product.resistanceOptions && product.resistanceOptions[0]);
     const packSize = options?.packSize || product.packSize;
 
     const latestProd = products.find((p) => p.id === product.id) || product;
@@ -786,7 +791,8 @@ export default function App() {
       if (existingIdx > -1) {
         const currentQty = prev[existingIdx].quantity;
         const desiredQty = currentQty + qty;
-        const clampedQty = maxColorQty !== undefined ? Math.min(maxColorQty, desiredQty) : desiredQty;
+        const clampedQty =
+          maxColorQty !== undefined ? Math.min(maxColorQty, desiredQty) : desiredQty;
         if (maxColorQty !== undefined && desiredQty > maxColorQty) {
           showToast(`Only ${maxColorQty} left in stock for ${color}.`);
         }
@@ -829,7 +835,8 @@ export default function App() {
           typeof latestProd.colorStock[item.selectedColor] === 'number'
             ? Math.max(0, latestProd.colorStock[item.selectedColor])
             : undefined;
-        const clampedQty = maxColorQty !== undefined ? Math.min(maxColorQty, newQty) : newQty;
+        const clampedQty =
+          maxColorQty !== undefined ? Math.min(maxColorQty, newQty) : newQty;
         if (maxColorQty !== undefined && newQty > maxColorQty) {
           showToast(`Only ${maxColorQty} left in stock for ${item.selectedColor}.`);
         }
@@ -864,7 +871,6 @@ export default function App() {
 
   // Shared Order Recording Pipeline (Storefront + Owner Order Assist)
   const recordOrderSideEffects = (order: Order, sourceLabel: string): Order => {
-    // 1. Apply Loyalty Points if customer has an account
     const normOrderPhone = normalizePhoneNumber(order.customer.phone || '');
     const normOrderEmail = (order.customer.email || '').trim().toLowerCase();
     const matchedAccount = customerAccounts.find(
@@ -878,10 +884,18 @@ export default function App() {
     let updatedPointsBalance: number | undefined;
 
     if (matchedAccount) {
-      const redeemed = Math.max(0, Math.min(matchedAccount.pointsBalance, order.pointsRedeemed || 0));
+      const redeemed = Math.max(
+        0,
+        Math.min(matchedAccount.pointsBalance, order.pointsRedeemed || 0)
+      );
       const earned =
         order.pointsEarned !== undefined ? order.pointsEarned : calculateEarnedPoints(order.total);
-      const updatedAccount = applyOrderPointsToAccount(matchedAccount, order.orderId, redeemed, earned);
+      const updatedAccount = applyOrderPointsToAccount(
+        matchedAccount,
+        order.orderId,
+        redeemed,
+        earned
+      );
       updatedPointsBalance = updatedAccount.pointsBalance;
 
       setCustomerAccounts((prev) =>
@@ -896,7 +910,6 @@ export default function App() {
       };
     }
 
-    // 2. Save order & upsert customer CRM record
     setOrders((prev) => [finalizedOrder, ...prev]);
     upsertCustomerCRM({
       fullName: finalizedOrder.customer.fullName,
@@ -908,7 +921,6 @@ export default function App() {
       pointsBalance: updatedPointsBalance
     });
 
-    // Update coupon usage count if used
     let updatedCouponForCloud: Coupon | null = null;
     if (finalizedOrder.couponCode) {
       const matchedCoupon = coupons.find(
@@ -926,7 +938,6 @@ export default function App() {
       );
     }
 
-    // 3. Automatically deduct inventory (both total stockCount and per-color colorStock)
     const dateStr = new Date().toISOString().split('T')[0];
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const orderedItemsByProductId = new Map<string, CartItem[]>();
@@ -957,11 +968,11 @@ export default function App() {
       }
 
       const trackedColorValues = nextColorStock
-        ? (prod.colorOptions && prod.colorOptions.length > 0
-            ? prod.colorOptions
-                .map((c) => nextColorStock![c])
-                .filter((v): v is number => typeof v === 'number')
-            : Object.values(nextColorStock))
+        ? prod.colorOptions && prod.colorOptions.length > 0
+          ? prod.colorOptions
+              .map((c) => nextColorStock![c])
+              .filter((v): v is number => typeof v === 'number')
+          : Object.values(nextColorStock)
         : [];
       const hasTrackedColors = trackedColorValues.length > 0;
       const anyTrackedColorAvailable = trackedColorValues.some((qty) => qty > 0);
@@ -997,7 +1008,6 @@ export default function App() {
       })
     );
 
-    // 4. Log Stock Movements for each ordered item
     const runningStockMap = new Map<string, number>();
     products.forEach((p) => runningStockMap.set(p.id, p.stockCount ?? (p.inStock ? 20 : 0)));
 
@@ -1016,6 +1026,7 @@ export default function App() {
         productId: it.product.id,
         productName: `${it.product.name}${variantTag}`,
         category: it.product.category,
+        selectedColor: it.selectedColor,
         type: 'online-order',
         quantity: -it.quantity,
         previousStock: currentStock,
@@ -1032,13 +1043,13 @@ export default function App() {
     });
     setStockMovements((prev) => [...newMovements, ...prev]);
 
-    // 5. Record to POS Sales for unified profit ledger
     const totalCost = finalizedOrder.items.reduce((sum, it) => {
       const unitCost = it.product.costPrice || Math.round(it.product.price * 0.68);
       return sum + unitCost * it.quantity;
     }, 0);
     const netProfit = finalizedOrder.total - totalCost;
-    const profitMargin = finalizedOrder.total > 0 ? Math.round((netProfit / finalizedOrder.total) * 100) : 0;
+    const profitMargin =
+      finalizedOrder.total > 0 ? Math.round((netProfit / finalizedOrder.total) * 100) : 0;
 
     const mappedPaymentMethod: POSSale['paymentMethod'] =
       finalizedOrder.paymentMethod === 'cod' ? 'cash' : finalizedOrder.paymentMethod;
@@ -1081,7 +1092,6 @@ export default function App() {
 
     setPosSales((prev) => [newPOSSale, ...prev]);
 
-    // 6. Persist order & side effects to Cloud SQL backend
     void getIdToken().then((token) => {
       void submitOrderToCloud(finalizedOrder, sourceLabel, token)
         .then((res) => {
@@ -1127,10 +1137,8 @@ export default function App() {
 
   // POS Sale Complete Handler (from POS Billing Counter)
   const handlePOSSaleComplete = (sale: POSSale) => {
-    // 1. Add to sales history
     setPosSales((prev) => [sale, ...prev]);
 
-    // 2. Deduct inventory (both total stockCount and per-color colorStock)
     const posItemsByProductId = new Map<string, POSSaleItem[]>();
     sale.items.forEach((it) => {
       const list = posItemsByProductId.get(it.productId) || [];
@@ -1159,11 +1167,11 @@ export default function App() {
       }
 
       const trackedColorValues = nextColorStock
-        ? (prod.colorOptions && prod.colorOptions.length > 0
-            ? prod.colorOptions
-                .map((c) => nextColorStock![c])
-                .filter((v): v is number => typeof v === 'number')
-            : Object.values(nextColorStock))
+        ? prod.colorOptions && prod.colorOptions.length > 0
+          ? prod.colorOptions
+              .map((c) => nextColorStock![c])
+              .filter((v): v is number => typeof v === 'number')
+          : Object.values(nextColorStock)
         : [];
       const hasTrackedColors = trackedColorValues.length > 0;
       const anyTrackedColorAvailable = trackedColorValues.some((qty) => qty > 0);
@@ -1199,7 +1207,6 @@ export default function App() {
       })
     );
 
-    // 3. Create stock out movements (negative quantity for deductions)
     const runningStockMap = new Map<string, number>();
     products.forEach((p) => runningStockMap.set(p.id, p.stockCount ?? 20));
 
@@ -1212,6 +1219,7 @@ export default function App() {
         productId: it.productId,
         productName: it.name,
         category: it.category,
+        selectedColor: it.selectedOption,
         type: 'pos-sale',
         quantity: -it.quantity,
         previousStock: curr,
@@ -1237,31 +1245,57 @@ export default function App() {
     });
   };
 
-  // Stock Movement Added (from Stock In / Out Modal or Inventory Manager)
+  // Stock Movement Added (from Stock In / Out Modal) with per-color stock sync
   const handleStockMovementAdded = (movement: StockMovement) => {
     setStockMovements((prev) => [movement, ...prev]);
-    const targetProduct = products.find((p) => p.id === movement.productId);
-    const updatedProdForCloud: Product | null = targetProduct
-      ? {
-          ...targetProduct,
-          stockCount: movement.newStock,
-          inStock: movement.newStock > 0
-        }
-      : null;
 
-    // Update product stock count
+    let updatedProdForCloud: Product | null = null;
+
     setProducts((prev) =>
       prev.map((p) => {
-        if (p.id === movement.productId) {
-          return {
-            ...p,
-            stockCount: movement.newStock,
-            inStock: movement.newStock > 0
+        if (p.id !== movement.productId) return p;
+
+        let nextColorStock = p.colorStock ? { ...p.colorStock } : undefined;
+        let nextStock = Math.max(0, Number(movement.newStock) || 0);
+
+        if (movement.selectedColor) {
+          const currentColorQty = Math.max(
+            0,
+            Number(nextColorStock?.[movement.selectedColor] ?? 0)
+          );
+          const adjustedColorQty = Math.max(
+            0,
+            currentColorQty + (Number(movement.quantity) || 0)
+          );
+          nextColorStock = {
+            ...(nextColorStock || {}),
+            [movement.selectedColor]: adjustedColorQty
           };
+
+          if (p.colorOptions && p.colorOptions.length > 0) {
+            nextStock = p.colorOptions.reduce(
+              (sum, c) => sum + Math.max(0, Number(nextColorStock?.[c] ?? 0)),
+              0
+            );
+          } else {
+            nextStock = Object.values(nextColorStock).reduce(
+              (sum, qty) => sum + Math.max(0, Number(qty) || 0),
+              0
+            );
+          }
         }
-        return p;
+
+        const updated: Product = {
+          ...p,
+          stockCount: nextStock,
+          inStock: nextStock > 0,
+          ...(nextColorStock ? { colorStock: nextColorStock } : {})
+        };
+        updatedProdForCloud = updated;
+        return updated;
       })
     );
+
     runAdminCloudOp(async (token) => {
       await saveStockMovementCloud(movement, token);
       if (updatedProdForCloud) {
@@ -1437,9 +1471,15 @@ export default function App() {
         )
       );
       showToast('Store backup restored successfully!');
-      return { ok: true, message: 'Backup restored! All products, photos, customers, and settings are live.' };
+      return {
+        ok: true,
+        message: 'Backup restored! All products, photos, customers, and settings are live.'
+      };
     } catch {
-      return { ok: false, message: 'Could not parse backup JSON. Please choose a valid backup file.' };
+      return {
+        ok: false,
+        message: 'Could not parse backup JSON. Please choose a valid backup file.'
+      };
     }
   };
 
@@ -1456,7 +1496,9 @@ export default function App() {
     }
     setOwnerSessionActive(true);
     setIsAdminLoggedIn(true);
-    showToast('Signed in as verified Store Owner! Your edits now publish live to all visitors.');
+    showToast(
+      'Signed in as verified Store Owner! Your edits now publish live to all visitors.'
+    );
   };
 
   const handleSyncLocalToCloud = async () => {
@@ -1484,7 +1526,9 @@ export default function App() {
         },
         token
       );
-      showToast('All store products, settings, orders, and records are now published live for visitors!');
+      showToast(
+        'All store products, settings, orders, and records are now published live for visitors!'
+      );
     } catch {
       showToast('Could not publish changes right now. Please try again.');
     } finally {
@@ -1513,58 +1557,76 @@ export default function App() {
 
   // Filtered & Sorted Product List for Storefront
   const filteredProducts = useMemo(() => {
-    return products.filter((p) => {
-      // Category check
-      if (activeCategory !== 'all' && activeCategory !== 'admin-pos' && p.category !== activeCategory) {
-        return false;
-      }
-
-      // Search query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesName = (p.name || '').toLowerCase().includes(q);
-        const matchesBrand = (p.brand || '').toLowerCase().includes(q);
-        const matchesDesc = (p.description || '').toLowerCase().includes(q);
-        const matchesFlavor = p.flavorProfile?.toLowerCase().includes(q);
-        const matchesDevices = p.compatibleDevices?.some(d => d.toLowerCase().includes(q));
-        const matchesFeatures = p.features?.some(f => f.toLowerCase().includes(q));
-
-        if (!matchesName && !matchesBrand && !matchesDesc && !matchesFlavor && !matchesDevices && !matchesFeatures) {
+    return products
+      .filter((p) => {
+        if (
+          activeCategory !== 'all' &&
+          activeCategory !== 'admin-pos' &&
+          p.category !== activeCategory
+        ) {
           return false;
         }
-      }
 
-      // Brand check
-      if (selectedBrand !== 'all' && p.brand !== selectedBrand) {
-        return false;
-      }
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const matchesName = (p.name || '').toLowerCase().includes(q);
+          const matchesBrand = (p.brand || '').toLowerCase().includes(q);
+          const matchesDesc = (p.description || '').toLowerCase().includes(q);
+          const matchesFlavor = p.flavorProfile?.toLowerCase().includes(q);
+          const matchesDevices = p.compatibleDevices?.some((d) => d.toLowerCase().includes(q));
+          const matchesFeatures = p.features?.some((f) => f.toLowerCase().includes(q));
 
-      // Strength check (exclude products that don't have the requested strength)
-      if (selectedStrength !== 'all' && !p.strengthOptions?.includes(selectedStrength as NicotineStrength)) {
-        return false;
-      }
+          if (
+            !matchesName &&
+            !matchesBrand &&
+            !matchesDesc &&
+            !matchesFlavor &&
+            !matchesDevices &&
+            !matchesFeatures
+          ) {
+            return false;
+          }
+        }
 
-      // Flavor check
-      if (selectedFlavor !== 'all' && p.flavorProfile !== selectedFlavor) {
-        return false;
-      }
+        if (selectedBrand !== 'all' && p.brand !== selectedBrand) {
+          return false;
+        }
 
-      // Stock check
-      if (showInStockOnly && !p.inStock) {
-        return false;
-      }
+        if (
+          selectedStrength !== 'all' &&
+          !p.strengthOptions?.includes(selectedStrength as NicotineStrength)
+        ) {
+          return false;
+        }
 
-      return true;
-    }).sort((a, b) => {
-      if (sortBy === 'price-low') return a.price - b.price;
-      if (sortBy === 'price-high') return b.price - a.price;
-      if (sortBy === 'rating') return b.rating - a.rating;
-      // featured default
-      if (a.isBestSeller && !b.isBestSeller) return -1;
-      if (!a.isBestSeller && b.isBestSeller) return 1;
-      return 0;
-    });
-  }, [products, activeCategory, searchQuery, selectedBrand, selectedStrength, selectedFlavor, showInStockOnly, sortBy]);
+        if (selectedFlavor !== 'all' && p.flavorProfile !== selectedFlavor) {
+          return false;
+        }
+
+        if (showInStockOnly && !p.inStock) {
+          return false;
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === 'price-low') return a.price - b.price;
+        if (sortBy === 'price-high') return b.price - a.price;
+        if (sortBy === 'rating') return b.rating - a.rating;
+        if (a.isBestSeller && !b.isBestSeller) return -1;
+        if (!a.isBestSeller && b.isBestSeller) return 1;
+        return 0;
+      });
+  }, [
+    products,
+    activeCategory,
+    searchQuery,
+    selectedBrand,
+    selectedStrength,
+    selectedFlavor,
+    showInStockOnly,
+    sortBy
+  ]);
 
   // Handle direct Category Selection
   const handleSelectCategory = (cat: ProductCategory) => {
@@ -1587,7 +1649,6 @@ export default function App() {
     }
 
     setActiveCategory(cat);
-    // Reset secondary filters when switching main categories
     setSelectedBrand('all');
     setSelectedStrength('all');
     setSelectedFlavor('all');
@@ -1597,11 +1658,20 @@ export default function App() {
     const waNum = layoutConfig.store.whatsAppNumber || '8801712345678';
     const storeName = layoutConfig.store.name || 'Dhakaiya Smoke';
     if (cartItems.length === 0) {
-      openExternalUrl(`https://wa.me/${waNum}?text=${encodeURIComponent(`Hi ${storeName}, I want to order vape products!`)}`);
+      openExternalUrl(
+        `https://wa.me/${waNum}?text=${encodeURIComponent(
+          `Hi ${storeName}, I want to order vape products!`
+        )}`
+      );
       return;
     }
     const itemsList = cartItems
-      .map(i => `• ${i.quantity}x ${i.product.name} ${i.selectedStrength ? `(${i.selectedStrength})` : ''} = ৳${i.product.price * i.quantity}`)
+      .map(
+        (i) =>
+          `• ${i.quantity}x ${i.product.name} ${
+            i.selectedStrength ? `(${i.selectedStrength})` : ''
+          } = ৳${i.product.price * i.quantity}`
+      )
       .join('\n');
     const msg = `*${storeName} WhatsApp Order*\n\n${itemsList}\n\n*Subtotal: ৳${cartSubtotal}*\nPlease send payment details and confirm delivery!`;
     openExternalUrl(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`);
@@ -1812,7 +1882,6 @@ export default function App() {
 
       {/* Main Catalog View */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {/* Section Title & Filter Bar Header */}
         <div className="space-y-4 mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -1822,7 +1891,9 @@ export default function App() {
                   {activeCategory === 'all'
                     ? layoutConfig.productCatalog.sectionTitleAll || 'All Authentic Vape Products'
                     : activeCategory in layoutConfig.categoryLabels
-                    ? layoutConfig.categoryLabels[activeCategory as keyof typeof layoutConfig.categoryLabels]?.label
+                    ? layoutConfig.categoryLabels[
+                        activeCategory as keyof typeof layoutConfig.categoryLabels
+                      ]?.label
                     : activeCategory === 'coils-cartridge'
                     ? 'Coils & Replacement Cartridges'
                     : `${activeCategory} Collection`}
@@ -1832,18 +1903,25 @@ export default function App() {
                 </h2>
               </div>
               <p className="text-xs text-neutral-400 mt-1">
-                Showing {filteredProducts.length} items • {layoutConfig.productCatalog.sectionSubtitle || 'Available for same-day delivery across Dhaka'}
+                Showing {filteredProducts.length} items •{' '}
+                {layoutConfig.productCatalog.sectionSubtitle ||
+                  'Available for same-day delivery across Dhaka'}
               </p>
             </div>
 
-            {/* Quick Sort & Mobile Filter Toggle */}
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
                 className="sm:hidden px-3 py-2 rounded-xl bg-neutral-900 border border-neutral-800 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 cursor-pointer"
               >
                 <Filter className="w-3.5 h-3.5 text-amber-400" />
-                Filters {(selectedBrand !== 'all' || selectedStrength !== 'all' || selectedFlavor !== 'all' || showInStockOnly) && '• 1+'}
+                Filters{' '}
+                {(selectedBrand !== 'all' ||
+                  selectedStrength !== 'all' ||
+                  selectedFlavor !== 'all' ||
+                  showInStockOnly) &&
+                  '• 1+'}
               </button>
 
               {layoutConfig.productCatalog.showSorting !== false && (
@@ -1852,13 +1930,25 @@ export default function App() {
                   <label className="text-neutral-400 hidden sm:inline">Sort:</label>
                   <select
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as 'featured' | 'price-low' | 'price-high' | 'rating')}
+                    onChange={(e) =>
+                      setSortBy(
+                        e.target.value as 'featured' | 'price-low' | 'price-high' | 'rating'
+                      )
+                    }
                     className="bg-transparent text-white font-medium focus:outline-none cursor-pointer text-xs"
                   >
-                    <option value="featured" className="bg-neutral-900 text-white">Featured & Bestsellers</option>
-                    <option value="price-low" className="bg-neutral-900 text-white">Price: Low to High (৳)</option>
-                    <option value="price-high" className="bg-neutral-900 text-white">Price: High to Low (৳)</option>
-                    <option value="rating" className="bg-neutral-900 text-white">Highest Rated</option>
+                    <option value="featured" className="bg-neutral-900 text-white">
+                      Featured & Bestsellers
+                    </option>
+                    <option value="price-low" className="bg-neutral-900 text-white">
+                      Price: Low to High (৳)
+                    </option>
+                    <option value="price-high" className="bg-neutral-900 text-white">
+                      Price: High to Low (৳)
+                    </option>
+                    <option value="rating" className="bg-neutral-900 text-white">
+                      Highest Rated
+                    </option>
                   </select>
                 </div>
               )}
@@ -1870,52 +1960,85 @@ export default function App() {
             layoutConfig.productCatalog.showFlavorFilter !== false ||
             layoutConfig.productCatalog.showInStockFilter !== false) && (
             <div className="hidden sm:flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-800/80">
-              {/* Strength Filter (for nic salts / freebase) */}
               {layoutConfig.productCatalog.showStrengthFilter !== false &&
-                (activeCategory === 'nicsalts' || activeCategory === 'freebase' || activeCategory === 'all') && (
-                <div className="flex items-center gap-1 bg-neutral-900/90 border border-neutral-800 rounded-xl px-3 py-1 text-xs">
-                  <span className="text-neutral-400 font-medium">Nicotine:</span>
-                  <select
-                    value={selectedStrength}
-                    onChange={(e) => setSelectedStrength(e.target.value)}
-                    className="bg-transparent text-amber-300 font-semibold focus:outline-none cursor-pointer"
-                  >
-                    <option value="all" className="bg-neutral-900 text-white">All Strengths</option>
-                    <option value="3mg" className="bg-neutral-900 text-white">3mg (Freebase)</option>
-                    <option value="6mg" className="bg-neutral-900 text-white">6mg (Freebase)</option>
-                    <option value="20mg" className="bg-neutral-900 text-white">20mg (Salt)</option>
-                    <option value="25mg" className="bg-neutral-900 text-white">25mg (Salt)</option>
-                    <option value="30mg" className="bg-neutral-900 text-white">30mg (Salt)</option>
-                    <option value="35mg" className="bg-neutral-900 text-white">35mg (Salt)</option>
-                    <option value="50mg" className="bg-neutral-900 text-white">50mg (Salt High)</option>
-                  </select>
-                </div>
-              )}
+                (activeCategory === 'nicsalts' ||
+                  activeCategory === 'freebase' ||
+                  activeCategory === 'all') && (
+                  <div className="flex items-center gap-1 bg-neutral-900/90 border border-neutral-800 rounded-xl px-3 py-1 text-xs">
+                    <span className="text-neutral-400 font-medium">Nicotine:</span>
+                    <select
+                      value={selectedStrength}
+                      onChange={(e) => setSelectedStrength(e.target.value)}
+                      className="bg-transparent text-amber-300 font-semibold focus:outline-none cursor-pointer"
+                    >
+                      <option value="all" className="bg-neutral-900 text-white">
+                        All Strengths
+                      </option>
+                      <option value="3mg" className="bg-neutral-900 text-white">
+                        3mg (Freebase)
+                      </option>
+                      <option value="6mg" className="bg-neutral-900 text-white">
+                        6mg (Freebase)
+                      </option>
+                      <option value="20mg" className="bg-neutral-900 text-white">
+                        20mg (Salt)
+                      </option>
+                      <option value="25mg" className="bg-neutral-900 text-white">
+                        25mg (Salt)
+                      </option>
+                      <option value="30mg" className="bg-neutral-900 text-white">
+                        30mg (Salt)
+                      </option>
+                      <option value="35mg" className="bg-neutral-900 text-white">
+                        35mg (Salt)
+                      </option>
+                      <option value="50mg" className="bg-neutral-900 text-white">
+                        50mg (Salt High)
+                      </option>
+                    </select>
+                  </div>
+                )}
 
-              {/* Flavor Profile Filter */}
               {layoutConfig.productCatalog.showFlavorFilter !== false &&
-                (activeCategory === 'nicsalts' || activeCategory === 'freebase' || activeCategory === 'disposable' || activeCategory === 'all') && (
-                <div className="flex items-center gap-1 bg-neutral-900/90 border border-neutral-800 rounded-xl px-3 py-1 text-xs">
-                  <span className="text-neutral-400 font-medium">Flavor:</span>
-                  <select
-                    value={selectedFlavor}
-                    onChange={(e) => setSelectedFlavor(e.target.value)}
-                    className="bg-transparent text-amber-300 font-semibold focus:outline-none cursor-pointer"
-                  >
-                    <option value="all" className="bg-neutral-900 text-white">All Profiles</option>
-                    <option value="Icy Fruit" className="bg-neutral-900 text-white">Icy Fruit</option>
-                    <option value="Classic Tobacco" className="bg-neutral-900 text-white">Classic Tobacco</option>
-                    <option value="Mint & Menthol" className="bg-neutral-900 text-white">Mint & Menthol</option>
-                    <option value="Dessert & Bakery" className="bg-neutral-900 text-white">Dessert & Bakery</option>
-                    <option value="Tropical" className="bg-neutral-900 text-white">Tropical</option>
-                    <option value="Berry Blend" className="bg-neutral-900 text-white">Berry Blend</option>
-                  </select>
-                </div>
-              )}
+                (activeCategory === 'nicsalts' ||
+                  activeCategory === 'freebase' ||
+                  activeCategory === 'disposable' ||
+                  activeCategory === 'all') && (
+                  <div className="flex items-center gap-1 bg-neutral-900/90 border border-neutral-800 rounded-xl px-3 py-1 text-xs">
+                    <span className="text-neutral-400 font-medium">Flavor:</span>
+                    <select
+                      value={selectedFlavor}
+                      onChange={(e) => setSelectedFlavor(e.target.value)}
+                      className="bg-transparent text-amber-300 font-semibold focus:outline-none cursor-pointer"
+                    >
+                      <option value="all" className="bg-neutral-900 text-white">
+                        All Profiles
+                      </option>
+                      <option value="Icy Fruit" className="bg-neutral-900 text-white">
+                        Icy Fruit
+                      </option>
+                      <option value="Classic Tobacco" className="bg-neutral-900 text-white">
+                        Classic Tobacco
+                      </option>
+                      <option value="Mint & Menthol" className="bg-neutral-900 text-white">
+                        Mint & Menthol
+                      </option>
+                      <option value="Dessert & Bakery" className="bg-neutral-900 text-white">
+                        Dessert & Bakery
+                      </option>
+                      <option value="Tropical" className="bg-neutral-900 text-white">
+                        Tropical
+                      </option>
+                      <option value="Berry Blend" className="bg-neutral-900 text-white">
+                        Berry Blend
+                      </option>
+                    </select>
+                  </div>
+                )}
 
-              {/* In Stock Only Checkbox */}
               {layoutConfig.productCatalog.showInStockFilter !== false && (
                 <button
+                  type="button"
                   onClick={() => setShowInStockOnly(!showInStockOnly)}
                   className={`px-3 py-1 rounded-xl text-xs font-semibold border transition-colors flex items-center gap-1.5 cursor-pointer ${
                     showInStockOnly
@@ -1923,14 +2046,22 @@ export default function App() {
                       : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
                   }`}
                 >
-                  <span className={`w-2 h-2 rounded-full ${showInStockOnly ? 'bg-emerald-400' : 'bg-neutral-600'}`} />
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      showInStockOnly ? 'bg-emerald-400' : 'bg-neutral-600'
+                    }`}
+                  />
                   In Stock Only
                 </button>
               )}
 
-              {/* Reset Filters button if any active */}
-              {(selectedBrand !== 'all' || selectedStrength !== 'all' || selectedFlavor !== 'all' || showInStockOnly || searchQuery) && (
+              {(selectedBrand !== 'all' ||
+                selectedStrength !== 'all' ||
+                selectedFlavor !== 'all' ||
+                showInStockOnly ||
+                searchQuery) && (
                 <button
+                  type="button"
                   onClick={() => {
                     setSelectedBrand('all');
                     setSelectedStrength('all');
@@ -1953,6 +2084,7 @@ export default function App() {
               <div className="flex items-center justify-between pb-2 border-b border-neutral-800">
                 <span className="text-xs font-bold uppercase text-amber-400">Filter Products</span>
                 <button
+                  type="button"
                   onClick={() => setIsMobileFiltersOpen(false)}
                   className="text-xs text-neutral-400"
                 >
@@ -1969,7 +2101,9 @@ export default function App() {
                     className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-xs text-white"
                   >
                     {availableBrands.map((b) => (
-                      <option key={b} value={b}>{b === 'all' ? 'All Brands' : b}</option>
+                      <option key={b} value={b}>
+                        {b === 'all' ? 'All Brands' : b}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1996,7 +2130,9 @@ export default function App() {
 
                 {layoutConfig.productCatalog.showFlavorFilter !== false && (
                   <div>
-                    <label className="text-[11px] text-neutral-400 block mb-1">Flavor Profile:</label>
+                    <label className="text-[11px] text-neutral-400 block mb-1">
+                      Flavor Profile:
+                    </label>
                     <select
                       value={selectedFlavor}
                       onChange={(e) => setSelectedFlavor(e.target.value)}
@@ -2028,6 +2164,7 @@ export default function App() {
                     <span />
                   )}
                   <button
+                    type="button"
                     onClick={() => {
                       setSelectedBrand('all');
                       setSelectedStrength('all');
@@ -2046,7 +2183,13 @@ export default function App() {
 
         {/* Product Cards Grid */}
         {filteredProducts.length > 0 ? (
-          <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 ${layoutConfig.productCatalog.gridColumnsDesktop === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-4 sm:gap-6`}>
+          <div
+            className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 ${
+              layoutConfig.productCatalog.gridColumnsDesktop === 3
+                ? 'lg:grid-cols-3'
+                : 'lg:grid-cols-4'
+            } gap-4 sm:gap-6`}
+          >
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
@@ -2067,7 +2210,8 @@ export default function App() {
             </div>
             <h3 className="text-lg font-bold text-white">Store Catalog Being Prepared</h3>
             <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto">
-              Fresh authentic stock is being added to {layoutConfig.store.name}. Check back soon or reach out to us directly on WhatsApp for instant availability and orders.
+              Fresh authentic stock is being added to {layoutConfig.store.name}. Check back soon or
+              reach out to us directly on WhatsApp for instant availability and orders.
             </p>
             <div className="flex justify-center gap-3 pt-2">
               <a
@@ -2088,10 +2232,12 @@ export default function App() {
             </div>
             <h3 className="text-lg font-bold text-white">No products found</h3>
             <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto">
-              We couldn't find matches for your current filter or search "{searchQuery}". Try resetting your filters or message us on WhatsApp for custom requests!
+              We couldn't find matches for your current filter or search "{searchQuery}". Try
+              resetting your filters or message us on WhatsApp for custom requests!
             </p>
             <div className="flex justify-center gap-3 pt-2">
               <button
+                type="button"
                 onClick={() => {
                   setSearchQuery('');
                   setSelectedBrand('all');
@@ -2122,16 +2268,19 @@ export default function App() {
       <TrustBadges config={layoutConfig.trustBadges} />
 
       {/* Smart Coil & Pod Compatibility Checker Tool */}
-      {layoutConfig.compatibilityChecker.enabled && (activeCategory === 'all' || activeCategory === 'coils-cartridge' || activeCategory === 'device') && (
-        <CompatibilityChecker
-          products={products}
-          onAddToCart={handleAddToCart}
-          onQuickView={(p) => setQuickViewProduct(p)}
-          config={layoutConfig.compatibilityChecker}
-          whatsAppNumber={layoutConfig.store.whatsAppNumber}
-          storeName={layoutConfig.store.name}
-        />
-      )}
+      {layoutConfig.compatibilityChecker.enabled &&
+        (activeCategory === 'all' ||
+          activeCategory === 'coils-cartridge' ||
+          activeCategory === 'device') && (
+          <CompatibilityChecker
+            products={products}
+            onAddToCart={handleAddToCart}
+            onQuickView={(p) => setQuickViewProduct(p)}
+            config={layoutConfig.compatibilityChecker}
+            whatsAppNumber={layoutConfig.store.whatsAppNumber}
+            storeName={layoutConfig.store.name}
+          />
+        )}
 
       {/* Customer Feedback / Testimonials Section */}
       {layoutConfig.testimonials.enabled && (
@@ -2155,7 +2304,7 @@ export default function App() {
         />
       )}
 
-      {/* Footer (Zero visible admin links for customers; silent 5-tap trigger on copyright) */}
+      {/* Footer */}
       <Footer
         config={layoutConfig.footer}
         storeConfig={layoutConfig.store}
@@ -2169,11 +2318,13 @@ export default function App() {
         onSecretOwnerTrigger={openPrivateOwnerEntrance}
       />
 
-      {/* Owner-Only Live Preview Return Pill (ONLY shown when owner is already signed in) */}
+      {/* Owner-Only Live Preview Return Pill */}
       {isAdminLoggedIn && (
         <div className="fixed bottom-5 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl backdrop-blur-md">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">Owner Preview</span>
+          <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">
+            Owner Preview
+          </span>
           <button
             type="button"
             onClick={() => setActiveCategory('admin-pos')}
@@ -2198,7 +2349,7 @@ export default function App() {
       />
 
       {/* Modals & Drawers */}
-<CartDrawer
+      <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         items={cartItems}
@@ -2223,7 +2374,7 @@ export default function App() {
         storeName={layoutConfig.store.name}
       />
 
-<CheckoutModal
+      <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         items={cartItems}
@@ -2243,6 +2394,7 @@ export default function App() {
           setIsCustomerAccountOpen(true);
         }}
       />
+
       <CustomerAccountModal
         isOpen={isCustomerAccountOpen}
         onClose={() => setIsCustomerAccountOpen(false)}
@@ -2301,7 +2453,7 @@ export default function App() {
         isOpen={isCompareOpen}
         onClose={() => setIsCompareOpen(false)}
         devices={compareDevices}
-        onRemoveDevice={(id) => setCompareDevices((prev) => prev.filter(d => d.id !== id))}
+        onRemoveDevice={(id) => setCompareDevices((prev) => prev.filter((d) => d.id !== id))}
         onClearCompare={() => setCompareDevices([])}
         onAddToCart={handleAddToCart}
       />
