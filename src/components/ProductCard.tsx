@@ -33,18 +33,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   whatsAppNumber = '8801712345678',
   storeName = 'Dhakaiya Smoke'
 }) => {
+  const getInitialColor = () => {
+    if (!product.colorOptions || product.colorOptions.length === 0) return undefined;
+    if (product.colorStock) {
+      const firstAvailable = product.colorOptions.find(
+        (c) => (product.colorStock?.[c] ?? 1) > 0
+      );
+      if (firstAvailable) return firstAvailable;
+    }
+    return product.colorOptions[0];
+  };
+
   const [selectedStrength, setSelectedStrength] = useState<NicotineStrength | undefined>(
     product.defaultStrength || (product.strengthOptions && product.strengthOptions[0])
   );
-  const [selectedColor, setSelectedColor] = useState<string | undefined>(
-    product.colorOptions && product.colorOptions[0]
-  );
+  const [selectedColor, setSelectedColor] = useState<string | undefined>(getInitialColor);
   const [selectedResistance, setSelectedResistance] = useState<string | undefined>(
     product.resistanceOptions && product.resistanceOptions[0]
   );
   const [isAddedRecently, setIsAddedRecently] = useState(false);
   const [imgSrc, setImgSrc] = useState(() => {
-    const initialColor = product.colorOptions?.[0];
+    const initialColor = getInitialColor();
     return (initialColor && product.colorImages?.[initialColor]) || product.image || FALLBACK_PRODUCT_IMAGE;
   });
   const addedTimerRef = useRef<number | null>(null);
@@ -59,9 +68,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   useEffect(() => {
     setSelectedStrength(product.defaultStrength || product.strengthOptions?.[0]);
-    setSelectedColor(product.colorOptions?.[0]);
+    setSelectedColor(getInitialColor());
     setSelectedResistance(product.resistanceOptions?.[0]);
-  }, [product.id, product.defaultStrength, product.strengthOptions, product.colorOptions, product.resistanceOptions]);
+  }, [product.id, product.defaultStrength, product.strengthOptions, product.colorOptions, product.colorStock, product.resistanceOptions]);
+
+  const selectedColorStock =
+    selectedColor && product.colorStock && typeof product.colorStock[selectedColor] === 'number'
+      ? product.colorStock[selectedColor]
+      : undefined;
+  const isSelectedColorOutOfStock =
+    selectedColorStock !== undefined && selectedColorStock <= 0;
+  const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;, [product.id, product.defaultStrength, product.strengthOptions, product.colorOptions, product.resistanceOptions]);
 
   useEffect(() => {
     return () => {
@@ -74,7 +91,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleAddToCartClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!product.inStock) return;
+    if (!isAvailableToBuy) return;
     onAddToCart(product, {
       strength: selectedStrength,
       color: selectedColor,
@@ -265,46 +282,81 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
         )}
 
-        {product.colorOptions && product.colorOptions.length > 0 && (
+{product.colorOptions && product.colorOptions.length > 0 && (
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-neutral-400">
-              Color: {selectedColor && <span className="text-neutral-200 font-semibold">{selectedColor}</span>}
+              Color:{' '}
+              {selectedColor && (
+                <span className={isSelectedColorOutOfStock ? 'text-red-400 font-semibold' : 'text-neutral-200 font-semibold'}>
+                  {selectedColor}
+                </span>
+              )}
             </label>
             <div className="flex flex-wrap gap-1">
-              {product.colorOptions.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedColor(color);
-                  }}
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold border transition-all cursor-pointer ${
-                    selectedColor === color
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500'
-                      : 'bg-neutral-800 text-neutral-400 border-neutral-700 hover:text-white'
-                  }`}
-                >
-                  {color}
-                </button>
-              ))}
+              {product.colorOptions.map((color) => {
+                const colorOut =
+                  product.colorStock &&
+                  typeof product.colorStock[color] === 'number' &&
+                  product.colorStock[color] <= 0;
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedColor(color);
+                    }}
+                    className={`px-2 py-0.5 rounded text-[11px] font-bold border transition-all cursor-pointer ${
+                      selectedColor === color
+                        ? colorOut
+                          ? 'bg-red-500/20 text-red-300 border-red-500'
+                          : 'bg-amber-500/20 text-amber-300 border-amber-500'
+                        : colorOut
+                        ? 'bg-neutral-900 text-neutral-500 border-neutral-800 line-through'
+                        : 'bg-neutral-800 text-neutral-400 border-neutral-700 hover:text-white'
+                    }`}
+                  >
+                    {color}
+                  </button>
+                );
+              })}
             </div>
+            {isSelectedColorOutOfStock && (
+              <p className="text-[11px] font-bold text-red-400 pt-0.5">
+                This color is out of stock
+              </p>
+            )}
           </div>
         )}
 
-        {/* Price and Add to Cart Row */}
-        <div className="pt-2 border-t border-neutral-800/80 flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between">
-            <div className="flex items-baseline gap-2">
-              <span className="text-base sm:text-lg font-extrabold text-white">
-                ৳{safePrice.toLocaleString()}
-              </span>
-              {safeOriginalPrice > safePrice && (
-                <span className="text-xs text-neutral-400 line-through">
-                  ৳{safeOriginalPrice.toLocaleString()}
-                </span>
+<button
+              id={`add-to-cart-btn-${product.id}`}
+              onClick={handleAddToCartClick}
+              disabled={!isAvailableToBuy}
+              className={`col-span-4 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
+                isAddedRecently
+                  ? 'bg-emerald-500 text-black'
+                  : isAvailableToBuy
+                  ? 'bg-neutral-800 hover:bg-amber-500 text-neutral-100 hover:text-black border border-neutral-700 hover:border-amber-500'
+                  : 'bg-neutral-800 text-neutral-400 border border-neutral-800 cursor-not-allowed'
+              }`}
+            >
+              {isAddedRecently ? (
+                <>
+                  <Check className="w-4 h-4 stroke-[3]" />
+                  Added!
+                </>
+              ) : isSelectedColorOutOfStock ? (
+                'Color Out of Stock'
+              ) : product.inStock ? (
+                <>
+                  <ShoppingBag className="w-4 h-4" />
+                  Add to Cart
+                </>
+              ) : (
+                'Out of Stock'
               )}
-            </div>
+            </button>
 
             {product.category === 'device' && onToggleCompare && (
               <button
