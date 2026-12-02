@@ -83,8 +83,7 @@ export async function compressImageFileToDataUrl(
     img.src = dataUrl;
   });
 }
-
-export function export function isValidImageSource(src: string): boolean {
+export function isValidImageSource(src: string): boolean {
   const trimmed = src.trim();
   if (!trimmed) return false;
   return (
@@ -92,15 +91,6 @@ export function export function isValidImageSource(src: string): boolean {
     trimmed.startsWith('http://') ||
     trimmed.startsWith('/') ||
     trimmed.startsWith('./') || // <-- just add this one line
-    trimmed.startsWith('data:image/')
-  );
-}(src: string): boolean {
-  const trimmed = src.trim();
-  if (!trimmed) return false;
-  return (
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('/') ||
     trimmed.startsWith('data:image/')
   );
 }
