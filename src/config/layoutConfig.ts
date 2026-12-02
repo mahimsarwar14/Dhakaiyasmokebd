@@ -150,14 +150,7 @@ export interface SiteLayoutConfig {
     items: TrustBadgeItem[];
   };
 
-// 11. SMART COIL & POD COMPATIBILITY TOOL
-  compatibilityChecker: {
-    enabled: boolean;
-    title: string;
-    subtitle: string;
-    devices?: CompatibilityDeviceItem[];
-  };
-  // 11. Compatibility Checker
+// 11. Compatibility Checker
   compatibilityChecker: {
     enabled: true,
     title: 'Smart Pod & Coil Compatibility Finder',
@@ -197,7 +190,6 @@ export interface SiteLayoutConfig {
       }
     ]
   },
-
   // 12. CUSTOMER TESTIMONIALS & FEEDBACK SECTION
   testimonials: {
     enabled: boolean;
