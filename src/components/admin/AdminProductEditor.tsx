@@ -100,8 +100,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [maxWattage, setMaxWattage] = useState('');
   const [screenDisplay, setScreenDisplay] = useState('');
   const [chargingPort, setChargingPort] = useState('Type-C Fast Charge');
-  const [colorOptionsText, setColorOptionsText] = useState('');
+const [colorOptionsText, setColorOptionsText] = useState('');
   const [colorImagesMap, setColorImagesMap] = useState<Record<string, string>>({});
+  const [colorStockMap, setColorStockMap] = useState<Record<string, number>>({});
   const [compatibleSeriesText, setCompatibleSeriesText] = useState('');
 
   const [puffCount, setPuffCount] = useState<string>('10000');
@@ -163,8 +164,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setMaxWattage(product.maxWattage || '');
       setScreenDisplay(product.screenDisplay || '');
       setChargingPort(product.chargingPort || '');
-      setColorOptionsText((product.colorOptions || []).join(', '));
+setColorOptionsText((product.colorOptions || []).join(', '));
       setColorImagesMap(product.colorImages ? { ...product.colorImages } : {});
+      setColorStockMap(product.colorStock ? { ...product.colorStock } : {});
       setCompatibleSeriesText((product.compatibleSeries || []).join(', '));
 
       setPuffCount(product.puffCount ? String(product.puffCount) : '');
@@ -219,8 +221,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setMaxWattage('30W');
       setScreenDisplay('OLED Display');
       setChargingPort('Type-C Fast Charge');
-      setColorOptionsText('Midnight Black, Silver, Gold');
+setColorOptionsText('Midnight Black, Silver, Gold');
       setColorImagesMap({});
+      setColorStockMap({});
       setCompatibleSeriesText('');
 
       setPuffCount('15000');
@@ -360,17 +363,16 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     setNewFeature('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-
-    if (!name.trim()) {
-      setFormError('Product name is required.');
-      return;
-    }
-    if (!brand.trim()) {
-      setFormError('Brand name is required.');
-      return;
+const validColors = category === 'device' ? parseCommaList(colorOptionsText) : [];
+    const mappedColorImages: Record<string, string> = {};
+    const mappedColorStock: Record<string, number> = {};
+    for (const c of validColors) {
+      if (colorImagesMap[c]?.trim()) {
+        mappedColorImages[c] = colorImagesMap[c].trim();
+      }
+      if (typeof colorStockMap[c] === 'number' && !Number.isNaN(colorStockMap[c])) {
+        mappedColorStock[c] = Math.max(0, Math.floor(colorStockMap[c]));
+      }
     }
 
     const safePrice = Math.max(0, Number(price) || 0);
@@ -442,8 +444,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       maxWattage: category === 'device' ? maxWattage.trim() || undefined : undefined,
       screenDisplay: category === 'device' ? screenDisplay.trim() || undefined : undefined,
       chargingPort: category === 'device' ? chargingPort.trim() || undefined : undefined,
-      colorOptions: validColors.length > 0 ? validColors : undefined,
+colorOptions: validColors.length > 0 ? validColors : undefined,
       colorImages: Object.keys(mappedColorImages).length > 0 ? mappedColorImages : undefined,
+      colorStock: Object.keys(mappedColorStock).length > 0 ? mappedColorStock : undefined,
       compatibleSeries:
         category === 'device'
           ? parseCommaList(compatibleSeriesText).length > 0
@@ -1200,23 +1203,34 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                               }
                               className="flex-1 min-w-[140px] bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
                             />
-                            <label className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap">
-                              <Upload className="w-3 h-3" />
-                              Upload
-                              <input
-                                type="file"
-                                accept="image/*"
-                                disabled={isUploadingPhoto}
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) void handleColorPhotoUpload(color, file);
-                                  e.target.value = '';
-                                }}
-                                className="hidden"
-                              />
-                            </label>
-                            {currentColorImg && (
-                              <button
+<button
+                  id="modal-add-to-cart-btn"
+                  onClick={handleAddToCart}
+                  disabled={!isAvailableToBuy || isAdded}
+                  className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer ${
+                    isAdded
+                      ? 'bg-emerald-500 text-black'
+                      : isAvailableToBuy
+                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black shadow-lg shadow-amber-500/20'
+                      : 'bg-neutral-800 text-neutral-500 cursor-not-allowed'
+                  }`}
+                >
+                  {isAdded ? (
+                    <>
+                      <Check className="w-5 h-5" />
+                      Added to Cart!
+                    </>
+                  ) : isSelectedColorOutOfStock ? (
+                    'This Color is Out of Stock'
+                  ) : product.inStock ? (
+                    <>
+                      <ShoppingBag className="w-5 h-5" />
+                      Add {quantity} to Cart (৳{(product.price * quantity).toLocaleString()})
+                    </>
+                  ) : (
+                    'Currently Out of Stock'
+                  )}
+                </button>
                                 type="button"
                                 onClick={() =>
                                   setColorImagesMap((prev) => {
