@@ -78,7 +78,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       : undefined;
   const isSelectedColorOutOfStock =
     selectedColorStock !== undefined && selectedColorStock <= 0;
-  const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;, [product.id, product.defaultStrength, product.strengthOptions, product.colorOptions, product.resistanceOptions]);
+const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
 
   useEffect(() => {
     return () => {
