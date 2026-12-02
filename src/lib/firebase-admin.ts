@@ -1,12 +1,14 @@
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import firebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
+import { createClient } from '@supabase/supabase-js';
 
-if (!getApps().length) {
-  initializeApp({
-    projectId: firebaseConfig.projectId
-  });
-}
-
-export const adminAuth = getAuth();
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'mahimsarwar14@gmail.com';
+
+const rawUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
+const rawKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+
+const supabaseUrl = rawUrl.startsWith('http://') || rawUrl.startsWith('https://')
+  ? rawUrl
+  : 'https://placeholder.supabase.co';
+
+const supabaseAnonKey = rawKey || 'placeholder-anon-key';
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);
