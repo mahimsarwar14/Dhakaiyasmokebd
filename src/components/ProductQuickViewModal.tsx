@@ -16,10 +16,31 @@ import { openExternalUrl, FALLBACK_PRODUCT_IMAGE, handleImageFallback } from '..
 interface ProductQuickViewModalProps {
   product: Product | null;
   onClose: () => void;
-  onAddToCart: (product: Product, options?: { strength?: NicotineStrength; color?: string; resistance?: string; packSize?: string; quantity?: number }) => void;
+  onAddToCart: (
+    product: Product,
+    options?: {
+      strength?: NicotineStrength;
+      color?: string;
+      resistance?: string;
+      packSize?: string;
+      quantity?: number;
+    }
+  ) => void;
   whatsAppNumber?: string;
   storeName?: string;
 }
+
+const getProductGalleryImages = (prod: Product | null): string[] => {
+  if (!prod) return [];
+  const baseImages =
+    prod.images && prod.images.length > 0
+      ? prod.images
+      : [prod.image || FALLBACK_PRODUCT_IMAGE];
+  const extraColorImages = prod.colorImages
+    ? Object.values(prod.colorImages).filter((url) => url && !baseImages.includes(url))
+    : [];
+  return [...baseImages, ...extraColorImages];
+};
 
 export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   product,
@@ -42,17 +63,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const closeTimerRef = useRef<number | null>(null);
 
-  const baseImages = product
-    ? product.images && product.images.length > 0
-      ? product.images
-      : [product.image || FALLBACK_PRODUCT_IMAGE]
-    : [];
-
-  const extraColorImages = product?.colorImages
-    ? Object.values(product.colorImages).filter((url) => url && !baseImages.includes(url))
-    : [];
-
-  const allImages = [...baseImages, ...extraColorImages];
+  const allImages = getProductGalleryImages(product);
 
   useEffect(() => {
     if (closeTimerRef.current !== null) {
@@ -60,11 +71,13 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
       closeTimerRef.current = null;
     }
     if (product) {
+      const gallery = getProductGalleryImages(product);
       const initialColor =
         product.colorOptions && product.colorStock
           ? product.colorOptions.find((c) => (product.colorStock?.[c] ?? 1) > 0) ||
             product.colorOptions[0]
           : product.colorOptions?.[0];
+
       setSelectedStrength(product.defaultStrength || product.strengthOptions?.[0]);
       setSelectedColor(initialColor);
       setSelectedResistance(product.resistanceOptions?.[0]);
@@ -73,7 +86,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
 
       const initialColorUrl = initialColor ? product.colorImages?.[initialColor] : undefined;
       if (initialColorUrl) {
-        const idx = allImages.indexOf(initialColorUrl);
+        const idx = gallery.indexOf(initialColorUrl);
         setActiveImageIndex(idx >= 0 ? idx : 0);
       } else {
         setActiveImageIndex(0);
@@ -98,6 +111,8 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   const isSelectedColorOutOfStock =
     selectedColorStock !== undefined && selectedColorStock <= 0;
   const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
+  const atMaxColorStock =
+    selectedColorStock !== undefined && selectedColorStock > 0 && quantity >= selectedColorStock;
 
   const handleSelectColor = (color: string) => {
     setSelectedColor(color);
@@ -160,6 +175,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
         >
           {/* Close button */}
           <button
+            type="button"
             onClick={onClose}
             className="absolute top-4 right-4 z-10 p-2 rounded-full bg-neutral-800/80 hover:bg-neutral-700 text-neutral-400 hover:text-white border border-neutral-700 transition-colors cursor-pointer"
           >
@@ -204,14 +220,18 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500 text-black">
                   {product.brand}
                 </span>
-                {product.inStock ? (
+                {!product.inStock ? (
+                  <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
+                    Restocking Soon
+                  </span>
+                ) : isSelectedColorOutOfStock ? (
+                  <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
+                    Color Out of Stock
+                  </span>
+                ) : (
                   <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
                     <Check className="w-3.5 h-3.5" />
                     In Stock in Dhaka
-                  </span>
-                ) : (
-                  <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
-                    Restocking Soon
                   </span>
                 )}
               </div>
@@ -359,15 +379,17 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                     <div className="flex flex-wrap gap-2">
                       {product.colorOptions.map((color) => {
                         const colorThumb = product.colorImages?.[color];
-                        const colorOut =
-                          product.colorStock &&
-                          typeof product.colorStock[color] === 'number' &&
-                          product.colorStock[color] <= 0;
+                        const colorQty =
+                          product.colorStock && typeof product.colorStock[color] === 'number'
+                            ? product.colorStock[color]
+                            : undefined;
+                        const colorOut = colorQty !== undefined && colorQty <= 0;
                         return (
                           <button
                             key={color}
                             type="button"
                             onClick={() => handleSelectColor(color)}
+                            title={colorOut ? `${color} — Out of Stock` : colorQty !== undefined ? `${color} (${colorQty} left)` : color}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all cursor-pointer ${
                               selectedColor === color
                                 ? colorOut
@@ -387,6 +409,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                               />
                             )}
                             <span>{color}</span>
+                            {colorOut && <span className="text-[10px] no-underline">(Out)</span>}
                           </button>
                         );
                       })}
@@ -431,6 +454,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                     </span>
                     <button
                       type="button"
+                      disabled={isSelectedColorOutOfStock || atMaxColorStock}
                       onClick={() =>
                         setQuantity(
                           selectedColorStock !== undefined && selectedColorStock > 0
@@ -438,7 +462,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                             : quantity + 1
                         )
                       }
-                      className="px-3 py-1.5 text-sm font-bold text-neutral-300 hover:bg-neutral-700 cursor-pointer"
+                      className="px-3 py-1.5 text-sm font-bold text-neutral-300 hover:bg-neutral-700 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                     >
                       +
                     </button>
@@ -452,6 +476,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
               {/* Action Buttons */}
               <div className="pt-4 border-t border-neutral-800 space-y-2.5">
                 <button
+                  type="button"
                   id="modal-add-to-cart-btn"
                   onClick={handleAddToCart}
                   disabled={!isAvailableToBuy || isAdded}
@@ -481,6 +506,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 </button>
 
                 <button
+                  type="button"
                   id="modal-whatsapp-order-btn"
                   onClick={handleWhatsAppOrder}
                   className="w-full py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
