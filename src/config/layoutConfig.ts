@@ -8,6 +8,13 @@
  * ==============================================================================
  */
 
+export interface TrustBadgeItem {
+  id: string;
+  icon: 'shield-check' | 'truck' | 'package' | 'headphones' | 'badge-percent' | 'sparkles';
+  title: string;
+  description: string;
+}
+
 export interface CompatibilityDeviceItem {
   id: string;
   brand: string;
@@ -56,7 +63,7 @@ export interface SiteLayoutConfig {
     tagline: string;
     logoUrl?: string;
     contactPhone: string;
-    whatsAppNumber: string; // international digits without + e.g. "8801712345678"
+    whatsAppNumber: string;
     supportEmail: string;
     hubLocation: string;
     deliveryNotice: string;
@@ -150,46 +157,14 @@ export interface SiteLayoutConfig {
     items: TrustBadgeItem[];
   };
 
-// 11. Compatibility Checker
+  // 11. SMART COIL & POD COMPATIBILITY TOOL
   compatibilityChecker: {
-    enabled: true,
-    title: 'Smart Pod & Coil Compatibility Finder',
-    subtitle: 'Select your vape device model to find 100% compatible replacement pods, coils, and recommended e-juices.',
-    devices: [
-      {
-        id: 'dev-1',
-        brand: 'Uwell',
-        deviceName: 'Caliburn G3 / G3 Lite',
-        compatiblePodsCoils: ['Caliburn G3 0.6Ω Pod', 'Caliburn G3 0.9Ω Pod', 'Caliburn G3 1.2Ω Pod'],
-        recommendedJuice: '25mg – 50mg Nic Salt (50/50 VG/PG)',
-        wattageRange: '10W – 25W'
-      },
-      {
-        id: 'dev-2',
-        brand: 'Vaporesso',
-        deviceName: 'XROS 4 / XROS 3 / XROS Pro',
-        compatiblePodsCoils: ['XROS Corex 2.0 0.4Ω Pod', 'XROS 0.6Ω Mesh Pod', 'XROS 0.8Ω Mesh Pod', 'XROS 1.0Ω Pod'],
-        recommendedJuice: '20mg – 50mg Nic Salt (0.4Ω also supports 70/30 Freebase)',
-        wattageRange: '11W – 30W'
-      },
-      {
-        id: 'dev-3',
-        brand: 'OXVA',
-        deviceName: 'XLIM Pro / XLIM Pro 2 / SQ Pro',
-        compatiblePodsCoils: ['XLIM V3 Top-Fill 0.4Ω Pod', 'XLIM V3 0.6Ω Pod', 'XLIM V3 0.8Ω Pod', 'XLIM V3 1.2Ω Pod'],
-        recommendedJuice: '25mg – 50mg Nic Salt',
-        wattageRange: '5W – 30W'
-      },
-      {
-        id: 'dev-4',
-        brand: 'Voopoo',
-        deviceName: 'Argus G2 / Argus P2',
-        compatiblePodsCoils: ['Argus Top-Fill 0.4Ω Cartridge', 'Argus Top-Fill 0.7Ω Cartridge', 'Argus 1.2Ω Pod'],
-        recommendedJuice: '25mg – 50mg Nic Salt / 3mg Freebase (0.4Ω)',
-        wattageRange: '5W – 30W'
-      }
-    ]
-  },
+    enabled: boolean;
+    title: string;
+    subtitle: string;
+    devices?: CompatibilityDeviceItem[];
+  };
+
   // 12. CUSTOMER TESTIMONIALS & FEEDBACK SECTION
   testimonials: {
     enabled: boolean;
@@ -218,7 +193,7 @@ export interface SiteLayoutConfig {
 }
 
 export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
-// 1. Store Identity
+  // 1. Store Identity
   store: {
     name: 'Dhakaiya Smoke',
     tagline: 'Your Trusted Vape Destination in Bangladesh',
@@ -376,60 +351,4 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
         id: 'tb-1',
         icon: 'shield-check',
         title: '100% Genuine Guaranteed',
-        description: 'Authentic scratch QR codes verified directly on official brand portals.'
-      },
-      {
-        id: 'tb-2',
-        icon: 'truck',
-        title: 'Same-Day Dhaka Delivery',
-        description: 'Orders placed before 4:00 PM dispatched with express Pathao / Steadfast riders.'
-      },
-      {
-        id: 'tb-3',
-        icon: 'package',
-        title: 'Discreet Bubble Packaging',
-        description: '100% confidential and safe shock-proof bubble wrap packaging.'
-      },
-      {
-        id: 'tb-4',
-        icon: 'headphones',
-        title: 'Instant WhatsApp Support',
-        description: 'Live flavor recommendations and order assistance from 10 AM to 11 PM.'
-      }
-    ]
-  },
-
-  // 11. Compatibility Checker
-  compatibilityChecker: {
-    enabled: true,
-    title: 'Smart Pod & Coil Compatibility Finder',
-    subtitle: 'Select your vape device model to find 100% compatible replacement pods, coils, and recommended e-juices.'
-  },
-
-  // 12. Testimonials & Reviews
-  testimonials: {
-    enabled: true,
-    title: 'Vaper Reviews & Testimonials',
-    subtitle: 'Authentic reviews from fellow vapers in Dhaka, Chittagong, Sylhet, and across Bangladesh.',
-    allowCustomerSubmissions: true
-  },
-
-  // 13. Floating WhatsApp Button
-  floatingWhatsApp: {
-    enabled: true,
-    assistantName: 'Dhakaiya Smoke Assistant',
-    greetingTitle: 'Need help choosing a device or flavor?',
-    greetingBody: 'Assalamu Alaikum! 👋 Welcome to Dhakaiya Smoke. How can we help you with your vape order today?',
-    defaultMessage: 'Hi Dhakaiya Smoke! I would like to place an order or check product stock.'
-  },
-
-  // 14. Footer
-  footer: {
-    enabled: true,
-    aboutDescription:
-      'Welcome to Dhakaiya Smoke. Your trusted online vape shop delivering authentic devices, e-juices, and accessories straight to your doorstep. From sleek starter kits to high performance mods and signature flavors, we elevate your vaping experience.',
-    copyright: '© 2026 Dhakaiya Smoke. All Rights Reserved.',
-    showPaymentIcons: true,
-    showAgeWarning: true
-  }
-};
+        description:
