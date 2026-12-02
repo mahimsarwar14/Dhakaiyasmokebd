@@ -1,1 +1,5 @@
-"C:\Users\mahim\Downloads\Untitled design.png"
+// Use this:
+"./Untitled design.png"
+
+// NOT this:
+"/logo.png"
