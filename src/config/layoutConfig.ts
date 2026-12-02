@@ -352,3 +352,13 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
         icon: 'shield-check',
         title: '100% Genuine Guaranteed',
         description:
+// 14. Footer
+  footer: {
+    enabled: true,
+    aboutDescription:
+      'Welcome to Dhakaiya Smoke. Your trusted online vape shop delivering authentic devices, e-juices, and accessories straight to your doorstep. From sleek starter kits to high performance mods and signature flavors, we elevate your vaping experience.',
+    copyright: '© 2026 Dhakaiya Smoke. All Rights Reserved.',
+    showPaymentIcons: true,
+    showAgeWarning: true
+  }
+};
