@@ -114,9 +114,10 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [maxWattage, setMaxWattage] = useState('');
   const [screenDisplay, setScreenDisplay] = useState('');
   const [chargingPort, setChargingPort] = useState('Type-C Fast Charge');
-  const [colorOptionsText, setColorOptionsText] = useState('');
+  setColorOptionsText('Midnight Black, Silver, Gold');
+      setColorOptionsText('Midnight Black, Silver, Gold');
+      setColorImagesMap({});
   const [compatibleSeriesText, setCompatibleSeriesText] = useState('');
-
   // Disposable specs
   const [puffCount, setPuffCount] = useState<string>('10000');
   const [eLiquidCapacity, setELiquidCapacity] = useState('');
@@ -344,7 +345,40 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       return next;
     });
   };
+const handlePromoteGalleryToMain = (index: number) => {
+    const chosen = galleryImages[index];
+    if (!chosen) return;
+    const oldMain = mainImage;
+    setMainImage(chosen);
+    setImageUrlInput(chosen.startsWith('data:') ? '' : chosen);
+    setGalleryImages((prev) => {
+      const next = prev.filter((_, i) => i !== index);
+      if (oldMain && oldMain !== chosen) {
+        return [oldMain, ...next];
+      }
+      return next;
+    });
+  };
 
+  const handleColorPhotoUpload = async (color: string, file: File) => {
+    setPhotoError(null);
+    setIsUploadingPhoto(true);
+    try {
+      const compressed = await compressImageFileToDataUrl(file, {
+        maxWidth: 800,
+        maxHeight: 800,
+        quality: 0.8
+      });
+      setColorImagesMap((prev) => ({ ...prev, [color]: compressed }));
+      setPhotoStatus(`Photo uploaded for "${color}".`);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : `Failed to upload photo for ${color}.`);
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const toggleStrength = (s: NicotineStrength) => {
   const toggleStrength = (s: NicotineStrength) => {
     setStrengthOptions((prev) =>
       prev.includes(s) ? prev.filter((item) => item !== s) : [...prev, s]
