@@ -43,12 +43,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     product.resistanceOptions && product.resistanceOptions[0]
   );
   const [isAddedRecently, setIsAddedRecently] = useState(false);
-  const [imgSrc, setImgSrc] = useState(product.image || FALLBACK_PRODUCT_IMAGE);
+  const [imgSrc, setImgSrc] = useState(() => {
+    const initialColor = product.colorOptions?.[0];
+    return (initialColor && product.colorImages?.[initialColor]) || product.image || FALLBACK_PRODUCT_IMAGE;
+  });
   const addedTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setImgSrc(product.image || FALLBACK_PRODUCT_IMAGE);
-  }, [product.image]);
+    const matchedColorImage =
+      selectedColor && product.colorImages?.[selectedColor]
+        ? product.colorImages[selectedColor]
+        : product.image;
+    setImgSrc(matchedColorImage || FALLBACK_PRODUCT_IMAGE);
+  }, [selectedColor, product.colorImages, product.image]);
 
   useEffect(() => {
     setSelectedStrength(product.defaultStrength || product.strengthOptions?.[0]);
@@ -103,9 +110,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div className="relative w-full aspect-square bg-neutral-950 overflow-hidden cursor-pointer" onClick={() => onQuickView(product)}>
         <img
           src={imgSrc}
-          alt={product.name}
+          alt={selectedColor ? `${product.name} - ${selectedColor}` : product.name}
           onError={() => {
-            if (imgSrc !== FALLBACK_PRODUCT_IMAGE) setImgSrc(FALLBACK_PRODUCT_IMAGE);
+            if (product.image && imgSrc !== product.image) {
+              setImgSrc(product.image);
+            } else if (imgSrc !== FALLBACK_PRODUCT_IMAGE) {
+              setImgSrc(FALLBACK_PRODUCT_IMAGE);
+            }
           }}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100"
           loading="lazy"
@@ -250,6 +261,33 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   </button>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {product.colorOptions && product.colorOptions.length > 0 && (
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-neutral-400">
+              Color: {selectedColor && <span className="text-neutral-200 font-semibold">{selectedColor}</span>}
+            </label>
+            <div className="flex flex-wrap gap-1">
+              {product.colorOptions.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedColor(color);
+                  }}
+                  className={`px-2 py-0.5 rounded text-[11px] font-bold border transition-all cursor-pointer ${
+                    selectedColor === color
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-500'
+                      : 'bg-neutral-800 text-neutral-400 border-neutral-700 hover:text-white'
+                  }`}
+                >
+                  {color}
+                </button>
+              ))}
             </div>
           </div>
         )}
