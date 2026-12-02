@@ -22,22 +22,13 @@ import { getLocalStorageUsage, handleImageFallback } from '../../utils/storage';
 
 export interface AdminProductEditorProps {
   isOpen: boolean;
-  product: Product | null; // null = creating a brand-new product
+  product: Product | null;
   onClose: () => void;
   onSave: (product: Product, isNew: boolean) => void;
 }
 
 const ALL_STRENGTHS: NicotineStrength[] = [
-  '0mg',
-  '3mg',
-  '6mg',
-  '12mg',
-  '18mg',
-  '20mg',
-  '25mg',
-  '30mg',
-  '35mg',
-  '50mg'
+  '0mg', '3mg', '6mg', '12mg', '18mg', '20mg', '25mg', '30mg', '35mg', '50mg'
 ];
 
 const FLAVOR_PROFILES: FlavorProfile[] = [
@@ -65,7 +56,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const mainFileInputRef = useRef<HTMLInputElement>(null);
   const galleryFileInputRef = useRef<HTMLInputElement>(null);
 
-  // Core info
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
   const [category, setCategory] = useState<Product['category']>('nicsalts');
@@ -81,7 +71,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [rating, setRating] = useState<number>(4.9);
   const [reviewCount, setReviewCount] = useState<number>(12);
 
-  // Photos (persisted to localStorage as compressed data URLs or external URLs)
   const [mainImage, setMainImage] = useState<string>(DEFAULT_PLACEHOLDER_IMAGE);
   const [imageUrlInput, setImageUrlInput] = useState<string>('');
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
@@ -92,7 +81,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [isDraggingPhoto, setIsDraggingPhoto] = useState(false);
   const [storageInfo, setStorageInfo] = useState(() => getLocalStorageUsage());
 
-  // Description & Features
   const [description, setDescription] = useState('');
   const [features, setFeatures] = useState<string[]>([
     '100% Genuine Imported',
@@ -101,41 +89,35 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   ]);
   const [newFeature, setNewFeature] = useState('');
 
-  // E-liquid specs
   const [strengthOptions, setStrengthOptions] = useState<NicotineStrength[]>(['35mg', '50mg']);
   const [bottleSize, setBottleSize] = useState('30ml');
   const [vgPgRatio, setVgPgRatio] = useState('50/50');
   const [flavorProfile, setFlavorProfile] = useState<FlavorProfile>('Icy Fruit');
   const [flavorNotesText, setFlavorNotesText] = useState('');
 
-  // Device specs
   const [deviceType, setDeviceType] = useState<NonNullable<Product['deviceType']>>('Pod System');
   const [batteryCapacity, setBatteryCapacity] = useState('');
   const [maxWattage, setMaxWattage] = useState('');
   const [screenDisplay, setScreenDisplay] = useState('');
   const [chargingPort, setChargingPort] = useState('Type-C Fast Charge');
-  setColorOptionsText('Midnight Black, Silver, Gold');
-      setColorOptionsText('Midnight Black, Silver, Gold');
-      setColorImagesMap({});
+  const [colorOptionsText, setColorOptionsText] = useState('');
+  const [colorImagesMap, setColorImagesMap] = useState<Record<string, string>>({});
   const [compatibleSeriesText, setCompatibleSeriesText] = useState('');
-  // Disposable specs
+
   const [puffCount, setPuffCount] = useState<string>('10000');
   const [eLiquidCapacity, setELiquidCapacity] = useState('');
   const [coilType, setCoilType] = useState('Dual Mesh Coil');
   const [nicotinePercentage, setNicotinePercentage] = useState('5% (50mg)');
 
-  // Coils & Cartridge specs
   const [resistanceText, setResistanceText] = useState('0.6Ω, 0.8Ω, 1.0Ω');
   const [packSize, setPackSize] = useState('Pack of 4 Pods');
   const [compatibleDevicesText, setCompatibleDevicesText] = useState('');
 
-  // Cotton specs
   const [cottonType, setCottonType] = useState('100% Organic Cotton');
   const [wickingSpeed, setWickingSpeed] = useState('Ultra Fast');
   const [heatResistance, setHeatResistance] = useState('High Temperature');
 
   const [formError, setFormError] = useState<string | null>(null);
-
   useEffect(() => {
     if (!isOpen) return;
     setFormError(null);
@@ -182,6 +164,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setScreenDisplay(product.screenDisplay || '');
       setChargingPort(product.chargingPort || '');
       setColorOptionsText((product.colorOptions || []).join(', '));
+      setColorImagesMap(product.colorImages ? { ...product.colorImages } : {});
       setCompatibleSeriesText((product.compatibleSeries || []).join(', '));
 
       setPuffCount(product.puffCount ? String(product.puffCount) : '');
@@ -237,6 +220,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setScreenDisplay('OLED Display');
       setChargingPort('Type-C Fast Charge');
       setColorOptionsText('Midnight Black, Silver, Gold');
+      setColorImagesMap({});
       setCompatibleSeriesText('');
 
       setPuffCount('15000');
@@ -306,7 +290,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setIsUploadingPhoto(false);
     }
   };
-
   const handleApplyMainImageUrl = () => {
     const trimmed = imageUrlInput.trim();
     if (!trimmed) return;
@@ -345,20 +328,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       return next;
     });
   };
-const handlePromoteGalleryToMain = (index: number) => {
-    const chosen = galleryImages[index];
-    if (!chosen) return;
-    const oldMain = mainImage;
-    setMainImage(chosen);
-    setImageUrlInput(chosen.startsWith('data:') ? '' : chosen);
-    setGalleryImages((prev) => {
-      const next = prev.filter((_, i) => i !== index);
-      if (oldMain && oldMain !== chosen) {
-        return [oldMain, ...next];
-      }
-      return next;
-    });
-  };
 
   const handleColorPhotoUpload = async (color: string, file: File) => {
     setPhotoError(null);
@@ -378,7 +347,6 @@ const handlePromoteGalleryToMain = (index: number) => {
     }
   };
 
-  const toggleStrength = (s: NicotineStrength) => {
   const toggleStrength = (s: NicotineStrength) => {
     setStrengthOptions((prev) =>
       prev.includes(s) ? prev.filter((item) => item !== s) : [...prev, s]
@@ -415,6 +383,14 @@ const handlePromoteGalleryToMain = (index: number) => {
     const finalSku =
       sku.trim() ||
       `DS-${category.substring(0, 3).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+
+    const validColors = category === 'device' ? parseCommaList(colorOptionsText) : [];
+    const mappedColorImages: Record<string, string> = {};
+    for (const c of validColors) {
+      if (colorImagesMap[c]?.trim()) {
+        mappedColorImages[c] = colorImagesMap[c].trim();
+      }
+    }
 
     const builtProduct: Product = {
       ...(product || {}),
@@ -466,12 +442,8 @@ const handlePromoteGalleryToMain = (index: number) => {
       maxWattage: category === 'device' ? maxWattage.trim() || undefined : undefined,
       screenDisplay: category === 'device' ? screenDisplay.trim() || undefined : undefined,
       chargingPort: category === 'device' ? chargingPort.trim() || undefined : undefined,
-      colorOptions:
-        category === 'device'
-          ? parseCommaList(colorOptionsText).length > 0
-            ? parseCommaList(colorOptionsText)
-            : undefined
-          : undefined,
+      colorOptions: validColors.length > 0 ? validColors : undefined,
+      colorImages: Object.keys(mappedColorImages).length > 0 ? mappedColorImages : undefined,
       compatibleSeries:
         category === 'device'
           ? parseCommaList(compatibleSeriesText).length > 0
@@ -512,7 +484,6 @@ const handlePromoteGalleryToMain = (index: number) => {
   const marginPercent =
     price > 0 ? (((price - costPrice) / price) * 100).toFixed(1) : '0.0';
   const netProfitPerUnit = price - costPrice;
-
   return (
     <div
       onClick={onClose}
@@ -522,7 +493,6 @@ const handlePromoteGalleryToMain = (index: number) => {
         onClick={(e) => e.stopPropagation()}
         className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-4xl max-h-[94vh] flex flex-col text-white shadow-2xl overflow-hidden"
       >
-        {/* Header */}
         <div className="bg-neutral-950 px-5 py-4 border-b border-neutral-800 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -533,7 +503,7 @@ const handlePromoteGalleryToMain = (index: number) => {
                 {isNew ? 'Add New Product & Photos' : `Edit Product: ${product?.name}`}
               </h3>
               <p className="text-[11px] text-neutral-400">
-                Upload product photos (persisted in local storage), edit pricing, stock & specs
+                Upload product photos, color photos, pricing, stock & specs
               </p>
             </div>
           </div>
@@ -546,7 +516,6 @@ const handlePromoteGalleryToMain = (index: number) => {
           </button>
         </div>
 
-        {/* Scrollable Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
           {formError && (
             <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-semibold">
@@ -555,7 +524,6 @@ const handlePromoteGalleryToMain = (index: number) => {
             </div>
           )}
 
-          {/* SECTION 1: PRODUCT PHOTOS & LOCAL STORAGE PERSISTENCE */}
           <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
@@ -585,7 +553,6 @@ const handlePromoteGalleryToMain = (index: number) => {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-              {/* Main Photo Preview + Drag & Drop */}
               <div className="md:col-span-5 space-y-2.5">
                 <div
                   onDragOver={(e) => {
@@ -627,14 +594,8 @@ const handlePromoteGalleryToMain = (index: number) => {
                   <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/75 border border-amber-500/40 text-amber-300 font-bold text-[10px]">
                     Main Photo
                   </span>
-                  {mainImage.startsWith('data:') && (
-                    <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 font-bold text-[10px]">
-                      Local Uploaded
-                    </span>
-                  )}
                 </div>
 
-                {/* Visible File Input for Main Product Photo */}
                 <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
                   <label
                     htmlFor="admin-product-main-image-file"
@@ -672,15 +633,9 @@ const handlePromoteGalleryToMain = (index: number) => {
                     }}
                     className="block w-full text-[11px] text-neutral-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-amber-500 file:text-black hover:file:bg-amber-400 file:cursor-pointer cursor-pointer"
                   />
-                  {isUploadingPhoto && (
-                    <p className="text-[10px] text-amber-300 animate-pulse">
-                      Compressing image for local storage...
-                    </p>
-                  )}
                 </div>
               </div>
 
-              {/* URL Input & Additional Gallery Photos */}
               <div className="md:col-span-7 space-y-4">
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1.5">
@@ -707,7 +662,6 @@ const handlePromoteGalleryToMain = (index: number) => {
                   </div>
                 </div>
 
-                {/* Extra Gallery Photos */}
                 <div className="pt-3 border-t border-neutral-800 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <label
@@ -758,7 +712,7 @@ const handlePromoteGalleryToMain = (index: number) => {
                     </button>
                   </div>
 
-                  {galleryImages.length > 0 ? (
+                  {galleryImages.length > 0 && (
                     <div className="grid grid-cols-4 gap-2 pt-1">
                       {galleryImages.map((imgUrl, idx) => (
                         <div
@@ -792,17 +746,12 @@ const handlePromoteGalleryToMain = (index: number) => {
                         </div>
                       ))}
                     </div>
-                  ) : (
-                    <p className="text-[11px] text-neutral-500">
-                      Uploaded photos are automatically compressed and stored in local storage so they stay live after refresh.
-                    </p>
                   )}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* SECTION 2: CORE DETAILS & PRICING */}
           <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
             <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
               <Tag className="w-4 h-4" />
@@ -866,7 +815,6 @@ const handlePromoteGalleryToMain = (index: number) => {
               </div>
             </div>
 
-            {/* Pricing Row */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div>
                 <label className="text-neutral-400 font-semibold block mb-1">
@@ -937,7 +885,6 @@ const handlePromoteGalleryToMain = (index: number) => {
               </div>
             </div>
 
-            {/* Live Profit Preview + Status Toggles */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-neutral-800">
               <div className="flex items-center gap-4 text-[11px]">
                 <span className="text-neutral-400">
@@ -992,8 +939,6 @@ const handlePromoteGalleryToMain = (index: number) => {
               </div>
             </div>
           </div>
-
-          {/* SECTION 3: DESCRIPTION & FEATURES */}
           <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
             <h4 className="text-xs font-black uppercase tracking-wider text-amber-400">
               Description & Product Highlights
@@ -1007,7 +952,7 @@ const handlePromoteGalleryToMain = (index: number) => {
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Write flavor notes, device highlights, coil info, and why customers will love this product..."
+                placeholder="Write flavor notes, device highlights, coil info..."
                 className="w-full bg-neutral-900 border border-neutral-800 rounded-xl p-3 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
               />
             </div>
@@ -1027,7 +972,7 @@ const handlePromoteGalleryToMain = (index: number) => {
                       handleAddFeature();
                     }
                   }}
-                  placeholder="Add a feature (e.g. Leak-proof top-fill pod, Authentic US import)..."
+                  placeholder="Add a feature (e.g. Leak-proof top-fill pod)..."
                   className="flex-1 bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
                 />
                 <button
@@ -1062,7 +1007,6 @@ const handlePromoteGalleryToMain = (index: number) => {
             </div>
           </div>
 
-          {/* SECTION 4: CATEGORY-SPECIFIC SPECIFICATIONS */}
           <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
             <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
               <Layers className="w-4 h-4" />
@@ -1141,7 +1085,7 @@ const handlePromoteGalleryToMain = (index: number) => {
                     type="text"
                     value={flavorNotesText}
                     onChange={(e) => setFlavorNotesText(e.target.value)}
-                    placeholder="e.g. Sweet Mango, Cool Menthol, Tropical Ice"
+                    placeholder="e.g. Sweet Mango, Cool Menthol"
                     className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
                   />
                 </div>
@@ -1217,6 +1161,83 @@ const handlePromoteGalleryToMain = (index: number) => {
                     className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
                   />
                 </div>
+
+                {parseCommaList(colorOptionsText).length > 0 && (
+                  <div className="sm:col-span-2 p-3 rounded-xl bg-neutral-900/90 border border-neutral-800 space-y-2.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">
+                      Color-Specific Product Photos (Switches when customer clicks a color)
+                    </label>
+                    <div className="space-y-2">
+                      {parseCommaList(colorOptionsText).map((color) => {
+                        const currentColorImg = colorImagesMap[color] || '';
+                        return (
+                          <div
+                            key={color}
+                            className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 p-2 rounded-lg bg-neutral-950 border border-neutral-800"
+                          >
+                            <img
+                              src={currentColorImg || mainImage}
+                              alt={color}
+                              onError={handleImageFallback}
+                              className="w-10 h-10 rounded-lg object-cover border border-neutral-700 flex-shrink-0"
+                            />
+                            <span className="text-xs font-bold text-white min-w-[95px] truncate">
+                              {color}
+                            </span>
+                            <input
+                              type="text"
+                              value={currentColorImg.startsWith('data:') ? '' : currentColorImg}
+                              onChange={(e) =>
+                                setColorImagesMap((prev) => ({
+                                  ...prev,
+                                  [color]: e.target.value
+                                }))
+                              }
+                              placeholder={
+                                currentColorImg.startsWith('data:')
+                                  ? 'Uploaded photo ready (or paste URL to replace)'
+                                  : `Paste ${color} photo URL...`
+                              }
+                              className="flex-1 min-w-[140px] bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
+                            />
+                            <label className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                              <Upload className="w-3 h-3" />
+                              Upload
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={isUploadingPhoto}
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) void handleColorPhotoUpload(color, file);
+                                  e.target.value = '';
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                            {currentColorImg && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setColorImagesMap((prev) => {
+                                    const copy = { ...prev };
+                                    delete copy[color];
+                                    return copy;
+                                  })
+                                }
+                                title="Remove color photo"
+                                className="p-1.5 rounded-lg bg-neutral-900 hover:bg-red-500/20 text-neutral-400 hover:text-red-400 cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div className="sm:col-span-2">
                   <label className="text-neutral-400 font-semibold block mb-1">
                     Compatible Pod/Coil Series (comma-separated)
@@ -1378,7 +1399,6 @@ const handlePromoteGalleryToMain = (index: number) => {
             )}
           </div>
 
-          {/* Sticky Footer Actions */}
           <div className="pt-2 flex items-center justify-end gap-3 border-t border-neutral-800">
             <button
               type="button"
