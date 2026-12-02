@@ -2222,10 +2222,11 @@ export default function App() {
         storeName={layoutConfig.store.name}
       />
 
-      <CheckoutModal
+<CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         items={cartItems}
+        products={products}
         coupons={coupons}
         onOrderPlaced={handleOrderPlaced}
         whatsAppNumber={layoutConfig.store.whatsAppNumber}
@@ -2241,7 +2242,6 @@ export default function App() {
           setIsCustomerAccountOpen(true);
         }}
       />
-
       <CustomerAccountModal
         isOpen={isCustomerAccountOpen}
         onClose={() => setIsCustomerAccountOpen(false)}
