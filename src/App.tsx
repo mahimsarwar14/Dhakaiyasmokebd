@@ -31,6 +31,7 @@ import {
   NicotineStrength, 
   FlavorProfile,
   POSSale,
+  POSSaleItem,
   StockMovement,
   CustomerRecord,
   CustomerAccount
@@ -754,9 +755,24 @@ export default function App() {
   ) => {
     const qty = Math.max(1, options?.quantity || 1);
     const strength = options?.strength || product.defaultStrength || (product.strengthOptions && product.strengthOptions[0]);
-    const color = options?.color || (product.colorOptions && product.colorOptions[0]);
+    const color =
+      options?.color ||
+      (product.colorOptions && product.colorStock
+        ? product.colorOptions.find((c) => (product.colorStock?.[c] ?? 1) > 0) || product.colorOptions[0]
+        : product.colorOptions && product.colorOptions[0]);
     const resistance = options?.resistance || (product.resistanceOptions && product.resistanceOptions[0]);
     const packSize = options?.packSize || product.packSize;
+
+    const latestProd = products.find((p) => p.id === product.id) || product;
+    const maxColorQty =
+      color && latestProd.colorStock && typeof latestProd.colorStock[color] === 'number'
+        ? Math.max(0, latestProd.colorStock[color])
+        : undefined;
+
+    if (maxColorQty !== undefined && maxColorQty <= 0) {
+      showToast(`${color} is currently out of stock.`);
+      return;
+    }
 
     setCartItems((prev) => {
       const existingIdx = prev.findIndex(
@@ -768,16 +784,27 @@ export default function App() {
       );
 
       if (existingIdx > -1) {
+        const currentQty = prev[existingIdx].quantity;
+        const desiredQty = currentQty + qty;
+        const clampedQty = maxColorQty !== undefined ? Math.min(maxColorQty, desiredQty) : desiredQty;
+        if (maxColorQty !== undefined && desiredQty > maxColorQty) {
+          showToast(`Only ${maxColorQty} left in stock for ${color}.`);
+        }
         return prev.map((item, idx) =>
-          idx === existingIdx ? { ...item, quantity: item.quantity + qty } : item
+          idx === existingIdx ? { ...item, product: latestProd, quantity: clampedQty } : item
         );
+      }
+
+      const initialQty = maxColorQty !== undefined ? Math.min(maxColorQty, qty) : qty;
+      if (maxColorQty !== undefined && qty > maxColorQty) {
+        showToast(`Only ${maxColorQty} left in stock for ${color}.`);
       }
 
       return [
         ...prev,
         {
-          product,
-          quantity: qty,
+          product: latestProd,
+          quantity: initialQty,
           selectedStrength: strength,
           selectedColor: color,
           selectedResistance: resistance,
@@ -790,11 +817,25 @@ export default function App() {
   const handleUpdateQuantity = (index: number, newQty: number) => {
     if (newQty <= 0) {
       handleRemoveFromCart(index);
-    } else {
-      setCartItems((prev) =>
-        prev.map((item, idx) => (idx === index ? { ...item, quantity: newQty } : item))
-      );
+      return;
     }
+    setCartItems((prev) =>
+      prev.map((item, idx) => {
+        if (idx !== index) return item;
+        const latestProd = products.find((p) => p.id === item.product.id) || item.product;
+        const maxColorQty =
+          item.selectedColor &&
+          latestProd.colorStock &&
+          typeof latestProd.colorStock[item.selectedColor] === 'number'
+            ? Math.max(0, latestProd.colorStock[item.selectedColor])
+            : undefined;
+        const clampedQty = maxColorQty !== undefined ? Math.min(maxColorQty, newQty) : newQty;
+        if (maxColorQty !== undefined && newQty > maxColorQty) {
+          showToast(`Only ${maxColorQty} left in stock for ${item.selectedColor}.`);
+        }
+        return { ...item, product: latestProd, quantity: clampedQty };
+      })
+    );
   };
 
   const handleRemoveFromCart = (index: number) => {
@@ -811,7 +852,7 @@ export default function App() {
     setCompareDevices((prev) => {
       const exists = prev.find((d) => d.id === product.id);
       if (exists) {
-        return prev.filter((d) => d.id !== product.id);
+        return prev.filter((d) => d.id === product.id);
       }
       if (prev.length >= 3) {
         showToast('You can compare up to 3 devices at a time.');
@@ -885,40 +926,74 @@ export default function App() {
       );
     }
 
-    // 3. Automatically deduct inventory in master products
+    // 3. Automatically deduct inventory (both total stockCount and per-color colorStock)
     const dateStr = new Date().toISOString().split('T')[0];
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const qtyByProductId = new Map<string, number>();
+    const orderedItemsByProductId = new Map<string, CartItem[]>();
     finalizedOrder.items.forEach((it) => {
-      qtyByProductId.set(it.product.id, (qtyByProductId.get(it.product.id) || 0) + it.quantity);
+      const list = orderedItemsByProductId.get(it.product.id) || [];
+      list.push(it);
+      orderedItemsByProductId.set(it.product.id, list);
     });
 
+    const applyOrderStockDeduction = (prod: Product, matchingItems: CartItem[]): Product => {
+      const totalDeducted = matchingItems.reduce((sum, it) => sum + it.quantity, 0);
+      const currentStock = prod.stockCount ?? (prod.inStock ? 20 : 0);
+      let nextStock = Math.max(0, currentStock - totalDeducted);
+
+      let nextColorStock: Record<string, number> | undefined = prod.colorStock
+        ? { ...prod.colorStock }
+        : undefined;
+
+      if (nextColorStock) {
+        for (const it of matchingItems) {
+          if (it.selectedColor && typeof nextColorStock[it.selectedColor] === 'number') {
+            nextColorStock[it.selectedColor] = Math.max(
+              0,
+              nextColorStock[it.selectedColor] - it.quantity
+            );
+          }
+        }
+      }
+
+      const trackedColorValues = nextColorStock
+        ? (prod.colorOptions && prod.colorOptions.length > 0
+            ? prod.colorOptions
+                .map((c) => nextColorStock![c])
+                .filter((v): v is number => typeof v === 'number')
+            : Object.values(nextColorStock))
+        : [];
+      const hasTrackedColors = trackedColorValues.length > 0;
+      const anyTrackedColorAvailable = trackedColorValues.some((qty) => qty > 0);
+      const allColorOptionsTracked =
+        hasTrackedColors &&
+        (!prod.colorOptions ||
+          prod.colorOptions.every((c) => typeof nextColorStock![c] === 'number'));
+
+      if (allColorOptionsTracked) {
+        nextStock = trackedColorValues.reduce((sum, q) => sum + q, 0);
+      } else if (hasTrackedColors && anyTrackedColorAvailable && nextStock === 0) {
+        nextStock = trackedColorValues.reduce((sum, q) => sum + q, 0);
+      }
+
+      const nextInStock = allColorOptionsTracked ? anyTrackedColorAvailable : nextStock > 0;
+
+      return {
+        ...prod,
+        stockCount: nextStock,
+        inStock: nextInStock,
+        ...(nextColorStock ? { colorStock: nextColorStock } : {})
+      };
+    };
+
     const updatedProductsForCloud: Product[] = products
-      .filter((prod) => qtyByProductId.has(prod.id))
-      .map((prod) => {
-        const totalDeducted = qtyByProductId.get(prod.id) || 0;
-        const currentStock = prod.stockCount ?? (prod.inStock ? 20 : 0);
-        const nextStock = Math.max(0, currentStock - totalDeducted);
-        return {
-          ...prod,
-          stockCount: nextStock,
-          inStock: nextStock > 0
-        };
-      });
+      .filter((prod) => orderedItemsByProductId.has(prod.id))
+      .map((prod) => applyOrderStockDeduction(prod, orderedItemsByProductId.get(prod.id)!));
 
     setProducts((prev) =>
       prev.map((prod) => {
-        const totalDeducted = qtyByProductId.get(prod.id);
-        if (totalDeducted) {
-          const currentStock = prod.stockCount ?? (prod.inStock ? 20 : 0);
-          const nextStock = Math.max(0, currentStock - totalDeducted);
-          return {
-            ...prod,
-            stockCount: nextStock,
-            inStock: nextStock > 0
-          };
-        }
-        return prod;
+        const matchingItems = orderedItemsByProductId.get(prod.id);
+        return matchingItems ? applyOrderStockDeduction(prod, matchingItems) : prod;
       })
     );
 
@@ -931,10 +1006,15 @@ export default function App() {
       const nextStock = Math.max(0, currentStock - it.quantity);
       runningStockMap.set(it.product.id, nextStock);
       const unitCost = it.product.costPrice || Math.round(it.product.price * 0.68);
+      const variantTag = it.selectedColor
+        ? ` [${it.selectedColor}]`
+        : it.selectedStrength
+        ? ` [${it.selectedStrength}]`
+        : '';
       return {
         id: `mov-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
         productId: it.product.id,
-        productName: it.product.name,
+        productName: `${it.product.name}${variantTag}`,
         category: it.product.category,
         type: 'online-order',
         quantity: -it.quantity,
@@ -946,7 +1026,7 @@ export default function App() {
         date: dateStr,
         timestamp: timeStr,
         reference: finalizedOrder.orderId,
-        note: `${sourceLabel} #${finalizedOrder.orderId} - ${finalizedOrder.customer.fullName} (${finalizedOrder.customer.cityArea})`,
+        note: `${sourceLabel} #${finalizedOrder.orderId}${variantTag} - ${finalizedOrder.customer.fullName} (${finalizedOrder.customer.cityArea})`,
         user: sourceLabel
       };
     });
@@ -1050,38 +1130,72 @@ export default function App() {
     // 1. Add to sales history
     setPosSales((prev) => [sale, ...prev]);
 
-    // 2. Deduct inventory (summing across duplicate lines if any)
-    const qtyByProductId = new Map<string, number>();
+    // 2. Deduct inventory (both total stockCount and per-color colorStock)
+    const posItemsByProductId = new Map<string, POSSaleItem[]>();
     sale.items.forEach((it) => {
-      qtyByProductId.set(it.productId, (qtyByProductId.get(it.productId) || 0) + it.quantity);
+      const list = posItemsByProductId.get(it.productId) || [];
+      list.push(it);
+      posItemsByProductId.set(it.productId, list);
     });
 
+    const applyPOSStockDeduction = (prod: Product, matchingItems: POSSaleItem[]): Product => {
+      const totalSold = matchingItems.reduce((sum, it) => sum + it.quantity, 0);
+      const curr = prod.stockCount ?? 20;
+      let next = Math.max(0, curr - totalSold);
+
+      let nextColorStock: Record<string, number> | undefined = prod.colorStock
+        ? { ...prod.colorStock }
+        : undefined;
+
+      if (nextColorStock) {
+        for (const it of matchingItems) {
+          if (it.selectedOption && typeof nextColorStock[it.selectedOption] === 'number') {
+            nextColorStock[it.selectedOption] = Math.max(
+              0,
+              nextColorStock[it.selectedOption] - it.quantity
+            );
+          }
+        }
+      }
+
+      const trackedColorValues = nextColorStock
+        ? (prod.colorOptions && prod.colorOptions.length > 0
+            ? prod.colorOptions
+                .map((c) => nextColorStock![c])
+                .filter((v): v is number => typeof v === 'number')
+            : Object.values(nextColorStock))
+        : [];
+      const hasTrackedColors = trackedColorValues.length > 0;
+      const anyTrackedColorAvailable = trackedColorValues.some((qty) => qty > 0);
+      const allColorOptionsTracked =
+        hasTrackedColors &&
+        (!prod.colorOptions ||
+          prod.colorOptions.every((c) => typeof nextColorStock![c] === 'number'));
+
+      if (allColorOptionsTracked) {
+        next = trackedColorValues.reduce((sum, q) => sum + q, 0);
+      } else if (hasTrackedColors && anyTrackedColorAvailable && next === 0) {
+        next = trackedColorValues.reduce((sum, q) => sum + q, 0);
+      }
+
+      const nextInStock = allColorOptionsTracked ? anyTrackedColorAvailable : next > 0;
+
+      return {
+        ...prod,
+        stockCount: next,
+        inStock: nextInStock,
+        ...(nextColorStock ? { colorStock: nextColorStock } : {})
+      };
+    };
+
     const updatedProductsForCloud: Product[] = products
-      .filter((prod) => qtyByProductId.has(prod.id))
-      .map((prod) => {
-        const totalSold = qtyByProductId.get(prod.id) || 0;
-        const curr = prod.stockCount ?? 20;
-        const next = Math.max(0, curr - totalSold);
-        return {
-          ...prod,
-          stockCount: next,
-          inStock: next > 0
-        };
-      });
+      .filter((prod) => posItemsByProductId.has(prod.id))
+      .map((prod) => applyPOSStockDeduction(prod, posItemsByProductId.get(prod.id)!));
 
     setProducts((prev) =>
       prev.map((prod) => {
-        const totalSold = qtyByProductId.get(prod.id);
-        if (totalSold) {
-          const curr = prod.stockCount ?? 20;
-          const next = Math.max(0, curr - totalSold);
-          return {
-            ...prod,
-            stockCount: next,
-            inStock: next > 0
-          };
-        }
-        return prod;
+        const matchingItems = posItemsByProductId.get(prod.id);
+        return matchingItems ? applyPOSStockDeduction(prod, matchingItems) : prod;
       })
     );
 
