@@ -116,3 +116,1345 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
   const [cottonType, setCottonType] = useState('100% Organic Cotton');
   const [wickingSpeed, setWickingSpeed] = useState('Ultra Fast');
+  const [heatResistance, setHeatResistance] = useState('High Temperature');
+
+  const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setFormError(null);
+    setPhotoError(null);
+    setPhotoStatus(null);
+    setStorageInfo(getLocalStorageUsage());
+
+    if (product) {
+      setName(product.name || '');
+      setBrand(product.brand || '');
+      setCategory(product.category || 'nicsalts');
+      setSku(product.sku || '');
+      setPrice(product.price ?? 0);
+      setOriginalPrice(product.originalPrice ? String(product.originalPrice) : '');
+      setCostPrice(product.costPrice ?? Math.round((product.price || 0) * 0.68));
+      setStockCount(product.stockCount ?? (product.inStock ? 20 : 0));
+      setMinStockAlert(product.minStockAlert ?? 8);
+      setInStock(product.inStock ?? true);
+      setIsBestSeller(Boolean(product.isBestSeller));
+      setIsNewArrival(Boolean(product.isNewArrival));
+      setRating(product.rating ?? 4.9);
+      setReviewCount(product.reviewCount ?? 1);
+
+      const primaryImg = product.image || DEFAULT_PLACEHOLDER_IMAGE;
+      setMainImage(primaryImg);
+      setImageUrlInput(primaryImg.startsWith('data:') ? '' : primaryImg);
+      const extras = (product.images || []).filter((img) => img && img !== primaryImg);
+      setGalleryImages(extras);
+      setGalleryUrlInput('');
+
+      setDescription(product.description || '');
+      setFeatures(Array.isArray(product.features) ? [...product.features] : []);
+      setNewFeature('');
+
+      setStrengthOptions(product.strengthOptions || []);
+      setBottleSize(product.bottleSize || '');
+      setVgPgRatio(product.vgPgRatio || '');
+      setFlavorProfile(product.flavorProfile || 'Icy Fruit');
+      setFlavorNotesText((product.flavorNotes || []).join(', '));
+
+      setDeviceType(product.deviceType || 'Pod System');
+      setBatteryCapacity(product.batteryCapacity || '');
+      setMaxWattage(product.maxWattage || '');
+      setScreenDisplay(product.screenDisplay || '');
+      setChargingPort(product.chargingPort || '');
+      setColorOptionsText((product.colorOptions || []).join(', '));
+      setColorImagesMap(product.colorImages ? { ...product.colorImages } : {});
+      setColorStockMap(product.colorStock ? { ...product.colorStock } : {});
+      setCompatibleSeriesText((product.compatibleSeries || []).join(', '));
+
+      setPuffCount(product.puffCount ? String(product.puffCount) : '');
+      setELiquidCapacity(product.eLiquidCapacity || '');
+      setCoilType(product.coilType || '');
+      setNicotinePercentage(product.nicotinePercentage || '');
+
+      setResistanceText((product.resistanceOptions || []).join(', '));
+      setPackSize(product.packSize || '');
+      setCompatibleDevicesText((product.compatibleDevices || []).join(', '));
+
+      setCottonType(product.cottonType || '');
+      setWickingSpeed(product.wickingSpeed || '');
+      setHeatResistance(product.heatResistance || '');
+    } else {
+      setName('');
+      setBrand('');
+      setCategory('nicsalts');
+      setSku('');
+      setPrice(1500);
+      setOriginalPrice('');
+      setCostPrice(1000);
+      setStockCount(20);
+      setMinStockAlert(8);
+      setInStock(true);
+      setIsBestSeller(false);
+      setIsNewArrival(true);
+      setRating(5.0);
+      setReviewCount(1);
+
+      setMainImage(DEFAULT_PLACEHOLDER_IMAGE);
+      setImageUrlInput('');
+      setGalleryImages([]);
+      setGalleryUrlInput('');
+
+      setDescription('');
+      setFeatures([
+        '100% Genuine Imported',
+        'Factory Sealed with Scratch QR',
+        'Same-Day Dhaka Delivery'
+      ]);
+      setNewFeature('');
+
+      setStrengthOptions(['35mg', '50mg']);
+      setBottleSize('30ml');
+      setVgPgRatio('50/50');
+      setFlavorProfile('Icy Fruit');
+      setFlavorNotesText('');
+
+      setDeviceType('Pod System');
+      setBatteryCapacity('1000mAh');
+      setMaxWattage('30W');
+      setScreenDisplay('OLED Display');
+      setChargingPort('Type-C Fast Charge');
+      setColorOptionsText('Midnight Black, Silver, Gold');
+      setColorImagesMap({});
+      setColorStockMap({});
+      setCompatibleSeriesText('');
+
+      setPuffCount('15000');
+      setELiquidCapacity('18ml');
+      setCoilType('Dual Mesh Coil');
+      setNicotinePercentage('5% (50mg)');
+
+      setResistanceText('0.6Ω, 0.8Ω, 1.2Ω');
+      setPackSize('Pack of 4 Pods');
+      setCompatibleDevicesText('');
+
+      setCottonType('100% Organic Cotton');
+      setWickingSpeed('Ultra Fast');
+      setHeatResistance('High Temperature');
+    }
+  }, [isOpen, product]);
+
+  if (!isOpen) return null;
+
+  const parseCommaList = (text: string): string[] =>
+    text
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const handleMainPhotoUpload = async (file: File) => {
+    setPhotoError(null);
+    setPhotoStatus(null);
+    setIsUploadingPhoto(true);
+    try {
+      const compressed = await compressImageFileToDataUrl(file, {
+        maxWidth: 900,
+        maxHeight: 900,
+        quality: 0.8
+      });
+      const approxKB = Math.max(1, Math.round((compressed.length * 0.75) / 1024));
+      setMainImage(compressed);
+      setImageUrlInput('');
+      setPhotoStatus(`Photo ready (${approxKB} KB) — will save to local storage with this product.`);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'Failed to upload photo.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const handleGalleryUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setPhotoError(null);
+    setPhotoStatus(null);
+    setIsUploadingPhoto(true);
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files).slice(0, 6)) {
+        const compressed = await compressImageFileToDataUrl(file, {
+          maxWidth: 760,
+          maxHeight: 760,
+          quality: 0.76
+        });
+        uploaded.push(compressed);
+      }
+      setGalleryImages((prev) => [...prev, ...uploaded].slice(0, 8));
+      setPhotoStatus(`Added ${uploaded.length} gallery photo(s) — saved to local storage when you save.`);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'Failed to upload gallery photos.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const handleApplyMainImageUrl = () => {
+    const trimmed = imageUrlInput.trim();
+    if (!trimmed) return;
+    if (!isValidImageSource(trimmed)) {
+      setPhotoError('Enter a valid image URL starting with https:// or /assets/...');
+      return;
+    }
+    setPhotoError(null);
+    setPhotoStatus('External image URL applied.');
+    setMainImage(trimmed);
+  };
+
+  const handleAddGalleryUrl = () => {
+    const trimmed = galleryUrlInput.trim();
+    if (!trimmed) return;
+    if (!isValidImageSource(trimmed)) {
+      setPhotoError('Enter a valid gallery image URL starting with https:// or /assets/...');
+      return;
+    }
+    setPhotoError(null);
+    setGalleryImages((prev) => [...prev, trimmed].slice(0, 8));
+    setGalleryUrlInput('');
+  };
+
+  const handlePromoteGalleryToMain = (index: number) => {
+    const chosen = galleryImages[index];
+    if (!chosen) return;
+    const oldMain = mainImage;
+    setMainImage(chosen);
+    setImageUrlInput(chosen.startsWith('data:') ? '' : chosen);
+    setGalleryImages((prev) => {
+      const next = prev.filter((_, i) => i !== index);
+      if (oldMain && oldMain !== chosen) {
+        return [oldMain, ...next];
+      }
+      return next;
+    });
+  };
+
+  const handleColorPhotoUpload = async (color: string, file: File) => {
+    setPhotoError(null);
+    setIsUploadingPhoto(true);
+    try {
+      const compressed = await compressImageFileToDataUrl(file, {
+        maxWidth: 800,
+        maxHeight: 800,
+        quality: 0.8
+      });
+      setColorImagesMap((prev) => ({ ...prev, [color]: compressed }));
+      setPhotoStatus(`Photo uploaded for "${color}".`);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : `Failed to upload photo for ${color}.`);
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const toggleStrength = (s: NicotineStrength) => {
+    setStrengthOptions((prev) =>
+      prev.includes(s) ? prev.filter((item) => item !== s) : [...prev, s]
+    );
+  };
+
+  const handleAddFeature = () => {
+    const trimmed = newFeature.trim();
+    if (!trimmed) return;
+    setFeatures((prev) => [...prev, trimmed]);
+    setNewFeature('');
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    if (!name.trim()) {
+      setFormError('Product name is required.');
+      return;
+    }
+    if (!brand.trim()) {
+      setFormError('Brand name is required.');
+      return;
+    }
+
+    const safePrice = Math.max(0, Number(price) || 0);
+    const safeCost = Math.max(0, Number(costPrice) || 0);
+    const safeStock = Math.max(0, Math.floor(Number(stockCount) || 0));
+    const safeMinAlert = Math.max(0, Math.floor(Number(minStockAlert) || 0));
+    const parsedOriginal = originalPrice.trim() ? Math.max(0, Number(originalPrice) || 0) : undefined;
+    const finalMainImage = mainImage.trim() || DEFAULT_PLACEHOLDER_IMAGE;
+    const finalGallery = [finalMainImage, ...galleryImages.filter((g) => g && g !== finalMainImage)];
+    const finalSku =
+      sku.trim() ||
+      `DS-${category.substring(0, 3).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+
+    const validColors = category === 'device' ? parseCommaList(colorOptionsText) : [];
+    const mappedColorImages: Record<string, string> = {};
+    const mappedColorStock: Record<string, number> = {};
+    for (const c of validColors) {
+      if (colorImagesMap[c]?.trim()) {
+        mappedColorImages[c] = colorImagesMap[c].trim();
+      }
+      if (typeof colorStockMap[c] === 'number' && !Number.isNaN(colorStockMap[c])) {
+        mappedColorStock[c] = Math.max(0, Math.floor(colorStockMap[c]));
+      }
+    }
+
+    const builtProduct: Product = {
+      ...(product || {}),
+      id: product?.id || `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: name.trim(),
+      brand: brand.trim(),
+      category,
+      sku: finalSku,
+      price: safePrice,
+      originalPrice: parsedOriginal && parsedOriginal > safePrice ? parsedOriginal : undefined,
+      costPrice: safeCost,
+      stockCount: safeStock,
+      minStockAlert: safeMinAlert,
+      inStock: inStock && safeStock > 0,
+      isBestSeller,
+      isNewArrival,
+      rating: Math.min(5, Math.max(1, Number(rating) || 4.9)),
+      reviewCount: Math.max(0, Math.floor(Number(reviewCount) || 0)),
+      image: finalMainImage,
+      images: finalGallery.length > 1 ? finalGallery : undefined,
+      description:
+        description.trim() ||
+        `Authentic ${brand.trim()} ${name.trim()} available at Dhakaiya Smoke with fast delivery across Bangladesh.`,
+      features: features.filter((f) => f.trim().length > 0),
+
+      strengthOptions:
+        category === 'nicsalts' || category === 'freebase'
+          ? strengthOptions.length > 0
+            ? strengthOptions
+            : undefined
+          : undefined,
+      defaultStrength:
+        category === 'nicsalts' || category === 'freebase' ? strengthOptions[0] : undefined,
+      bottleSize:
+        category === 'nicsalts' || category === 'freebase' ? bottleSize.trim() || undefined : undefined,
+      vgPgRatio:
+        category === 'nicsalts' || category === 'freebase' ? vgPgRatio.trim() || undefined : undefined,
+      flavorProfile:
+        category === 'nicsalts' || category === 'freebase' || category === 'disposable'
+          ? flavorProfile
+          : undefined,
+      flavorNotes:
+        category === 'nicsalts' || category === 'freebase' || category === 'disposable'
+          ? parseCommaList(flavorNotesText)
+          : undefined,
+
+      deviceType: category === 'device' ? deviceType : undefined,
+      batteryCapacity: category === 'device' ? batteryCapacity.trim() || undefined : undefined,
+      maxWattage: category === 'device' ? maxWattage.trim() || undefined : undefined,
+      screenDisplay: category === 'device' ? screenDisplay.trim() || undefined : undefined,
+      chargingPort: category === 'device' ? chargingPort.trim() || undefined : undefined,
+      colorOptions: validColors.length > 0 ? validColors : undefined,
+      colorImages: Object.keys(mappedColorImages).length > 0 ? mappedColorImages : undefined,
+      colorStock: Object.keys(mappedColorStock).length > 0 ? mappedColorStock : undefined,
+      compatibleSeries:
+        category === 'device'
+          ? parseCommaList(compatibleSeriesText).length > 0
+            ? parseCommaList(compatibleSeriesText)
+            : undefined
+          : undefined,
+
+      puffCount:
+        category === 'disposable' && puffCount.trim() ? Number(puffCount) || undefined : undefined,
+      eLiquidCapacity: category === 'disposable' ? eLiquidCapacity.trim() || undefined : undefined,
+      coilType: category === 'disposable' ? coilType.trim() || undefined : undefined,
+      nicotinePercentage:
+        category === 'disposable' ? nicotinePercentage.trim() || undefined : undefined,
+
+      resistanceOptions:
+        category === 'coils-cartridge'
+          ? parseCommaList(resistanceText).length > 0
+            ? parseCommaList(resistanceText)
+            : undefined
+          : undefined,
+      packSize: category === 'coils-cartridge' ? packSize.trim() || undefined : undefined,
+      compatibleDevices:
+        category === 'coils-cartridge'
+          ? parseCommaList(compatibleDevicesText).length > 0
+            ? parseCommaList(compatibleDevicesText)
+            : undefined
+          : undefined,
+
+      cottonType: category === 'cotton' ? cottonType.trim() || undefined : undefined,
+      wickingSpeed: category === 'cotton' ? wickingSpeed.trim() || undefined : undefined,
+      heatResistance: category === 'cotton' ? heatResistance.trim() || undefined : undefined
+    };
+
+    onSave(builtProduct, isNew);
+    onClose();
+  };
+
+  const marginPercent =
+    price > 0 ? (((price - costPrice) / price) * 100).toFixed(1) : '0.0';
+  const netProfitPerUnit = price - costPrice;
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-4xl max-h-[94vh] flex flex-col text-white shadow-2xl overflow-hidden"
+      >
+        <div className="bg-neutral-950 px-5 py-4 border-b border-neutral-800 flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+              <Package className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-black text-white">
+                {isNew ? 'Add New Product & Photos' : `Edit Product: ${product?.name}`}
+              </h3>
+              <p className="text-[11px] text-neutral-400">
+                Upload product photos, color stock & photos, pricing, stock & specs
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
+          {formError && (
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-semibold">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
+
+          <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                <ImageIcon className="w-4 h-4" />
+                Product Image Upload (Saved in Local Storage)
+              </h4>
+              <div className="flex items-center gap-2 text-[11px] text-neutral-400 font-mono">
+                <HardDrive className="w-3.5 h-3.5 text-amber-400" />
+                <span>
+                  Storage: {storageInfo.usedKB} KB / {storageInfo.maxKB} KB ({storageInfo.percentUsed}%)
+                </span>
+              </div>
+            </div>
+
+            {photoError && (
+              <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-xl flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                <span>{photoError}</span>
+              </div>
+            )}
+
+            {photoStatus && (
+              <div className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl flex items-center gap-2">
+                <Check className="w-4 h-4 flex-shrink-0" />
+                <span>{photoStatus}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+              <div className="md:col-span-5 space-y-2.5">
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingPhoto(true);
+                  }}
+                  onDragLeave={() => setIsDraggingPhoto(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDraggingPhoto(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) void handleMainPhotoUpload(file);
+                  }}
+                  className={`relative aspect-square rounded-2xl overflow-hidden bg-neutral-900 border-2 transition-all group ${
+                    isDraggingPhoto
+                      ? 'border-amber-400 bg-amber-500/10'
+                      : 'border-neutral-800 hover:border-amber-500/50'
+                  }`}
+                >
+                  <img
+                    src={mainImage}
+                    alt={name || 'Product preview'}
+                    onError={handleImageFallback}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-4 text-center">
+                    <button
+                      type="button"
+                      onClick={() => mainFileInputRef.current?.click()}
+                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs flex items-center gap-1.5 shadow-lg cursor-pointer"
+                    >
+                      <Upload className="w-4 h-4" />
+                      Change Main Photo
+                    </button>
+                    <span className="text-[10px] text-neutral-300">
+                      Drag & drop PNG / JPG / WebP here
+                    </span>
+                  </div>
+                  <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/75 border border-amber-500/40 text-amber-300 font-bold text-[10px]">
+                    Main Photo
+                  </span>
+                </div>
+
+                <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
+                  <label
+                    htmlFor="admin-product-main-image-file"
+                    className="text-[11px] font-bold text-amber-300 flex items-center justify-between"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Upload className="w-3.5 h-3.5" />
+                      Upload Main Image File
+                    </span>
+                    {mainImage !== DEFAULT_PLACEHOLDER_IMAGE && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMainImage(DEFAULT_PLACEHOLDER_IMAGE);
+                          setImageUrlInput('');
+                          setPhotoStatus('Reset to default placeholder image.');
+                        }}
+                        className="text-[10px] text-neutral-400 hover:text-red-400 flex items-center gap-1 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Reset
+                      </button>
+                    )}
+                  </label>
+                  <input
+                    ref={mainFileInputRef}
+                    id="admin-product-main-image-file"
+                    type="file"
+                    accept="image/*"
+                    disabled={isUploadingPhoto}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleMainPhotoUpload(file);
+                      e.target.value = '';
+                    }}
+                    className="block w-full text-[11px] text-neutral-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-amber-500 file:text-black hover:file:bg-amber-400 file:cursor-pointer cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-7 space-y-4">
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1.5">
+                    Or Paste Main Photo URL
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Link2 className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={imageUrlInput}
+                        onChange={(e) => setImageUrlInput(e.target.value)}
+                        placeholder="https://example.com/vape-photo.jpg"
+                        className="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-8 pr-3 py-2 text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleApplyMainImageUrl}
+                      className="px-3.5 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-amber-400 font-bold cursor-pointer whitespace-nowrap"
+                    >
+                      Apply URL
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-neutral-800 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="admin-product-gallery-files"
+                      className="text-neutral-300 font-bold"
+                    >
+                      Extra Gallery Photos ({galleryImages.length}/8)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => galleryFileInputRef.current?.click()}
+                      disabled={isUploadingPhoto}
+                      className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-amber-300 font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Files
+                    </button>
+                  </div>
+
+                  <input
+                    ref={galleryFileInputRef}
+                    id="admin-product-gallery-files"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={isUploadingPhoto}
+                    onChange={(e) => {
+                      void handleGalleryUpload(e.target.files);
+                      e.target.value = '';
+                    }}
+                    className="block w-full text-[11px] text-neutral-400 bg-neutral-900 border border-neutral-800 rounded-xl p-1.5 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-neutral-800 file:text-amber-300 hover:file:bg-neutral-700 file:cursor-pointer cursor-pointer"
+                  />
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={galleryUrlInput}
+                      onChange={(e) => setGalleryUrlInput(e.target.value)}
+                      placeholder="Or paste extra gallery photo URL..."
+                      className="flex-1 bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddGalleryUrl}
+                      className="px-3 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-bold cursor-pointer"
+                    >
+                      Add
+                    </button>
+                  </div>
+
+                  {galleryImages.length > 0 && (
+                    <div className="grid grid-cols-4 gap-2 pt-1">
+                      {galleryImages.map((imgUrl, idx) => (
+                        <div
+                          key={`${idx}-${imgUrl.slice(0, 24)}`}
+                          className="relative aspect-square rounded-xl overflow-hidden bg-neutral-900 border border-neutral-800 group"
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`Gallery ${idx + 1}`}
+                            onError={handleImageFallback}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 p-1">
+                            <button
+                              type="button"
+                              onClick={() => handlePromoteGalleryToMain(idx)}
+                              className="px-2 py-0.5 rounded bg-amber-500 text-black font-bold text-[10px] cursor-pointer"
+                            >
+                              Set Main
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setGalleryImages((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="px-2 py-0.5 rounded bg-red-600 text-white font-bold text-[10px] cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
+            <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
+              <Tag className="w-4 h-4" />
+              Product Info, Pricing & Inventory
+            </h4>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="md:col-span-2">
+                <label className="text-neutral-400 font-semibold block mb-1">
+                  Product / Flavor Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Tokyo Crazy Fruits - Iced Watermelon Salt 30ml"
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-neutral-400 font-semibold block mb-1">Brand *</label>
+                <input
+                  type="text"
+                  required
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  placeholder="e.g. Tokyo, VGOD, Uwell, Vaporesso, Geek Bar"
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Category *</label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as Product['category'])}
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="nicsalts">Nic Salts</option>
+                    <option value="freebase">Freebase</option>
+                    <option value="device">Devices</option>
+                    <option value="disposable">Disposables</option>
+                    <option value="coils-cartridge">Coils & Cartridge</option>
+                    <option value="cotton">Cotton</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">SKU / Barcode</label>
+                  <input
+                    type="text"
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
+                    placeholder="Auto if blank"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2.5 text-white font-mono placeholder-neutral-600 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div>
+                <label className="text-neutral-400 font-semibold block mb-1">
+                  Selling Price (৳) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  value={price}
+                  onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2.5 text-amber-400 font-mono font-bold focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-neutral-400 font-semibold block mb-1">
+                  Old / Strike Price (৳)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={originalPrice}
+                  onChange={(e) => setOriginalPrice(e.target.value)}
+                  placeholder="Optional"
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2.5 text-neutral-300 font-mono focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-neutral-400 font-semibold block mb-1">
+                  Buying Cost (৳)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={costPrice}
+                  onChange={(e) => setCostPrice(parseFloat(e.target.value) || 0)}
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2.5 text-cyan-400 font-mono font-bold focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-neutral-400 font-semibold block mb-1">Stock Qty *</label>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  value={stockCount}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10) || 0;
+                    setStockCount(val);
+                    setInStock(val > 0);
+                  }}
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2.5 text-white font-mono font-bold focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-neutral-400 font-semibold block mb-1">Low Alert Qty</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={minStockAlert}
+                  onChange={(e) => setMinStockAlert(parseInt(e.target.value, 10) || 0)}
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2.5 text-neutral-300 font-mono focus:outline-none focus:border-amber-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-neutral-800">
+              <div className="flex items-center gap-4 text-[11px]">
+                <span className="text-neutral-400">
+                  Profit / unit:{' '}
+                  <strong className={netProfitPerUnit >= 0 ? 'text-emerald-400' : 'text-red-400'}>
+                    ৳{netProfitPerUnit.toLocaleString()}
+                  </strong>
+                </span>
+                <span className="text-neutral-400">
+                  Margin:{' '}
+                  <strong className="text-emerald-400">{marginPercent}%</strong>
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setInStock(!inStock)}
+                  className={`px-3 py-1.5 rounded-xl font-bold border flex items-center gap-1.5 cursor-pointer ${
+                    inStock
+                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                      : 'bg-neutral-900 border-neutral-800 text-neutral-400'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  In Stock
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsBestSeller(!isBestSeller)}
+                  className={`px-3 py-1.5 rounded-xl font-bold border flex items-center gap-1.5 cursor-pointer ${
+                    isBestSeller
+                      ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                      : 'bg-neutral-900 border-neutral-800 text-neutral-400'
+                  }`}
+                >
+                  <Star className="w-3.5 h-3.5" />
+                  Best Seller Badge
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsNewArrival(!isNewArrival)}
+                  className={`px-3 py-1.5 rounded-xl font-bold border flex items-center gap-1.5 cursor-pointer ${
+                    isNewArrival
+                      ? 'bg-purple-500/20 border-purple-500/40 text-purple-300'
+                      : 'bg-neutral-900 border-neutral-800 text-neutral-400'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  New Arrival Badge
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
+            <h4 className="text-xs font-black uppercase tracking-wider text-amber-400">
+              Description & Product Highlights
+            </h4>
+
+            <div>
+              <label className="text-neutral-400 font-semibold block mb-1">
+                Full Description
+              </label>
+              <textarea
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Write flavor notes, device highlights, coil info..."
+                className="w-full bg-neutral-900 border border-neutral-800 rounded-xl p-3 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-neutral-400 font-semibold block">
+                Key Features / Bullet Points
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newFeature}
+                  onChange={(e) => setNewFeature(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddFeature();
+                    }
+                  }}
+                  placeholder="Add a feature (e.g. Leak-proof top-fill pod)..."
+                  className="flex-1 bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddFeature}
+                  className="px-3.5 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-amber-400 font-bold cursor-pointer flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add
+                </button>
+              </div>
+
+              {features.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {features.map((feat, idx) => (
+                    <span
+                      key={`${idx}-${feat}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 text-[11px]"
+                    >
+                      <span>{feat}</span>
+                      <button
+                        type="button"
+                        onClick={() => setFeatures((prev) => prev.filter((_, i) => i !== idx))}
+                        className="text-neutral-500 hover:text-red-400 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
+            <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
+              <Layers className="w-4 h-4" />
+              Category Specifications ({category})
+            </h4>
+
+            {(category === 'nicsalts' || category === 'freebase') && (
+              <div className="space-y-3.5">
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1.5">
+                    Available Nicotine Strengths
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ALL_STRENGTHS.map((s) => {
+                      const active = strengthOptions.includes(s);
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => toggleStrength(s)}
+                          className={`px-2.5 py-1 rounded-lg font-mono font-bold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {s}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-neutral-400 font-semibold block mb-1">Bottle Size</label>
+                    <input
+                      type="text"
+                      value={bottleSize}
+                      onChange={(e) => setBottleSize(e.target.value)}
+                      placeholder="e.g. 30ml / 60ml"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-neutral-400 font-semibold block mb-1">VG / PG Ratio</label>
+                    <input
+                      type="text"
+                      value={vgPgRatio}
+                      onChange={(e) => setVgPgRatio(e.target.value)}
+                      placeholder="e.g. 50/50 or 70/30"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-neutral-400 font-semibold block mb-1">Flavor Profile</label>
+                    <select
+                      value={flavorProfile}
+                      onChange={(e) => setFlavorProfile(e.target.value as FlavorProfile)}
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    >
+                      {FLAVOR_PROFILES.map((fp) => (
+                        <option key={fp} value={fp}>
+                          {fp}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">
+                    Flavor Notes (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={flavorNotesText}
+                    onChange={(e) => setFlavorNotesText(e.target.value)}
+                    placeholder="e.g. Sweet Mango, Cool Menthol"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+              </div>
+            )}
+
+            {category === 'device' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Device Type</label>
+                  <select
+                    value={deviceType}
+                    onChange={(e) =>
+                      setDeviceType(e.target.value as NonNullable<Product['deviceType']>)
+                    }
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  >
+                    <option value="Pod System">Pod System</option>
+                    <option value="Pod Mod">Pod Mod</option>
+                    <option value="Box Mod Kit">Box Mod Kit</option>
+                    <option value="Starter Kit">Starter Kit</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Battery Capacity</label>
+                  <input
+                    type="text"
+                    value={batteryCapacity}
+                    onChange={(e) => setBatteryCapacity(e.target.value)}
+                    placeholder="e.g. 1000mAh"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Max Wattage</label>
+                  <input
+                    type="text"
+                    value={maxWattage}
+                    onChange={(e) => setMaxWattage(e.target.value)}
+                    placeholder="e.g. 30W"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Charging Port</label>
+                  <input
+                    type="text"
+                    value={chargingPort}
+                    onChange={(e) => setChargingPort(e.target.value)}
+                    placeholder="e.g. Type-C 2A Fast Charge"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Screen Display</label>
+                  <input
+                    type="text"
+                    value={screenDisplay}
+                    onChange={(e) => setScreenDisplay(e.target.value)}
+                    placeholder="e.g. 0.42 inch OLED"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">
+                    Color Options (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={colorOptionsText}
+                    onChange={(e) => setColorOptionsText(e.target.value)}
+                    placeholder="e.g. Black, Silver, Carbon Gold"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+
+                {parseCommaList(colorOptionsText).length > 0 && (
+                  <div className="sm:col-span-2 p-3 rounded-xl bg-neutral-900/90 border border-neutral-800 space-y-2.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">
+                      Color Stock & Photos (Enter 0 in Stock for out-of-stock colors)
+                    </label>
+                    <div className="space-y-2">
+                      {parseCommaList(colorOptionsText).map((color) => {
+                        const currentColorImg = colorImagesMap[color] || '';
+                        const currentStock = colorStockMap[color];
+                        return (
+                          <div
+                            key={color}
+                            className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 p-2 rounded-lg bg-neutral-950 border border-neutral-800"
+                          >
+                            <img
+                              src={currentColorImg || mainImage}
+                              alt={color}
+                              onError={handleImageFallback}
+                              className="w-10 h-10 rounded-lg object-cover border border-neutral-700 flex-shrink-0"
+                            />
+                            <span className="text-xs font-bold text-white min-w-[95px] truncate">
+                              {color}
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              value={typeof currentStock === 'number' ? currentStock : ''}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                setColorStockMap((prev) => {
+                                  const next = { ...prev };
+                                  if (raw === '') {
+                                    delete next[color];
+                                  } else {
+                                    next[color] = Math.max(0, parseInt(raw, 10) || 0);
+                                  }
+                                  return next;
+                                });
+                              }}
+                              placeholder="Stock"
+                              title="Enter 0 if this color is out of stock"
+                              className={`w-20 bg-neutral-900 border rounded-lg px-2 py-1.5 text-xs font-mono placeholder-neutral-600 focus:outline-none focus:border-amber-500 ${
+                                currentStock === 0
+                                  ? 'border-red-500/60 text-red-400 font-bold'
+                                  : 'border-neutral-800 text-amber-300'
+                              }`}
+                            />
+                            <input
+                              type="text"
+                              value={currentColorImg.startsWith('data:') ? '' : currentColorImg}
+                              onChange={(e) =>
+                                setColorImagesMap((prev) => ({
+                                  ...prev,
+                                  [color]: e.target.value
+                                }))
+                              }
+                              placeholder={
+                                currentColorImg.startsWith('data:')
+                                  ? 'Uploaded photo ready (or paste URL to replace)'
+                                  : `Paste ${color} photo URL...`
+                              }
+                              className="flex-1 min-w-[140px] bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
+                            />
+                            <label className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                              <Upload className="w-3 h-3" />
+                              Upload
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={isUploadingPhoto}
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) void handleColorPhotoUpload(color, file);
+                                  e.target.value = '';
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                            {currentColorImg && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setColorImagesMap((prev) => {
+                                    const copy = { ...prev };
+                                    delete copy[color];
+                                    return copy;
+                                  })
+                                }
+                                title="Remove color photo"
+                                className="p-1.5 rounded-lg bg-neutral-900 hover:bg-red-500/20 text-neutral-400 hover:text-red-400 cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="sm:col-span-2">
+                  <label className="text-neutral-400 font-semibold block mb-1">
+                    Compatible Pod/Coil Series (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={compatibleSeriesText}
+                    onChange={(e) => setCompatibleSeriesText(e.target.value)}
+                    placeholder="e.g. Caliburn G3 Pods, XROS Series Pods"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+              </div>
+            )}
+
+            {category === 'disposable' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Puff Count</label>
+                  <input
+                    type="number"
+                    value={puffCount}
+                    onChange={(e) => setPuffCount(e.target.value)}
+                    placeholder="e.g. 15000"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">E-Liquid Capacity</label>
+                  <input
+                    type="text"
+                    value={eLiquidCapacity}
+                    onChange={(e) => setELiquidCapacity(e.target.value)}
+                    placeholder="e.g. 18ml"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Coil Type</label>
+                  <input
+                    type="text"
+                    value={coilType}
+                    onChange={(e) => setCoilType(e.target.value)}
+                    placeholder="e.g. Dual Mesh Coil"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Nicotine Percentage</label>
+                  <input
+                    type="text"
+                    value={nicotinePercentage}
+                    onChange={(e) => setNicotinePercentage(e.target.value)}
+                    placeholder="e.g. 5% (50mg)"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Flavor Profile</label>
+                  <select
+                    value={flavorProfile}
+                    onChange={(e) => setFlavorProfile(e.target.value as FlavorProfile)}
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  >
+                    {FLAVOR_PROFILES.map((fp) => (
+                      <option key={fp} value={fp}>
+                        {fp}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">
+                    Flavor Notes (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={flavorNotesText}
+                    onChange={(e) => setFlavorNotesText(e.target.value)}
+                    placeholder="e.g. Blue Razz, Ice"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+              </div>
+            )}
+
+            {category === 'coils-cartridge' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">
+                    Resistance Options (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={resistanceText}
+                    onChange={(e) => setResistanceText(e.target.value)}
+                    placeholder="e.g. 0.4Ω, 0.6Ω, 0.8Ω, 1.2Ω"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Pack Size</label>
+                  <input
+                    type="text"
+                    value={packSize}
+                    onChange={(e) => setPackSize(e.target.value)}
+                    placeholder="e.g. Pack of 4 Pods"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-neutral-400 font-semibold block mb-1">
+                    Compatible Devices (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={compatibleDevicesText}
+                    onChange={(e) => setCompatibleDevicesText(e.target.value)}
+                    placeholder="e.g. Vaporesso XROS 3, XROS 4, XROS Pro"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+              </div>
+            )}
+
+            {category === 'cotton' && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Cotton Type</label>
+                  <input
+                    type="text"
+                    value={cottonType}
+                    onChange={(e) => setCottonType(e.target.value)}
+                    placeholder="e.g. Organic Cotton Bacon Prime"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Wicking Speed</label>
+                  <input
+                    type="text"
+                    value={wickingSpeed}
+                    onChange={(e) => setWickingSpeed(e.target.value)}
+                    placeholder="e.g. 33% Faster Absorption"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-neutral-400 font-semibold block mb-1">Heat Resistance</label>
+                  <input
+                    type="text"
+                    value={heatResistance}
+                    onChange={(e) => setHeatResistance(e.target.value)}
+                    placeholder="e.g. Dry-hit resistant"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="pt-2 flex items-center justify-end gap-3 border-t border-neutral-800">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isUploadingPhoto}
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black flex items-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              {isNew ? 'Add Product to Store' : 'Save Product Changes'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
