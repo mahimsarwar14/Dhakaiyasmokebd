@@ -13,9 +13,7 @@ import {
   CheckCircle2, 
   Printer, 
   X, 
-  AlertCircle,
   Percent,
-  Sparkles,
   ShoppingBag,
   ArrowRight,
   Landmark
@@ -40,6 +38,7 @@ export const POSCounter: React.FC<POSCounterProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedOptionsByProduct, setSelectedOptionsByProduct] = useState<Record<string, string>>({});
   const [cart, setCart] = useState<POSSaleItem[]>([]);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'bkash' | 'bank' | 'card'>('cash');
@@ -49,6 +48,42 @@ export const POSCounter: React.FC<POSCounterProps> = ({
   const [saleNote, setSaleNote] = useState<string>('');
   const [completedSaleModal, setCompletedSaleModal] = useState<POSSale | null>(null);
   const [isCompletingSale, setIsCompletingSale] = useState(false);
+
+  const getDefaultOption = (product: Product): string | undefined => {
+    if (product.colorOptions && product.colorOptions.length > 0) {
+      if (product.colorStock) {
+        const availableColor = product.colorOptions.find(
+          (c) => (product.colorStock?.[c] ?? 1) > 0
+        );
+        if (availableColor) return availableColor;
+      }
+      return product.colorOptions[0];
+    }
+    if (product.defaultStrength) return product.defaultStrength;
+    if (product.strengthOptions && product.strengthOptions.length > 0) {
+      return product.strengthOptions[0];
+    }
+    if (product.resistanceOptions && product.resistanceOptions.length > 0) {
+      return product.resistanceOptions[0];
+    }
+    return undefined;
+  };
+
+  const getActiveOption = (product: Product): string | undefined => {
+    return selectedOptionsByProduct[product.id] ?? getDefaultOption(product);
+  };
+
+  const getOptionMaxStock = (product: Product, option?: string): number => {
+    const baseStock = product.stockCount ?? (product.inStock ? 20 : 0);
+    if (
+      option &&
+      product.colorStock &&
+      typeof product.colorStock[option] === 'number'
+    ) {
+      return Math.max(0, product.colorStock[option]);
+    }
+    return Math.max(0, baseStock);
+  };
 
   // Filter products for quick POS lookup
   const filteredProducts = products.filter((p) => {
@@ -61,14 +96,20 @@ export const POSCounter: React.FC<POSCounterProps> = ({
     return matchesQuery && matchesCategory;
   });
 
-  const addToCart = (product: Product) => {
-    const availableStock = product.stockCount ?? 20;
-    if (availableStock <= 0) return;
+  const addToCart = (product: Product, explicitOption?: string) => {
+    const chosenOption = explicitOption ?? getActiveOption(product);
+    const availableStock = getOptionMaxStock(product, chosenOption);
+    if (!product.inStock || availableStock <= 0) return;
+
     const costPrice = product.costPrice || Math.round(product.price * 0.68);
     const sellingPrice = product.price;
 
     setCart((prev) => {
-      const existingIndex = prev.findIndex((item) => item.productId === product.id);
+      const existingIndex = prev.findIndex(
+        (item) =>
+          item.productId === product.id &&
+          (item.selectedOption || '') === (chosenOption || '')
+      );
       if (existingIndex > -1) {
         const current = prev[existingIndex];
         if (current.quantity >= availableStock) return prev;
@@ -92,7 +133,7 @@ export const POSCounter: React.FC<POSCounterProps> = ({
         subtotal: sellingPrice,
         totalCost: costPrice,
         profit: sellingPrice - costPrice,
-        selectedOption: product.defaultStrength || (product.strengthOptions ? product.strengthOptions[0] : undefined)
+        selectedOption: chosenOption
       };
       return [...prev, newItem];
     });
@@ -103,7 +144,9 @@ export const POSCounter: React.FC<POSCounterProps> = ({
       const current = prev[index];
       if (!current) return prev;
       const productRef = products.find((p) => p.id === current.productId);
-      const maxStock = productRef ? (productRef.stockCount ?? 20) : Infinity;
+      const maxStock = productRef
+        ? getOptionMaxStock(productRef, current.selectedOption)
+        : Infinity;
       const newQty = current.quantity + delta;
 
       if (newQty <= 0) {
@@ -199,7 +242,7 @@ export const POSCounter: React.FC<POSCounterProps> = ({
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -248,59 +291,126 @@ export const POSCounter: React.FC<POSCounterProps> = ({
             </div>
           ) : (
             filteredProducts.map((p) => {
-            const stock = p.stockCount ?? 20;
-            const isLowStock = stock > 0 && stock <= (p.minStockAlert || 8);
-            const isOutOfStock = stock <= 0;
+              const activeOption = getActiveOption(p);
+              const stock = getOptionMaxStock(p, activeOption);
+              const isLowStock = stock > 0 && stock <= (p.minStockAlert || 8);
+              const isOutOfStock = !p.inStock || stock <= 0;
+              const hasColorOptions = Boolean(p.colorOptions && p.colorOptions.length > 0);
+              const variantChoices = hasColorOptions
+                ? p.colorOptions!
+                : p.strengthOptions && p.strengthOptions.length > 0
+                ? p.strengthOptions
+                : p.resistanceOptions && p.resistanceOptions.length > 0
+                ? p.resistanceOptions
+                : [];
 
-            return (
-              <button
-                key={p.id}
-                id={`pos-item-${p.id}`}
-                onClick={() => addToCart(p)}
-                disabled={isOutOfStock}
-                className={`flex flex-col text-left p-3 rounded-xl border transition-all duration-150 cursor-pointer group relative ${
-                  isOutOfStock
-                    ? 'bg-neutral-900/40 border-neutral-800/60 opacity-60 cursor-not-allowed'
-                    : 'bg-neutral-900 border-neutral-800 hover:border-amber-500/50 hover:bg-neutral-800/80 hover:shadow-lg hover:shadow-amber-500/10'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1 mb-1.5">
-                  <span className="text-[10px] font-mono text-neutral-400 font-bold uppercase truncate">
-                    {p.sku || p.brand}
-                  </span>
-                  <span
-                    className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                      isOutOfStock
-                        ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                        : isLowStock
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                        : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                    }`}
-                  >
-                    {isOutOfStock ? '0 in stock' : `${stock} left`}
-                  </span>
-                </div>
-
-                <h4 className="text-xs font-bold text-white line-clamp-2 mb-2 group-hover:text-amber-300 transition-colors">
-                  {p.name}
-                </h4>
-
-                <div className="mt-auto pt-2 border-t border-neutral-800 flex items-center justify-between">
-                  <div>
-                    <span className="text-sm font-extrabold text-amber-400 font-mono">
-                      ৳{p.price}
+              return (
+                <div
+                  key={p.id}
+                  id={`pos-item-${p.id}`}
+                  onClick={() => {
+                    if (!isOutOfStock) addToCart(p, activeOption);
+                  }}
+                  role="button"
+                  tabIndex={isOutOfStock ? -1 : 0}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !isOutOfStock) {
+                      e.preventDefault();
+                      addToCart(p, activeOption);
+                    }
+                  }}
+                  className={`flex flex-col text-left p-3 rounded-xl border transition-all duration-150 group relative ${
+                    isOutOfStock
+                      ? 'bg-neutral-900/40 border-neutral-800/60 opacity-65 cursor-not-allowed'
+                      : 'bg-neutral-900 border-neutral-800 hover:border-amber-500/50 hover:bg-neutral-800/80 hover:shadow-lg hover:shadow-amber-500/10 cursor-pointer'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1.5">
+                    <span className="text-[10px] font-mono text-neutral-400 font-bold uppercase truncate">
+                      {p.sku || p.brand}
                     </span>
-                    <span className="text-[10px] text-neutral-500 ml-1.5 font-mono">
-                      Cost: ৳{p.costPrice || Math.round(p.price * 0.68)}
+                    <span
+                      className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                        isOutOfStock
+                          ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                          : isLowStock
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                          : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      }`}
+                    >
+                      {isOutOfStock ? '0 in stock' : `${stock} left`}
                     </span>
                   </div>
-                  <div className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-400 group-hover:bg-amber-500 group-hover:text-black flex items-center justify-center transition-colors">
-                    <Plus className="w-3.5 h-3.5" />
+
+                  <h4 className="text-xs font-bold text-white line-clamp-2 mb-1.5 group-hover:text-amber-300 transition-colors">
+                    {p.name}
+                  </h4>
+
+                  {/* Color / Variant Quick Pills */}
+                  {variantChoices.length > 0 && (
+                    <div
+                      className="flex flex-wrap gap-1 mb-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {variantChoices.map((opt) => {
+                        const optStock = hasColorOptions ? getOptionMaxStock(p, opt) : stock;
+                        const optOut = optStock <= 0;
+                        const isChosen = activeOption === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() =>
+                              setSelectedOptionsByProduct((prev) => ({
+                                ...prev,
+                                [p.id]: opt
+                              }))
+                            }
+                            title={
+                              hasColorOptions
+                                ? `${opt}: ${optStock} in stock`
+                                : opt
+                            }
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                              isChosen
+                                ? optOut
+                                  ? 'bg-red-500/20 text-red-300 border-red-500'
+                                  : 'bg-amber-500/25 text-amber-300 border-amber-500'
+                                : optOut
+                                ? 'bg-neutral-950 text-neutral-500 border-neutral-800 line-through'
+                                : 'bg-neutral-950 text-neutral-400 border-neutral-800 hover:text-white'
+                            }`}
+                          >
+                            {opt}
+                            {hasColorOptions ? ` (${optStock})` : ''}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="mt-auto pt-2 border-t border-neutral-800 flex items-center justify-between">
+                    <div>
+                      <span className="text-sm font-extrabold text-amber-400 font-mono">
+                        ৳{p.price}
+                      </span>
+                      <span className="text-[10px] text-neutral-500 ml-1.5 font-mono">
+                        Cost: ৳{p.costPrice || Math.round(p.price * 0.68)}
+                      </span>
+                    </div>
+                    <div
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center transition-colors ${
+                        isOutOfStock
+                          ? 'bg-neutral-800 text-neutral-600'
+                          : 'bg-amber-500/10 text-amber-400 group-hover:bg-amber-500 group-hover:text-black'
+                      }`}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </div>
                   </div>
                 </div>
-              </button>
-            );
-          })
+              );
+            })
           )}
         </div>
       </div>
@@ -362,53 +472,71 @@ export const POSCounter: React.FC<POSCounterProps> = ({
               <p className="text-[11px] text-neutral-600">Scan or tap products from the catalog to add</p>
             </div>
           ) : (
-            cart.map((item, idx) => (
-              <div
-                key={`${item.productId}-${idx}`}
-                className="bg-neutral-950/80 border border-neutral-800/80 rounded-xl p-2.5 flex items-center justify-between gap-3 text-xs"
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="font-bold text-white truncate">{item.name}</div>
-                  <div className="flex items-center gap-2 text-[11px] text-neutral-400 mt-0.5">
-                    <span className="font-mono text-amber-400">৳{item.sellingPrice}</span>
-                    <span>•</span>
-                    <span className="text-emerald-400 font-mono text-[10px]">
-                      Profit: ৳{item.profit}
-                    </span>
-                  </div>
-                </div>
+            cart.map((item, idx) => {
+              const productRef = products.find((p) => p.id === item.productId);
+              const maxStock = productRef
+                ? getOptionMaxStock(productRef, item.selectedOption)
+                : Infinity;
+              const atMax = item.quantity >= maxStock;
 
-                {/* Qty controls */}
-                <div className="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 rounded-lg p-1">
-                  <button
-                    onClick={() => updateQuantity(idx, -1)}
-                    className="w-5 h-5 rounded flex items-center justify-center text-neutral-300 hover:bg-neutral-800 hover:text-white"
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <span className="w-6 text-center font-mono font-bold text-white text-xs">
-                    {item.quantity}
-                  </span>
-                  <button
-                    onClick={() => updateQuantity(idx, 1)}
-                    className="w-5 h-5 rounded flex items-center justify-center text-neutral-300 hover:bg-neutral-800 hover:text-white"
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-
-                <div className="text-right min-w-[65px]">
-                  <div className="font-mono font-bold text-white">৳{item.subtotal}</div>
-                </div>
-
-                <button
-                  onClick={() => removeFromCart(idx)}
-                  className="text-neutral-500 hover:text-red-400 transition-colors p-1"
+              return (
+                <div
+                  key={`${item.productId}-${item.selectedOption || ''}-${idx}`}
+                  className="bg-neutral-950/80 border border-neutral-800/80 rounded-xl p-2.5 flex items-center justify-between gap-3 text-xs"
                 >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            ))
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-white truncate">{item.name}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-400 mt-0.5">
+                      {item.selectedOption && (
+                        <span className="px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold text-[10px]">
+                          {item.selectedOption}
+                        </span>
+                      )}
+                      <span className="font-mono text-amber-400">৳{item.sellingPrice}</span>
+                      <span>•</span>
+                      <span className="text-emerald-400 font-mono text-[10px]">
+                        Profit: ৳{item.profit}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Qty controls */}
+                  <div className="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 rounded-lg p-1">
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(idx, -1)}
+                      className="w-5 h-5 rounded flex items-center justify-center text-neutral-300 hover:bg-neutral-800 hover:text-white cursor-pointer"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <span className="w-6 text-center font-mono font-bold text-white text-xs">
+                      {item.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={atMax}
+                      onClick={() => updateQuantity(idx, 1)}
+                      title={atMax ? 'Maximum available stock reached' : 'Increase quantity'}
+                      className="w-5 h-5 rounded flex items-center justify-center text-neutral-300 hover:bg-neutral-800 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  <div className="text-right min-w-[65px]">
+                    <div className="font-mono font-bold text-white">৳{item.subtotal}</div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => removeFromCart(idx)}
+                    className="text-neutral-500 hover:text-red-400 transition-colors p-1 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            })
           )}
         </div>
 
@@ -602,7 +730,10 @@ export const POSCounter: React.FC<POSCounterProps> = ({
                 <span className="text-neutral-400 font-bold block mb-1">Purchased Items:</span>
                 {completedSaleModal.items.map((it, i) => (
                   <div key={i} className="flex justify-between text-neutral-300 py-0.5">
-                    <span className="truncate max-w-[200px]">{it.quantity}x {it.name}</span>
+                    <span className="truncate max-w-[200px]">
+                      {it.quantity}x {it.name}
+                      {it.selectedOption ? ` [${it.selectedOption}]` : ''}
+                    </span>
                     <span className="font-bold">৳{it.subtotal}</span>
                   </div>
                 ))}
