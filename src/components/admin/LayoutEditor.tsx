@@ -2071,6 +2071,101 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
               <label className="text-neutral-400 block mb-1">Central Hub / Warehouse Location</label>
               <input
                 type="text"
+)}
+              </div>
+
+              {logoUploadError && (
+                <div className="flex items-center gap-1.5 text-[11px] text-red-400 bg-red-500/10 border border-red-500/20 px-2.5 py-1.5 rounded-lg">
+                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>{logoUploadError}</span>
+                </div>
+              )}
+
+              <input
+                type="text"
+                value={localConfig.store.logoUrl?.startsWith('data:') ? '' : localConfig.store.logoUrl || ''}
+                onChange={(e) => {
+                  setLogoUploadError(null);
+                  setLocalConfig({
+                    ...localConfig,
+                    store: { ...localConfig.store, logoUrl: e.target.value }
+                  });
+                }}
+                placeholder="Or paste custom logo image URL (https://...)"
+                className="w-full bg-neutral-900 border border-neutral-800 rounded-xl p-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label className="text-neutral-400 block mb-1">Store Name</label>
+              <input
+                type="text"
+                value={localConfig.store.name}
+                onChange={(e) =>
+                  setLocalConfig({ ...localConfig, store: { ...localConfig.store, name: e.target.value } })
+                }
+                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <div>
+              <label className="text-neutral-400 block mb-1">Store Tagline</label>
+              <input
+                type="text"
+                value={localConfig.store.tagline}
+                onChange={(e) =>
+                  setLocalConfig({ ...localConfig, store: { ...localConfig.store, tagline: e.target.value } })
+                }
+                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <div>
+              <label className="text-neutral-400 block mb-1">Store Phone</label>
+              <input
+                type="text"
+                value={localConfig.store.contactPhone}
+                onChange={(e) =>
+                  setLocalConfig({
+                    ...localConfig,
+                    store: { ...localConfig.store, contactPhone: e.target.value }
+                  })
+                }
+                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <div>
+              <label className="text-neutral-400 block mb-1">WhatsApp Order Number (digits)</label>
+              <input
+                type="text"
+                value={localConfig.store.whatsAppNumber}
+                onChange={(e) =>
+                  setLocalConfig({
+                    ...localConfig,
+                    store: { ...localConfig.store, whatsAppNumber: e.target.value }
+                  })
+                }
+                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 font-mono text-emerald-400 focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <div>
+              <label className="text-neutral-400 block mb-1">Support Email</label>
+              <input
+                type="email"
+                value={localConfig.store.supportEmail}
+                onChange={(e) =>
+                  setLocalConfig({
+                    ...localConfig,
+                    store: { ...localConfig.store, supportEmail: e.target.value }
+                  })
+                }
+                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <div>
+              <label className="text-neutral-400 block mb-1">Central Hub / Warehouse Location</label>
+              <input
+                type="text"
                 value={localConfig.store.hubLocation}
                 onChange={(e) =>
                   setLocalConfig({
