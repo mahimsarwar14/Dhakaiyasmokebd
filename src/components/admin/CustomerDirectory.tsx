@@ -17,11 +17,7 @@ import {
   RotateCcw,
   X,
   CheckCircle2,
-  Package,
-  Star,
-  Clock,
-  ArrowRight,
-  SlidersHorizontal
+  Star
 } from 'lucide-react';
 import {
   CustomerRecord,
@@ -32,6 +28,13 @@ import {
 } from '../../types';
 import { SiteLayoutConfig } from '../../config/layoutConfig';
 import { safeCopyText, openExternalUrl, handleImageFallback } from '../../utils/storage';
+import {
+  BANGLADESH_DIVISIONS,
+  detectDeliveryZone,
+  getAreaSuggestionsForThana,
+  searchBangladeshLocations,
+  findLocationByCityArea
+} from '../../data/bangladeshAddressData';
 
 interface CustomerDirectoryProps {
   customers: CustomerRecord[];
@@ -116,14 +119,21 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
     };
   }, []);
 
-  // Add/Edit Customer Modal
+  // Add/Edit Customer Modal State (with Bangladesh Division -> District -> Thana)
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<CustomerRecord | null>(null);
   const [formName, setFormName] = useState('');
   const [formPhone, setFormPhone] = useState('');
   const [formEmail, setFormEmail] = useState('');
+  const [formDivision, setFormDivision] = useState('Dhaka');
+  const [formDistrict, setFormDistrict] = useState('Dhaka');
+  const [formThana, setFormThana] = useState('Dhanmondi');
+  const [formLocationSearch, setFormLocationSearch] = useState('');
+  const [formAreaSector, setFormAreaSector] = useState('');
+  const [formHouseRoad, setFormHouseRoad] = useState('');
+  const [formFlatFloor, setFormFlatFloor] = useState('');
+  const [formLandmark, setFormLandmark] = useState('');
   const [formAddress, setFormAddress] = useState('');
-  const [formCityArea, setFormCityArea] = useState('Dhanmondi / Shankar / Zigatola');
   const [formZone, setFormZone] = useState<'inside-dhaka' | 'sub-dhaka' | 'outside-dhaka'>('inside-dhaka');
   const [formStrength, setFormStrength] = useState('');
   const [formFlavor, setFormFlavor] = useState('');
@@ -131,18 +141,49 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
   const [formNotes, setFormNotes] = useState('');
   const [formTags, setFormTags] = useState('');
 
-  // Assisted Order Modal
+  // Assisted Order Modal State (with Bangladesh Division -> District -> Thana)
   const [assistModalCustomer, setAssistModalCustomer] = useState<UnifiedCustomer | null>(null);
   const [assistCart, setAssistCart] = useState<CartItem[]>([]);
   const [assistProductSearch, setAssistProductSearch] = useState('');
   const [assistPayment, setAssistPayment] = useState<'bkash' | 'bank' | 'cod'>('cod');
   const [assistDiscount, setAssistDiscount] = useState<number>(0);
+  const [assistDivision, setAssistDivision] = useState('Dhaka');
+  const [assistDistrict, setAssistDistrict] = useState('Dhaka');
+  const [assistThana, setAssistThana] = useState('Dhanmondi');
+  const [assistLocationSearch, setAssistLocationSearch] = useState('');
+  const [assistAreaSector, setAssistAreaSector] = useState('');
+  const [assistHouseRoad, setAssistHouseRoad] = useState('');
+  const [assistFlatFloor, setAssistFlatFloor] = useState('');
+  const [assistLandmark, setAssistLandmark] = useState('');
   const [assistAddress, setAssistAddress] = useState('');
-  const [assistCityArea, setAssistCityArea] = useState('');
   const [assistZone, setAssistZone] = useState<'inside-dhaka' | 'sub-dhaka' | 'outside-dhaka'>('inside-dhaka');
   const [assistNotes, setAssistNotes] = useState('');
   const [assistRef, setAssistRef] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  // Derived Bangladesh Geography Lists for Edit Customer Modal
+  const editDivisionObj =
+    BANGLADESH_DIVISIONS.find((d) => d.name === formDivision) || BANGLADESH_DIVISIONS[0];
+  const editDistricts = editDivisionObj.districts;
+  const editDistrictObj =
+    editDistricts.find((dist) => dist.name === formDistrict) || editDistricts[0];
+  const editThanas = editDistrictObj.thanas;
+  const editAreaSuggestions = getAreaSuggestionsForThana(formThana);
+  const editLocationMatches = formLocationSearch.trim()
+    ? searchBangladeshLocations(formLocationSearch, 8)
+    : [];
+
+  // Derived Bangladesh Geography Lists for Order Assist Modal
+  const assistDivisionObj =
+    BANGLADESH_DIVISIONS.find((d) => d.name === assistDivision) || BANGLADESH_DIVISIONS[0];
+  const assistDistricts = assistDivisionObj.districts;
+  const assistDistrictObj =
+    assistDistricts.find((dist) => dist.name === assistDistrict) || assistDistricts[0];
+  const assistThanas = assistDistrictObj.thanas;
+  const assistAreaSuggestions = getAreaSuggestionsForThana(assistThana);
+  const assistLocationMatches = assistLocationSearch.trim()
+    ? searchBangladeshLocations(assistLocationSearch, 8)
+    : [];
 
   // Build unified customer list from saved records + online orders + POS sales
   const unifiedCustomers = useMemo<UnifiedCustomer[]>(() => {
@@ -246,7 +287,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
           productId: it.product?.id,
           productName: it.product?.name || 'Product',
           category: it.product?.category || 'other',
-          variant: it.selectedStrength || it.selectedResistance || it.selectedColor,
+          variant: it.selectedColor || it.selectedStrength || it.selectedResistance,
           quantity: it.quantity || 1,
           unitPrice: it.product?.price || 0,
           lineTotal: (it.product?.price || 0) * (it.quantity || 1),
@@ -290,7 +331,6 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
       });
     });
 
-    // Sort purchases newest first & return customers sorted by last activity / spend
     return Array.from(map.values())
       .map((c) => ({
         ...c,
@@ -337,7 +377,6 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
         let score = 0;
         let reason = 'Popular bestseller';
 
-        // Compatible coil/pod recommendation if they bought a device
         if (p.category === 'coils-cartridge' && boughtCategories.has('device')) {
           const compatHit = (p.compatibleDevices || []).some((dev) =>
             boughtNames.includes(dev.toLowerCase().split(' ')[0])
@@ -351,7 +390,6 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
           }
         }
 
-        // Preferred flavor or strength match
         if (
           selectedCustomer.preferredFlavor &&
           p.flavorProfile?.toLowerCase().includes(selectedCustomer.preferredFlavor.toLowerCase())
@@ -367,7 +405,6 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
           reason = `Available in their ${selectedCustomer.preferredStrength} strength`;
         }
 
-        // Reorder suggestion for consumables they already love
         if (boughtIds.has(p.id) && (p.category === 'nicsalts' || p.category === 'disposable' || p.category === 'coils-cartridge')) {
           score += 30;
           reason = 'Easy restock of previous purchase';
@@ -399,13 +436,121 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
     return { total, repeat, totalSpent, totalItemsBought };
   }, [unifiedCustomers]);
 
+  // Guided address assembly helper
+  const buildGuidedAddress = (
+    nextArea: string,
+    nextHouse: string,
+    nextFlat: string,
+    nextLandmark: string,
+    thanaName: string,
+    districtName: string,
+    divisionName: string
+  ): string | null => {
+    const parts = [
+      nextHouse.trim(),
+      nextFlat.trim(),
+      nextArea.trim(),
+      nextLandmark.trim() ? `Near ${nextLandmark.trim()}` : ''
+    ].filter(Boolean);
+
+    if (parts.length === 0) return null;
+    return `${parts.join(', ')}, ${thanaName}, ${districtName} (${divisionName})`;
+  };
+
+  // Edit Modal Address Handlers
+  const handleFormDivisionChange = (divName: string) => {
+    setFormDivision(divName);
+    const divObj = BANGLADESH_DIVISIONS.find((d) => d.name === divName) || BANGLADESH_DIVISIONS[0];
+    const firstDist = divObj.districts[0];
+    const firstThana = firstDist.thanas[0];
+    setFormDistrict(firstDist.name);
+    setFormThana(firstThana);
+    setFormZone(detectDeliveryZone(firstDist.name, firstThana));
+    const built = buildGuidedAddress(formAreaSector, formHouseRoad, formFlatFloor, formLandmark, firstThana, firstDist.name, divName);
+    if (built) setFormAddress(built);
+  };
+
+  const handleFormDistrictChange = (distName: string) => {
+    setFormDistrict(distName);
+    const distObj = editDistricts.find((d) => d.name === distName) || editDistricts[0];
+    const firstThana = distObj.thanas[0];
+    setFormThana(firstThana);
+    setFormZone(detectDeliveryZone(distName, firstThana));
+    const built = buildGuidedAddress(formAreaSector, formHouseRoad, formFlatFloor, formLandmark, firstThana, distName, formDivision);
+    if (built) setFormAddress(built);
+  };
+
+  const handleFormThanaChange = (thanaName: string) => {
+    setFormThana(thanaName);
+    setFormZone(detectDeliveryZone(formDistrict, thanaName));
+    const built = buildGuidedAddress(formAreaSector, formHouseRoad, formFlatFloor, formLandmark, thanaName, formDistrict, formDivision);
+    if (built) setFormAddress(built);
+  };
+
+  const handleFormQuickLocation = (divName: string, distName: string, thanaName: string) => {
+    setFormDivision(divName);
+    setFormDistrict(distName);
+    setFormThana(thanaName);
+    setFormZone(detectDeliveryZone(distName, thanaName));
+    setFormLocationSearch('');
+    const built = buildGuidedAddress(formAreaSector, formHouseRoad, formFlatFloor, formLandmark, thanaName, distName, divName);
+    if (built) setFormAddress(built);
+  };
+
+  // Order Assist Modal Address Handlers
+  const handleAssistDivisionChange = (divName: string) => {
+    setAssistDivision(divName);
+    const divObj = BANGLADESH_DIVISIONS.find((d) => d.name === divName) || BANGLADESH_DIVISIONS[0];
+    const firstDist = divObj.districts[0];
+    const firstThana = firstDist.thanas[0];
+    setAssistDistrict(firstDist.name);
+    setAssistThana(firstThana);
+    setAssistZone(detectDeliveryZone(firstDist.name, firstThana));
+    const built = buildGuidedAddress(assistAreaSector, assistHouseRoad, assistFlatFloor, assistLandmark, firstThana, firstDist.name, divName);
+    if (built) setAssistAddress(built);
+  };
+
+  const handleAssistDistrictChange = (distName: string) => {
+    setAssistDistrict(distName);
+    const distObj = assistDistricts.find((d) => d.name === distName) || assistDistricts[0];
+    const firstThana = distObj.thanas[0];
+    setAssistThana(firstThana);
+    setAssistZone(detectDeliveryZone(distName, firstThana));
+    const built = buildGuidedAddress(assistAreaSector, assistHouseRoad, assistFlatFloor, assistLandmark, firstThana, distName, assistDivision);
+    if (built) setAssistAddress(built);
+  };
+
+  const handleAssistThanaChange = (thanaName: string) => {
+    setAssistThana(thanaName);
+    setAssistZone(detectDeliveryZone(assistDistrict, thanaName));
+    const built = buildGuidedAddress(assistAreaSector, assistHouseRoad, assistFlatFloor, assistLandmark, thanaName, assistDistrict, assistDivision);
+    if (built) setAssistAddress(built);
+  };
+
+  const handleAssistQuickLocation = (divName: string, distName: string, thanaName: string) => {
+    setAssistDivision(divName);
+    setAssistDistrict(distName);
+    setAssistThana(thanaName);
+    setAssistZone(detectDeliveryZone(distName, thanaName));
+    setAssistLocationSearch('');
+    const built = buildGuidedAddress(assistAreaSector, assistHouseRoad, assistFlatFloor, assistLandmark, thanaName, distName, divName);
+    if (built) setAssistAddress(built);
+  };
+
   const openAddCustomer = () => {
     setEditingCustomer(null);
     setFormName('');
     setFormPhone('');
     setFormEmail('');
+    setFormDivision('Dhaka');
+    setFormDistrict('Dhaka');
+    setFormThana('Dhanmondi');
+    setFormLocationSearch('');
+    setFormAreaSector('');
+    setFormHouseRoad('');
+    setFormFlatFloor('');
+    setFormLandmark('');
     setFormAddress('');
-    setFormCityArea('Dhanmondi / Shankar / Zigatola');
     setFormZone('inside-dhaka');
     setFormStrength('');
     setFormFlavor('');
@@ -420,9 +565,26 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
     setFormName(cust.fullName);
     setFormPhone(cust.phone === 'Not provided' ? '' : cust.phone);
     setFormEmail(cust.email || '');
+    setFormLocationSearch('');
+    setFormAreaSector('');
+    setFormHouseRoad('');
+    setFormFlatFloor('');
+    setFormLandmark('');
     setFormAddress(cust.address === 'Walk-in / Counter' ? '' : cust.address);
-    setFormCityArea(cust.cityArea || 'Dhanmondi / Shankar / Zigatola');
-    setFormZone(cust.deliveryZone || 'inside-dhaka');
+
+    const matched = findLocationByCityArea(cust.cityArea || cust.address || '');
+    if (matched) {
+      setFormDivision(matched.division);
+      setFormDistrict(matched.district);
+      setFormThana(matched.thana);
+      setFormZone(cust.deliveryZone || matched.zone);
+    } else {
+      setFormDivision('Dhaka');
+      setFormDistrict('Dhaka');
+      setFormThana('Dhanmondi');
+      setFormZone(cust.deliveryZone || 'inside-dhaka');
+    }
+
     setFormStrength(cust.preferredStrength || '');
     setFormFlavor(cust.preferredFlavor || '');
     setFormDevice(cust.favoriteDevice || '');
@@ -435,13 +597,21 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
     e.preventDefault();
     if (!formName.trim() || !formPhone.trim()) return;
     const nowIso = new Date().toISOString();
+    const resolvedCityArea = `${formThana}, ${formDistrict}`;
+    const rawAddress = formAddress.trim();
+    const formattedAddress = rawAddress
+      ? rawAddress.toLowerCase().includes(formThana.toLowerCase())
+        ? rawAddress
+        : `${rawAddress}, ${formThana}, ${formDistrict} (${formDivision})`
+      : `${formThana}, ${formDistrict} (${formDivision})`;
+
     const record: CustomerRecord = {
       id: editingCustomer?.id || `cust-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       fullName: formName.trim(),
       phone: formPhone.trim(),
       email: formEmail.trim() || undefined,
-      address: formAddress.trim() || 'Dhaka',
-      cityArea: formCityArea.trim() || 'Dhaka',
+      address: formattedAddress,
+      cityArea: resolvedCityArea,
       deliveryZone: formZone,
       preferredStrength: formStrength.trim() || undefined,
       preferredFlavor: formFlavor.trim() || undefined,
@@ -464,14 +634,36 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
     setAssistProductSearch('');
     setAssistPayment('cod');
     setAssistDiscount(0);
+    setAssistLocationSearch('');
+    setAssistAreaSector('');
+    setAssistHouseRoad('');
+    setAssistFlatFloor('');
+    setAssistLandmark('');
     setAssistAddress(cust.address === 'Walk-in / Counter' ? '' : cust.address);
-    setAssistCityArea(cust.cityArea || 'Dhanmondi');
-    setAssistZone(cust.deliveryZone || 'inside-dhaka');
+
+    const matched = findLocationByCityArea(cust.cityArea || cust.address || '');
+    if (matched) {
+      setAssistDivision(matched.division);
+      setAssistDistrict(matched.district);
+      setAssistThana(matched.thana);
+      setAssistZone(cust.deliveryZone || matched.zone);
+    } else {
+      setAssistDivision('Dhaka');
+      setAssistDistrict('Dhaka');
+      setAssistThana('Dhanmondi');
+      setAssistZone(cust.deliveryZone || 'inside-dhaka');
+    }
+
     setAssistNotes(cust.notes || 'Assisted order created by Owner Studio');
     setAssistRef('');
   };
 
   const addProductToAssistCart = (p: Product) => {
+    const defaultColor =
+      p.colorOptions && p.colorStock
+        ? p.colorOptions.find((c) => (p.colorStock?.[c] ?? 1) > 0) || p.colorOptions[0]
+        : p.colorOptions?.[0];
+
     setAssistCart((prev) => {
       const idx = prev.findIndex((i) => i.product.id === p.id);
       if (idx > -1) {
@@ -484,7 +676,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
           quantity: 1,
           selectedStrength: p.defaultStrength || p.strengthOptions?.[0],
           selectedResistance: p.resistanceOptions?.[0],
-          selectedColor: p.colorOptions?.[0]
+          selectedColor: defaultColor
         }
       ];
     });
@@ -517,6 +709,14 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
     const suffix = Math.floor(1000 + Math.random() * 9000);
     const orderId = `DS-${Date.now().toString().slice(-4)}${suffix}`;
 
+    const resolvedCityArea = `${assistThana}, ${assistDistrict}`;
+    const rawAddress = assistAddress.trim();
+    const formattedAddress = rawAddress
+      ? rawAddress.toLowerCase().includes(assistThana.toLowerCase())
+        ? rawAddress
+        : `${rawAddress}, ${assistThana}, ${assistDistrict} (${assistDivision})`
+      : `${assistThana}, ${assistDistrict} (${assistDivision})`;
+
     const newOrder: Order = {
       orderId,
       createdAt: new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }),
@@ -524,8 +724,8 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
         fullName: assistModalCustomer.fullName,
         phone: assistModalCustomer.phone === 'Not provided' ? '01700000000' : assistModalCustomer.phone,
         email: assistModalCustomer.email,
-        address: assistAddress.trim() || assistModalCustomer.address || 'Dhaka',
-        cityArea: assistCityArea.trim() || assistModalCustomer.cityArea || 'Dhaka',
+        address: formattedAddress,
+        cityArea: resolvedCityArea,
         deliveryZone: assistZone,
         notes: assistNotes.trim() || undefined
       },
@@ -1141,9 +1341,9 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-xl p-5 text-white shadow-2xl space-y-4"
+            className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col text-white shadow-2xl overflow-hidden"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
+            <div className="px-5 py-4 bg-neutral-950 border-b border-neutral-800 flex items-center justify-between flex-shrink-0">
               <h3 className="text-base font-black">
                 {editingCustomer ? 'Edit Customer Info & Preferences' : 'Add Customer Profile'}
               </h3>
@@ -1156,8 +1356,8 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSaveCustomerForm} className="space-y-3 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form onSubmit={handleSaveCustomerForm} className="flex-1 overflow-y-auto p-5 space-y-3.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Full Name *</label>
                   <input
@@ -1181,34 +1381,260 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-neutral-400 font-semibold block mb-1">City / Area</label>
+                  <label className="text-neutral-400 font-semibold block mb-1">Email (Optional)</label>
                   <input
-                    type="text"
-                    value={formCityArea}
-                    onChange={(e) => setFormCityArea(e.target.value)}
-                    placeholder="e.g. Dhanmondi, Banani, Chittagong"
+                    type="email"
+                    value={formEmail}
+                    onChange={(e) => setFormEmail(e.target.value)}
+                    placeholder="customer@email.com"
                     className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white"
                   />
                 </div>
-                <div>
-                  <label className="text-neutral-400 font-semibold block mb-1">Delivery Zone</label>
-                  <select
-                    value={formZone}
-                    onChange={(e) => setFormZone(e.target.value as typeof formZone)}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white"
-                  >
-                    <option value="inside-dhaka">Inside Dhaka</option>
-                    <option value="sub-dhaka">Sub-Dhaka</option>
-                    <option value="outside-dhaka">Outside Dhaka</option>
-                  </select>
+              </div>
+
+              {/* Full Bangladesh Division -> District -> Thana Selector */}
+              <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <label className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5" />
+                    Location (All 8 Divisions, 64 Districts & Every Thana)
+                  </label>
+                  <span className="text-[10px] font-mono text-emerald-400">
+                    {formZone === 'inside-dhaka'
+                      ? 'Inside Dhaka'
+                      : formZone === 'sub-dhaka'
+                      ? 'Sub-Dhaka'
+                      : 'Outside Dhaka'}
+                  </span>
                 </div>
+
+                {/* Quick Thana / District Search */}
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={formLocationSearch}
+                    onChange={(e) => setFormLocationSearch(e.target.value)}
+                    placeholder="Quick search Thana or District (e.g. Bashundhara, Uttara, Savar, Sylhet...)"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                  />
+                  {formLocationSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setFormLocationSearch('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {editLocationMatches.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {editLocationMatches.map((loc) => (
+                      <button
+                        key={`${loc.division}-${loc.district}-${loc.thana}`}
+                        type="button"
+                        onClick={() => handleFormQuickLocation(loc.division, loc.district, loc.thana)}
+                        className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500 hover:text-black border border-amber-500/30 text-[11px] font-semibold text-amber-200 transition-colors cursor-pointer"
+                      >
+                        {loc.thana} • {loc.district} ({loc.division})
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-neutral-400 mb-1">
+                      Division (8)
+                    </label>
+                    <select
+                      value={formDivision}
+                      onChange={(e) => handleFormDivisionChange(e.target.value)}
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                      {BANGLADESH_DIVISIONS.map((div) => (
+                        <option key={div.name} value={div.name}>
+                          {div.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold text-neutral-400 mb-1">
+                      District ({editDistricts.length})
+                    </label>
+                    <select
+                      value={formDistrict}
+                      onChange={(e) => handleFormDistrictChange(e.target.value)}
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                      {editDistricts.map((dist) => (
+                        <option key={dist.name} value={dist.name}>
+                          {dist.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold text-neutral-400 mb-1">
+                      Thana ({editThanas.length})
+                    </label>
+                    <select
+                      value={formThana}
+                      onChange={(e) => handleFormThanaChange(e.target.value)}
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                      {editThanas.map((thana) => (
+                        <option key={thana} value={thana}>
+                          {thana}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold text-neutral-400 mb-1">
+                      Delivery Zone
+                    </label>
+                    <select
+                      value={formZone}
+                      onChange={(e) => setFormZone(e.target.value as typeof formZone)}
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                      <option value="inside-dhaka">Inside Dhaka</option>
+                      <option value="sub-dhaka">Sub-Dhaka</option>
+                      <option value="outside-dhaka">Outside Dhaka</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Guided Address Helper */}
+              <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
+                <span className="text-[11px] font-bold text-neutral-300 block">
+                  Quick Address Helper (Tap an area or fill fields below)
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {editAreaSuggestions.map((area) => (
+                    <button
+                      key={area}
+                      type="button"
+                      onClick={() => {
+                        setFormAreaSector(area);
+                        const built = buildGuidedAddress(
+                          area,
+                          formHouseRoad,
+                          formFlatFloor,
+                          formLandmark,
+                          formThana,
+                          formDistrict,
+                          formDivision
+                        );
+                        if (built) setFormAddress(built);
+                      }}
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-colors cursor-pointer ${
+                        formAreaSector === area
+                          ? 'bg-amber-500 text-black border-amber-400'
+                          : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-amber-500/40'
+                      }`}
+                    >
+                      + {area}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={formAreaSector}
+                    onChange={(e) => {
+                      setFormAreaSector(e.target.value);
+                      const built = buildGuidedAddress(
+                        e.target.value,
+                        formHouseRoad,
+                        formFlatFloor,
+                        formLandmark,
+                        formThana,
+                        formDistrict,
+                        formDivision
+                      );
+                      if (built) setFormAddress(built);
+                    }}
+                    placeholder="Area / Sector / Block / Village"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500"
+                  />
+                  <input
+                    type="text"
+                    value={formHouseRoad}
+                    onChange={(e) => {
+                      setFormHouseRoad(e.target.value);
+                      const built = buildGuidedAddress(
+                        formAreaSector,
+                        e.target.value,
+                        formFlatFloor,
+                        formLandmark,
+                        formThana,
+                        formDistrict,
+                        formDivision
+                      );
+                      if (built) setFormAddress(built);
+                    }}
+                    placeholder="House / Holding No & Road No"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500"
+                  />
+                  <input
+                    type="text"
+                    value={formFlatFloor}
+                    onChange={(e) => {
+                      setFormFlatFloor(e.target.value);
+                      const built = buildGuidedAddress(
+                        formAreaSector,
+                        formHouseRoad,
+                        e.target.value,
+                        formLandmark,
+                        formThana,
+                        formDistrict,
+                        formDivision
+                      );
+                      if (built) setFormAddress(built);
+                    }}
+                    placeholder="Flat / Floor / Building / Shop Name"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500"
+                  />
+                  <input
+                    type="text"
+                    value={formLandmark}
+                    onChange={(e) => {
+                      setFormLandmark(e.target.value);
+                      const built = buildGuidedAddress(
+                        formAreaSector,
+                        formHouseRoad,
+                        formFlatFloor,
+                        e.target.value,
+                        formThana,
+                        formDistrict,
+                        formDivision
+                      );
+                      if (built) setFormAddress(built);
+                    }}
+                    placeholder="Famous Landmark / Mosque / Bazar"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label className="text-neutral-400 font-semibold block mb-1">Full Address</label>
                   <input
                     type="text"
                     value={formAddress}
                     onChange={(e) => setFormAddress(e.target.value)}
-                    placeholder="House, Road, Sector, Flat..."
+                    placeholder={`House, Road, Sector, ${formThana}, ${formDistrict}...`}
                     className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white"
                   />
                 </div>
@@ -1300,15 +1726,15 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col text-white shadow-2xl overflow-hidden"
+            className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col text-white shadow-2xl overflow-hidden"
           >
-            <div className="bg-neutral-950 px-5 py-4 border-b border-neutral-800 flex items-center justify-between">
+            <div className="bg-neutral-950 px-5 py-4 border-b border-neutral-800 flex items-center justify-between flex-shrink-0">
               <div>
                 <h3 className="text-base font-black text-white">
                   Hassle-Free Order Assist — {assistModalCustomer.fullName}
                 </h3>
                 <p className="text-[11px] text-neutral-400">
-                  Customer info pre-filled ({assistModalCustomer.phone}) • Select items & confirm instant order
+                  Customer info pre-filled ({assistModalCustomer.phone}) • All 8 Divisions, 64 Districts & Every Thana supported
                 </p>
               </div>
               <button
@@ -1324,8 +1750,8 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
               onSubmit={handleSubmitAssistedOrder}
               className="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs"
             >
-              {/* Left: Product Picker (6 cols) */}
-              <div className="lg:col-span-6 space-y-3">
+              {/* Left: Product Picker (5 cols) */}
+              <div className="lg:col-span-5 space-y-3">
                 <div className="relative">
                   <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -1337,7 +1763,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                   />
                 </div>
 
-                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
                   {assistFilteredProducts.length === 0 ? (
                     <p className="text-neutral-500 text-center py-6">No products available in catalog.</p>
                   ) : (
@@ -1374,8 +1800,8 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                 </div>
               </div>
 
-              {/* Right: Delivery, Payment & Order Confirmation (6 cols) */}
-              <div className="lg:col-span-6 space-y-3.5">
+              {/* Right: Delivery, Payment & Order Confirmation (7 cols) */}
+              <div className="lg:col-span-7 space-y-3.5">
                 <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2.5">
                   <div className="font-bold text-amber-400 uppercase text-[10px]">
                     Selected Items ({assistCart.reduce((s, i) => s + i.quantity, 0)})
@@ -1393,6 +1819,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                         >
                           <span className="truncate font-semibold text-white">
                             {it.quantity}x {it.product.name}
+                            {it.selectedColor ? ` [${it.selectedColor}]` : it.selectedStrength ? ` [${it.selectedStrength}]` : ''}
                           </span>
                           <div className="flex items-center gap-2 flex-shrink-0">
                             <span className="font-mono text-amber-400">
@@ -1414,37 +1841,228 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="text-neutral-400 block mb-1">Delivery Zone</label>
-                    <select
-                      value={assistZone}
-                      onChange={(e) => setAssistZone(e.target.value as typeof assistZone)}
-                      className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-2.5 py-2 text-white"
-                    >
-                      <option value="inside-dhaka">Inside Dhaka</option>
-                      <option value="sub-dhaka">Sub-Dhaka</option>
-                      <option value="outside-dhaka">Outside Dhaka</option>
-                    </select>
+                {/* Bangladesh Division -> District -> Thana Selector */}
+                <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <label className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5" />
+                      Delivery Location (Division → District → Thana)
+                    </label>
+                    <span className="text-[10px] font-mono text-emerald-400">
+                      {assistThana}, {assistDistrict}
+                    </span>
                   </div>
-                  <div>
-                    <label className="text-neutral-400 block mb-1">Area / City</label>
+
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      value={assistCityArea}
-                      onChange={(e) => setAssistCityArea(e.target.value)}
-                      className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-2.5 py-2 text-white"
+                      value={assistLocationSearch}
+                      onChange={(e) => setAssistLocationSearch(e.target.value)}
+                      placeholder="Quick find Thana or District (e.g. Uttara, Savar, Sylhet Sadar...)"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-8 pr-8 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                    />
+                    {assistLocationSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setAssistLocationSearch('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {assistLocationMatches.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {assistLocationMatches.map((loc) => (
+                        <button
+                          key={`${loc.division}-${loc.district}-${loc.thana}`}
+                          type="button"
+                          onClick={() => handleAssistQuickLocation(loc.division, loc.district, loc.thana)}
+                          className="px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500 hover:text-black border border-amber-500/30 text-[10px] font-semibold text-amber-200 transition-colors cursor-pointer"
+                        >
+                          {loc.thana} • {loc.district} ({loc.division})
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <div>
+                      <label className="text-neutral-400 text-[10px] block mb-1">Division</label>
+                      <select
+                        value={assistDivision}
+                        onChange={(e) => handleAssistDivisionChange(e.target.value)}
+                        className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-2 py-1.5 text-white"
+                      >
+                        {BANGLADESH_DIVISIONS.map((div) => (
+                          <option key={div.name} value={div.name}>
+                            {div.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-neutral-400 text-[10px] block mb-1">District</label>
+                      <select
+                        value={assistDistrict}
+                        onChange={(e) => handleAssistDistrictChange(e.target.value)}
+                        className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-2 py-1.5 text-white"
+                      >
+                        {assistDistricts.map((dist) => (
+                          <option key={dist.name} value={dist.name}>
+                            {dist.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-neutral-400 text-[10px] block mb-1">Thana</label>
+                      <select
+                        value={assistThana}
+                        onChange={(e) => handleAssistThanaChange(e.target.value)}
+                        className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-2 py-1.5 text-white"
+                      >
+                        {assistThanas.map((thana) => (
+                          <option key={thana} value={thana}>
+                            {thana}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-neutral-400 text-[10px] block mb-1">Delivery Zone</label>
+                      <select
+                        value={assistZone}
+                        onChange={(e) => setAssistZone(e.target.value as typeof assistZone)}
+                        className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-2 py-1.5 text-white"
+                      >
+                        <option value="inside-dhaka">Inside Dhaka</option>
+                        <option value="sub-dhaka">Sub-Dhaka</option>
+                        <option value="outside-dhaka">Outside Dhaka</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Quick Area Suggestions & Guided Address Helper */}
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {assistAreaSuggestions.map((area) => (
+                      <button
+                        key={area}
+                        type="button"
+                        onClick={() => {
+                          setAssistAreaSector(area);
+                          const built = buildGuidedAddress(
+                            area,
+                            assistHouseRoad,
+                            assistFlatFloor,
+                            assistLandmark,
+                            assistThana,
+                            assistDistrict,
+                            assistDivision
+                          );
+                          if (built) setAssistAddress(built);
+                        }}
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border cursor-pointer ${
+                          assistAreaSector === area
+                            ? 'bg-amber-500 text-black border-amber-400'
+                            : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-amber-500/40'
+                        }`}
+                      >
+                        + {area}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={assistAreaSector}
+                      onChange={(e) => {
+                        setAssistAreaSector(e.target.value);
+                        const built = buildGuidedAddress(
+                          e.target.value,
+                          assistHouseRoad,
+                          assistFlatFloor,
+                          assistLandmark,
+                          assistThana,
+                          assistDistrict,
+                          assistDivision
+                        );
+                        if (built) setAssistAddress(built);
+                      }}
+                      placeholder="Area / Sector / Block"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-neutral-500"
+                    />
+                    <input
+                      type="text"
+                      value={assistHouseRoad}
+                      onChange={(e) => {
+                        setAssistHouseRoad(e.target.value);
+                        const built = buildGuidedAddress(
+                          assistAreaSector,
+                          e.target.value,
+                          assistFlatFloor,
+                          assistLandmark,
+                          assistThana,
+                          assistDistrict,
+                          assistDivision
+                        );
+                        if (built) setAssistAddress(built);
+                      }}
+                      placeholder="House & Road No"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-neutral-500"
+                    />
+                    <input
+                      type="text"
+                      value={assistFlatFloor}
+                      onChange={(e) => {
+                        setAssistFlatFloor(e.target.value);
+                        const built = buildGuidedAddress(
+                          assistAreaSector,
+                          assistHouseRoad,
+                          e.target.value,
+                          assistLandmark,
+                          assistThana,
+                          assistDistrict,
+                          assistDivision
+                        );
+                        if (built) setAssistAddress(built);
+                      }}
+                      placeholder="Flat / Floor / Building"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-neutral-500"
+                    />
+                    <input
+                      type="text"
+                      value={assistLandmark}
+                      onChange={(e) => {
+                        setAssistLandmark(e.target.value);
+                        const built = buildGuidedAddress(
+                          assistAreaSector,
+                          assistHouseRoad,
+                          assistFlatFloor,
+                          e.target.value,
+                          assistThana,
+                          assistDistrict,
+                          assistDivision
+                        );
+                        if (built) setAssistAddress(built);
+                      }}
+                      placeholder="Landmark / Mosque / Bazar"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-neutral-500"
                     />
                   </div>
-                  <div className="col-span-2">
-                    <label className="text-neutral-400 block mb-1">Delivery Address</label>
+
+                  <div>
+                    <label className="text-neutral-400 block mb-1">Full Delivery Address *</label>
                     <input
                       type="text"
                       required
                       value={assistAddress}
                       onChange={(e) => setAssistAddress(e.target.value)}
-                      placeholder="House, Road, Flat..."
-                      className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-2.5 py-2 text-white"
+                      placeholder={`House, Road, Flat, ${assistThana}, ${assistDistrict}...`}
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-2.5 py-2 text-white"
                     />
                   </div>
                 </div>
