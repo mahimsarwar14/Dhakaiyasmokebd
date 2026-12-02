@@ -233,4 +233,235 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                       <span className="text-sm text-neutral-500 line-through">
                         ৳{product.originalPrice.toLocaleString()}
                       </span>
-                      <span className
+                      <span className="text-xs font-bold text-red-400 px-2 py-0.5 bg-red-500/10 rounded">
+                        Save ৳{(product.originalPrice - product.price).toLocaleString()}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {/* Description */}
+                <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                  {product.description}
+                </p>
+
+                {/* Key Features List */}
+                {product.features && product.features.length > 0 && (
+                  <div className="space-y-1.5 p-3 rounded-xl bg-neutral-950/60 border border-neutral-800/80">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                      Key Highlights:
+                    </span>
+                    <ul className="space-y-1 text-xs text-neutral-300">
+                      {product.features.map((f, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 flex-shrink-0 mt-0.5" />
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Flavor Notes */}
+                {product.flavorNotes && (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold uppercase text-neutral-400">
+                      Flavor Notes:
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {product.flavorNotes.map((note) => (
+                        <span key={note} className="px-2.5 py-1 rounded-lg text-xs bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                          {note}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Nicotine Strength Selector */}
+                {product.strengthOptions && product.strengthOptions.length > 0 && (
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase text-neutral-300">
+                      Select Nicotine Strength:
+                    </label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {product.strengthOptions.map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setSelectedStrength(st)}
+                          className={`py-2 px-1 text-center rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                            selectedStrength === st
+                              ? 'bg-amber-500 text-black border-amber-500 shadow-md'
+                              : 'bg-neutral-800 text-neutral-300 border-neutral-700 hover:border-neutral-600'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Resistance Selector */}
+                {product.resistanceOptions && product.resistanceOptions.length > 0 && (
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase text-neutral-300">
+                      Select Resistance / Coil Type:
+                    </label>
+                    <div className="space-y-1.5">
+                      {product.resistanceOptions.map((res) => (
+                        <button
+                          key={res}
+                          type="button"
+                          onClick={() => setSelectedResistance(res)}
+                          className={`w-full py-2 px-3 text-left rounded-xl text-xs font-medium border flex items-center justify-between transition-all cursor-pointer ${
+                            selectedResistance === res
+                              ? 'bg-amber-500/15 border-amber-500 text-amber-300 font-bold'
+                              : 'bg-neutral-800 border-neutral-700 text-neutral-300 hover:border-neutral-600'
+                          }`}
+                        >
+                          <span>{res}</span>
+                          {selectedResistance === res && <Check className="w-4 h-4 text-amber-400" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Device Colors */}
+                {product.colorOptions && product.colorOptions.length > 0 && (
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase text-neutral-300">
+                      Color Edition: <span className="text-amber-400">{selectedColor}</span>
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {product.colorOptions.map((color) => {
+                        const colorThumb = product.colorImages?.[color];
+                        return (
+                          <button
+                            key={color}
+                            type="button"
+                            onClick={() => handleSelectColor(color)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all cursor-pointer ${
+                              selectedColor === color
+                                ? 'bg-neutral-100 text-black border-white'
+                                : 'bg-neutral-800 text-neutral-400 border-neutral-700 hover:text-white'
+                            }`}
+                          >
+                            {colorThumb && (
+                              <img
+                                src={colorThumb}
+                                alt={color}
+                                onError={handleImageFallback}
+                                className="w-4 h-4 rounded-full object-cover border border-black/20"
+                              />
+                            )}
+                            <span>{color}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Device Compatibility List */}
+                {product.compatibleDevices && (
+                  <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800">
+                    <span className="text-[11px] font-bold uppercase text-amber-400 block mb-1">
+                      Guaranteed Compatible With:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {product.compatibleDevices.map((d) => (
+                        <span key={d} className="px-2 py-0.5 text-[11px] bg-neutral-800 text-neutral-300 rounded">
+                          {d}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Quantity Stepper */}
+                <div className="flex items-center gap-3 pt-2">
+                  <span className="text-xs font-bold uppercase text-neutral-400">Quantity:</span>
+                  <div className="flex items-center bg-neutral-800 rounded-xl border border-neutral-700 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="px-3 py-1.5 text-sm font-bold text-neutral-300 hover:bg-neutral-700 cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <span className="px-4 py-1.5 text-sm font-bold text-white min-w-[2.5rem] text-center">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuantity(quantity + 1)}
+                      className="px-3 py-1.5 text-sm font-bold text-neutral-300 hover:bg-neutral-700 cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <span className="text-xs text-neutral-400">
+                    Total: <strong className="text-white">৳{(product.price * quantity).toLocaleString()}</strong>
+                  </span>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-4 border-t border-neutral-800 space-y-2.5">
+                <button
+                  id="modal-add-to-cart-btn"
+                  onClick={handleAddToCart}
+                  disabled={!product.inStock || isAdded}
+                  className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer ${
+                    isAdded
+                      ? 'bg-emerald-500 text-black'
+                      : product.inStock
+                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black shadow-lg shadow-amber-500/20'
+                      : 'bg-neutral-800 text-neutral-500 cursor-not-allowed'
+                  }`}
+                >
+                  {isAdded ? (
+                    <>
+                      <Check className="w-5 h-5" />
+                      Added to Cart!
+                    </>
+                  ) : product.inStock ? (
+                    <>
+                      <ShoppingBag className="w-5 h-5" />
+                      Add {quantity} to Cart (৳{(product.price * quantity).toLocaleString()})
+                    </>
+                  ) : (
+                    'Currently Out of Stock'
+                  )}
+                </button>
+
+                <button
+                  id="modal-whatsapp-order-btn"
+                  onClick={handleWhatsAppOrder}
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  Order Instantly via WhatsApp
+                </button>
+
+                <div className="flex items-center justify-between text-[11px] text-neutral-400 pt-1">
+                  <span className="flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    100% Authentic Guarantee
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Truck className="w-3.5 h-3.5 text-amber-400" />
+                    Dhaka Delivery 2-4 Hours
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
+};
