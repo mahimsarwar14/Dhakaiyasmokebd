@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Star, 
-  ShoppingBag, 
-  Eye, 
-  MessageCircle, 
-  Check, 
-  ShieldCheck, 
+import {
+  Star,
+  ShoppingBag,
+  Eye,
+  MessageCircle,
+  Check,
+  ShieldCheck,
   Sparkles,
   Layers,
   Flame,
@@ -16,7 +16,15 @@ import { openExternalUrl, FALLBACK_PRODUCT_IMAGE } from '../utils/storage';
 
 interface ProductCardProps {
   product: Product;
-  onAddToCart: (product: Product, options?: { strength?: NicotineStrength; color?: string; resistance?: string; packSize?: string }) => void;
+  onAddToCart: (
+    product: Product,
+    options?: {
+      strength?: NicotineStrength;
+      color?: string;
+      resistance?: string;
+      packSize?: string;
+    }
+  ) => void;
   onQuickView: (product: Product) => void;
   onToggleCompare?: (product: Product) => void;
   isCompared?: boolean;
@@ -54,7 +62,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const [isAddedRecently, setIsAddedRecently] = useState(false);
   const [imgSrc, setImgSrc] = useState(() => {
     const initialColor = getInitialColor();
-    return (initialColor && product.colorImages?.[initialColor]) || product.image || FALLBACK_PRODUCT_IMAGE;
+    return (
+      (initialColor && product.colorImages?.[initialColor]) ||
+      product.image ||
+      FALLBACK_PRODUCT_IMAGE
+    );
   });
   const addedTimerRef = useRef<number | null>(null);
 
@@ -70,7 +82,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     setSelectedStrength(product.defaultStrength || product.strengthOptions?.[0]);
     setSelectedColor(getInitialColor());
     setSelectedResistance(product.resistanceOptions?.[0]);
-  }, [product.id, product.defaultStrength, product.strengthOptions, product.colorOptions, product.colorStock, product.resistanceOptions]);
+  }, [
+    product.id,
+    product.defaultStrength,
+    product.strengthOptions,
+    product.colorOptions,
+    product.colorStock,
+    product.resistanceOptions
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current) window.clearTimeout(addedTimerRef.current);
+    };
+  }, []);
 
   const selectedColorStock =
     selectedColor && product.colorStock && typeof product.colorStock[selectedColor] === 'number'
@@ -78,13 +103,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       : undefined;
   const isSelectedColorOutOfStock =
     selectedColorStock !== undefined && selectedColorStock <= 0;
-const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
-
-  useEffect(() => {
-    return () => {
-      if (addedTimerRef.current) window.clearTimeout(addedTimerRef.current);
-    };
-  }, []);
+  const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
 
   const safePrice = Number(product.price) || 0;
   const safeOriginalPrice = product.originalPrice ? Number(product.originalPrice) : 0;
@@ -114,17 +133,20 @@ const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
     openExternalUrl(`https://wa.me/${whatsAppNumber}?text=${encodeURIComponent(text)}`);
   };
 
-  const discountPercent = safeOriginalPrice > safePrice
-    ? Math.round(((safeOriginalPrice - safePrice) / safeOriginalPrice) * 100)
-    : 0;
-
+  const discountPercent =
+    safeOriginalPrice > safePrice
+      ? Math.round(((safeOriginalPrice - safePrice) / safeOriginalPrice) * 100)
+      : 0; 
   return (
-    <div 
+    <div
       id={`product-card-${product.id}`}
       className="group relative flex flex-col justify-between bg-neutral-900/90 rounded-2xl border border-neutral-800 hover:border-neutral-700 hover:shadow-xl hover:shadow-amber-500/5 transition-all duration-300 overflow-hidden"
     >
       {/* Top Image Container */}
-      <div className="relative w-full aspect-square bg-neutral-950 overflow-hidden cursor-pointer" onClick={() => onQuickView(product)}>
+      <div
+        className="relative w-full aspect-square bg-neutral-950 overflow-hidden cursor-pointer"
+        onClick={() => onQuickView(product)}
+      >
         <img
           src={imgSrc}
           alt={selectedColor ? `${product.name} - ${selectedColor}` : product.name}
@@ -194,12 +216,14 @@ const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
             <div className="flex items-center gap-1 text-amber-400 font-bold">
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
               <span>{product.rating}</span>
-              <span className="text-[10px] text-neutral-400 font-normal">({product.reviewCount})</span>
+              <span className="text-[10px] text-neutral-400 font-normal">
+                ({product.reviewCount})
+              </span>
             </div>
           </div>
 
           {/* Title */}
-          <h3 
+          <h3
             onClick={() => onQuickView(product)}
             className="text-sm sm:text-base font-bold text-neutral-100 hover:text-amber-400 line-clamp-2 transition-colors cursor-pointer leading-snug"
           >
@@ -211,7 +235,9 @@ const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
             <div className="flex items-center gap-1.5 text-xs text-neutral-400">
               <Droplets className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
               <span className="truncate">{product.flavorProfile}</span>
-              {product.bottleSize && <span className="text-neutral-400">• {product.bottleSize}</span>}
+              {product.bottleSize && (
+                <span className="text-neutral-400">• {product.bottleSize}</span>
+              )}
             </div>
           )}
 
@@ -237,7 +263,9 @@ const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
         {/* Quick Options Selector (Strength / Resistance / Color) */}
         {product.strengthOptions && product.strengthOptions.length > 0 && (
           <div className="space-y-1">
-            <label className="text-[11px] font-medium text-neutral-400">Nicotine Strength:</label>
+            <label className="text-[11px] font-medium text-neutral-400">
+              Nicotine Strength:
+            </label>
             <div className="flex flex-wrap gap-1">
               {product.strengthOptions.map((st) => (
                 <button
@@ -282,12 +310,18 @@ const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
           </div>
         )}
 
-{product.colorOptions && product.colorOptions.length > 0 && (
+        {product.colorOptions && product.colorOptions.length > 0 && (
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-neutral-400">
               Color:{' '}
               {selectedColor && (
-                <span className={isSelectedColorOutOfStock ? 'text-red-400 font-semibold' : 'text-neutral-200 font-semibold'}>
+                <span
+                  className={
+                    isSelectedColorOutOfStock
+                      ? 'text-red-400 font-semibold'
+                      : 'text-neutral-200 font-semibold'
+                  }
+                >
                   {selectedColor}
                 </span>
               )}
@@ -329,34 +363,19 @@ const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
           </div>
         )}
 
-<button
-              id={`add-to-cart-btn-${product.id}`}
-              onClick={handleAddToCartClick}
-              disabled={!isAvailableToBuy}
-              className={`col-span-4 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
-                isAddedRecently
-                  ? 'bg-emerald-500 text-black'
-                  : isAvailableToBuy
-                  ? 'bg-neutral-800 hover:bg-amber-500 text-neutral-100 hover:text-black border border-neutral-700 hover:border-amber-500'
-                  : 'bg-neutral-800 text-neutral-400 border border-neutral-800 cursor-not-allowed'
-              }`}
-            >
-              {isAddedRecently ? (
-                <>
-                  <Check className="w-4 h-4 stroke-[3]" />
-                  Added!
-                </>
-              ) : isSelectedColorOutOfStock ? (
-                'Color Out of Stock'
-              ) : product.inStock ? (
-                <>
-                  <ShoppingBag className="w-4 h-4" />
-                  Add to Cart
-                </>
-              ) : (
-                'Out of Stock'
+        {/* Price and Add to Cart Row */}
+        <div className="pt-2 border-t border-neutral-800/80 flex flex-col gap-2.5">
+          <div className="flex items-baseline justify-between">
+            <div className="flex items-baseline gap-2">
+              <span className="text-base sm:text-lg font-extrabold text-white">
+                ৳{safePrice.toLocaleString()}
+              </span>
+              {safeOriginalPrice > safePrice && (
+                <span className="text-xs text-neutral-400 line-through">
+                  ৳{safeOriginalPrice.toLocaleString()}
+                </span>
               )}
-            </button>
+            </div>
 
             {product.category === 'device' && onToggleCompare && (
               <button
@@ -377,11 +396,11 @@ const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
             <button
               id={`add-to-cart-btn-${product.id}`}
               onClick={handleAddToCartClick}
-              disabled={!product.inStock}
+              disabled={!isAvailableToBuy}
               className={`col-span-4 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                 isAddedRecently
                   ? 'bg-emerald-500 text-black'
-                  : product.inStock
+                  : isAvailableToBuy
                   ? 'bg-neutral-800 hover:bg-amber-500 text-neutral-100 hover:text-black border border-neutral-700 hover:border-amber-500'
                   : 'bg-neutral-800 text-neutral-400 border border-neutral-800 cursor-not-allowed'
               }`}
@@ -391,6 +410,8 @@ const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
                   <Check className="w-4 h-4 stroke-[3]" />
                   Added!
                 </>
+              ) : isSelectedColorOutOfStock ? (
+                'Color Out of Stock'
               ) : product.inStock ? (
                 <>
                   <ShoppingBag className="w-4 h-4" />
