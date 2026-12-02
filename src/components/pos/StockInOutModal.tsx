@@ -4,15 +4,10 @@ import {
   ArrowUpRight, 
   X, 
   Package, 
-  DollarSign, 
-  FileText, 
-  User, 
   CheckCircle2,
-  AlertTriangle,
   History,
   TrendingDown,
-  TrendingUp,
-  Tag
+  TrendingUp
 } from 'lucide-react';
 import { Product, StockMovement } from '../../types';
 
@@ -26,6 +21,13 @@ interface StockInOutModalProps {
   allMovements: StockMovement[];
 }
 
+const getProductColors = (p: Product | null): string[] => {
+  if (!p) return [];
+  if (p.colorOptions && p.colorOptions.length > 0) return p.colorOptions;
+  if (p.colorStock) return Object.keys(p.colorStock);
+  return [];
+};
+
 export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   product,
   initialType,
@@ -37,6 +39,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 }) => {
   const [movementType, setMovementType] = useState<'stock-in' | 'stock-out'>(initialType);
   const [selectedProductId, setSelectedProductId] = useState<string>(product?.id || products[0]?.id || '');
+  const [selectedColor, setSelectedColor] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(10);
   const [unitCost, setUnitCost] = useState<number>(
     product?.costPrice || Math.round((product?.price || 1500) * 0.68)
@@ -50,7 +53,9 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     if (!isOpen) return;
     setMovementType(initialType);
     const nextProd = product || products[0] || null;
+    const nextColors = getProductColors(nextProd);
     setSelectedProductId(nextProd?.id || '');
+    setSelectedColor(nextColors[0] || '');
     setUnitCost(nextProd ? (nextProd.costPrice || Math.round(nextProd.price * 0.68)) : 0);
     setQuantity(10);
     setSupplierOrReason('');
@@ -59,41 +64,65 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   }, [isOpen, product, initialType, products]);
 
   const targetProduct = products.find((p) => p.id === selectedProductId) || product || products[0] || null;
+  const availableColors = getProductColors(targetProduct);
 
   const handleProductChange = (pId: string) => {
     setSelectedProductId(pId);
     const p = products.find((x) => x.id === pId);
     if (p) {
+      const pColors = getProductColors(p);
+      setSelectedColor(pColors[0] || '');
       setUnitCost(p.costPrice || Math.round(p.price * 0.68));
+    } else {
+      setSelectedColor('');
     }
   };
 
+  const activeColorCurrentStock =
+    selectedColor && targetProduct?.colorStock && typeof targetProduct.colorStock[selectedColor] === 'number'
+      ? Math.max(0, targetProduct.colorStock[selectedColor])
+      : undefined;
+
+  const isStockOut = movementType === 'stock-out';
+  const maxStockOutQty =
+    activeColorCurrentStock !== undefined
+      ? activeColorCurrentStock
+      : targetProduct
+      ? Math.max(0, targetProduct.stockCount ?? 20)
+      : 0;
+  const exceedsAvailableStock = isStockOut && quantity > maxStockOutQty;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!targetProduct || quantity <= 0) return;
+    if (!targetProduct || quantity <= 0 || exceedsAvailableStock) return;
 
     const previousStock = targetProduct.stockCount ?? 20;
-    const isStockIn = movementType === 'stock-in';
-    const delta = isStockIn ? quantity : -quantity;
+    const delta = isStockOut ? -quantity : quantity;
     const newStock = Math.max(0, previousStock + delta);
 
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const dateStr = now.toISOString().split('T')[0];
 
+    const colorTag = selectedColor ? ` [${selectedColor}]` : '';
+    const defaultNote = !isStockOut
+      ? `Restocked${colorTag} from ${supplierOrReason || 'Supplier'}`
+      : `Stock deducted${colorTag}: ${supplierOrReason || 'Correction'}`;
+
     const movement: StockMovement = {
       id: `mov-${Date.now()}`,
       productId: targetProduct.id,
       productName: targetProduct.name,
       category: targetProduct.category,
+      selectedColor: selectedColor || undefined,
       type: movementType,
       quantity: delta,
       previousStock,
       newStock,
-      unitCost: isStockIn ? unitCost : undefined,
-      unitPrice: !isStockIn ? targetProduct.price : undefined,
-      totalCostOrValue: isStockIn ? unitCost * quantity : targetProduct.price * quantity,
-      note: note.trim() || (isStockIn ? `Restocked from ${supplierOrReason || 'Supplier'}` : `Stock deducted: ${supplierOrReason || 'Correction'}`),
+      unitCost: !isStockOut ? unitCost : undefined,
+      unitPrice: isStockOut ? targetProduct.price : undefined,
+      totalCostOrValue: !isStockOut ? unitCost * quantity : targetProduct.price * quantity,
+      note: note.trim() ? `${note.trim()}${colorTag}` : defaultNote,
       reference: supplierOrReason.trim() || undefined,
       timestamp: timeStr,
       date: dateStr,
@@ -149,6 +178,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
           <div className="flex items-center bg-neutral-950 border border-neutral-800 rounded-xl p-1 text-xs">
             <button
+              type="button"
               onClick={() => setActiveTab('action')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
                 activeTab === 'action' ? 'bg-amber-500 text-black' : 'text-neutral-400 hover:text-white'
@@ -157,6 +187,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               Action Form
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('history')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer flex items-center gap-1 ${
                 activeTab === 'history' ? 'bg-amber-500 text-black' : 'text-neutral-400 hover:text-white'
@@ -234,17 +265,63 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               </select>
             </div>
 
+            {/* Color Variant Selector when product has colors */}
+            {availableColors.length > 0 && (
+              <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-amber-400 font-bold text-[11px] uppercase tracking-wider">
+                    Select Color Variant
+                  </label>
+                  {selectedColor && activeColorCurrentStock !== undefined && (
+                    <span className="text-[11px] font-mono text-neutral-300">
+                      {selectedColor}: <strong>{activeColorCurrentStock}</strong> in stock →{' '}
+                      <strong className={movementType === 'stock-in' ? 'text-emerald-400' : 'text-red-400'}>
+                        {movementType === 'stock-in'
+                          ? activeColorCurrentStock + (quantity || 0)
+                          : Math.max(0, activeColorCurrentStock - (quantity || 0))}
+                      </strong>{' '}
+                      after
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {availableColors.map((cName) => {
+                    const cStock =
+                      targetProduct?.colorStock && typeof targetProduct.colorStock[cName] === 'number'
+                        ? Math.max(0, targetProduct.colorStock[cName])
+                        : undefined;
+                    const isPicked = selectedColor === cName;
+                    return (
+                      <button
+                        key={cName}
+                        type="button"
+                        onClick={() => setSelectedColor(cName)}
+                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+                          isPicked
+                            ? 'bg-amber-500 text-black border-amber-400'
+                            : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-neutral-700'
+                        }`}
+                      >
+                        {cName}
+                        {cStock !== undefined ? ` (${cStock})` : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Product Snapshot Info */}
             {targetProduct && (
               <div className="bg-neutral-950 border border-neutral-800/80 rounded-xl p-3 flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] text-neutral-400 font-mono">CURRENT STOCK</span>
+                  <span className="text-[10px] text-neutral-400 font-mono">CURRENT TOTAL STOCK</span>
                   <div className="text-base font-black text-white font-mono">
                     {targetProduct.stockCount ?? 20} pcs
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] text-neutral-400 font-mono">NEW CALCULATED STOCK</span>
+                  <span className="text-[10px] text-neutral-400 font-mono">NEW CALCULATED TOTAL</span>
                   <div className="text-base font-black font-mono">
                     {movementType === 'stock-in' ? (
                       <span className="text-emerald-400">
@@ -270,10 +347,16 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   type="number"
                   required
                   min="1"
+                  max={isStockOut ? maxStockOutQty : undefined}
                   value={quantity}
                   onChange={(e) => setQuantity(Math.max(0, parseInt(e.target.value, 10) || 0))}
                   className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white font-mono font-bold text-sm focus:outline-none focus:border-amber-500"
                 />
+                {exceedsAvailableStock && (
+                  <p className="text-[10px] text-red-400 font-semibold mt-1">
+                    Max available for {selectedColor || 'this item'}: {maxStockOutQty} pcs
+                  </p>
+                )}
               </div>
 
               <div>
@@ -343,7 +426,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={!targetProduct || quantity <= 0}
+                disabled={!targetProduct || quantity <= 0 || exceedsAvailableStock}
                 className={`px-6 py-2.5 rounded-xl font-black text-black flex items-center gap-2 cursor-pointer shadow-lg disabled:opacity-40 disabled:cursor-not-allowed ${
                   movementType === 'stock-in'
                     ? 'bg-emerald-500 hover:bg-emerald-400 shadow-emerald-500/20'
