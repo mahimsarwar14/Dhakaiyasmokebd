@@ -13,11 +13,12 @@ import {
   Award,
   UserCheck,
   Lock,
-  Sparkles
+  Sparkles,
+  AlertTriangle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { DhakaiyaLogo } from './DhakaiyaLogo';
-import { CartItem, Order, Coupon, CustomerAccount } from '../types';
+import { CartItem, Order, Coupon, CustomerAccount, Product } from '../types';
 import { DEFAULT_LAYOUT_CONFIG, SiteLayoutConfig } from '../config/layoutConfig';
 import { safeCopyText, openExternalUrl } from '../utils/storage';
 import { compressImageFileToDataUrl } from '../utils/imageUpload';
@@ -33,6 +34,7 @@ interface CheckoutModalProps {
   isOpen: boolean;
   onClose: () => void;
   items: CartItem[];
+  products?: Product[];
   coupons?: Coupon[];
   onOrderPlaced: (order: Order) => void;
   whatsAppNumber?: string;
@@ -50,6 +52,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   isOpen,
   onClose,
   items = [],
+  products = [],
   coupons = [],
   onOrderPlaced,
   whatsAppNumber = '8801712345678',
@@ -147,6 +150,43 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   if (!isOpen) return null;
 
   const safeItems = Array.isArray(items) ? items.filter((i) => i && i.product) : [];
+
+  // Validate per-color & overall stock against latest product inventory
+  const getItemStockIssue = (item: CartItem): string | null => {
+    const liveProduct = products.find((p) => p.id === item.product.id) || item.product;
+
+    if (!liveProduct.inStock) {
+      return `"${liveProduct.name}" is currently out of stock.`;
+    }
+
+    if (item.selectedColor && liveProduct.colorStock) {
+      const colorQty = liveProduct.colorStock[item.selectedColor];
+      if (typeof colorQty === 'number') {
+        if (colorQty <= 0) {
+          return `"${liveProduct.name}" (${item.selectedColor}) is out of stock. Remove it or pick another color.`;
+        }
+        if (item.quantity > colorQty) {
+          return `Only ${colorQty} left in stock for "${liveProduct.name}" (${item.selectedColor}).`;
+        }
+        return null;
+      }
+    }
+
+    if (typeof liveProduct.stockCount === 'number') {
+      if (liveProduct.stockCount <= 0) {
+        return `"${liveProduct.name}" is currently out of stock.`;
+      }
+      if (item.quantity > liveProduct.stockCount) {
+        return `Only ${liveProduct.stockCount} left in stock for "${liveProduct.name}".`;
+      }
+    }
+
+    return null;
+  };
+
+  const itemStockIssues = safeItems.map((item) => getItemStockIssue(item));
+  const activeStockIssues = itemStockIssues.filter((msg): msg is string => Boolean(msg));
+  const hasStockIssues = activeStockIssues.length > 0;
 
   // Dynamic Calculations from Owner Delivery Config
   const subtotal = safeItems.reduce((sum, item) => sum + (item.product?.price || 0) * (item.quantity || 0), 0);
@@ -298,7 +338,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const handleSubmitOrder = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting || safeItems.length === 0) return;
+    if (isSubmitting || safeItems.length === 0 || hasStockIssues) return;
     if (!validate()) return;
 
     setIsSubmitting(true);
@@ -365,6 +405,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
 
   const handleWhatsAppCheckout = () => {
+    if (hasStockIssues) return;
     const errs: Record<string, string> = {};
     if (!fullName.trim()) errs.fullName = 'Please enter your full name';
     if (!phone.trim()) errs.phone = 'Mobile number is required';
@@ -377,7 +418,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     const itemsSummary = safeItems
       .map(
         (i) =>
-          `• ${i.quantity}x ${i.product.name} ${i.selectedStrength ? `[${i.selectedStrength}]` : ''} - ৳${
+          `• ${i.quantity}x ${i.product.name} ${i.selectedColor ? `[${i.selectedColor}]` : ''} ${i.selectedStrength ? `[${i.selectedStrength}]` : ''} - ৳${
             i.product.price * i.quantity
           }`
       )
@@ -981,19 +1022,35 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                 {/* Items List */}
                 <div className="max-h-48 overflow-y-auto space-y-2 pr-1 divide-y divide-neutral-800/60">
-                  {safeItems.map((item, idx) => (
-                    <div key={`${item.product.id}-${idx}`} className="flex justify-between items-center pt-2 first:pt-0 text-xs gap-2">
-                      <div className="flex-1 min-w-0 pr-2">
-                        <div className="font-semibold text-white truncate">{item.product.name}</div>
-                        <div className="text-[10px] text-neutral-400">
-                          Qty: {item.quantity} {item.selectedStrength && `• ${item.selectedStrength}`} {item.selectedResistance && `• ${item.selectedResistance}`}
+                  {safeItems.map((item, idx) => {
+                    const rowIssue = itemStockIssues[idx];
+                    return (
+                      <div key={`${item.product.id}-${idx}`} className="pt-2 first:pt-0 text-xs space-y-1">
+                        <div className="flex justify-between items-center gap-2">
+                          <div className="flex-1 min-w-0 pr-2">
+                            <div className={`font-semibold truncate ${rowIssue ? 'text-red-300' : 'text-white'}`}>
+                              {item.product.name}
+                            </div>
+                            <div className="text-[10px] text-neutral-400">
+                              Qty: {item.quantity}{' '}
+                              {item.selectedColor && `• ${item.selectedColor}`}{' '}
+                              {item.selectedStrength && `• ${item.selectedStrength}`}{' '}
+                              {item.selectedResistance && `• ${item.selectedResistance}`}
+                            </div>
+                          </div>
+                          <span className="font-bold text-neutral-200 font-mono flex-shrink-0">
+                            ৳{((item.product?.price || 0) * (item.quantity || 1)).toLocaleString()}
+                          </span>
                         </div>
+                        {rowIssue && (
+                          <div className="text-[11px] font-semibold text-red-400 flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+                            <span>{rowIssue}</span>
+                          </div>
+                        )}
                       </div>
-                      <span className="font-bold text-neutral-200 font-mono flex-shrink-0">
-                        ৳{((item.product?.price || 0) * (item.quantity || 1)).toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {/* Coupon Code Input */}
@@ -1173,23 +1230,45 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               </div>
 
+              {/* Out-of-Stock Blocking Alert */}
+              {hasStockIssues && (
+                <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/40 text-xs text-red-300 space-y-1">
+                  <div className="font-bold text-red-400 flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                    <span>Unavailable Color / Stock Alert</span>
+                  </div>
+                  {activeStockIssues.map((issue, idx) => (
+                    <p key={idx} className="text-[11px] leading-relaxed">
+                      • {issue}
+                    </p>
+                  ))}
+                </div>
+              )}
+
               {/* Action Buttons */}
               <div className="space-y-2.5">
                 <button
                   type="submit"
                   id="checkout-place-order-btn"
-                  disabled={isSubmitting || safeItems.length === 0}
+                  disabled={isSubmitting || safeItems.length === 0 || hasStockIssues}
                   className="w-full py-4 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 disabled:opacity-50 disabled:cursor-not-allowed text-black font-extrabold text-sm shadow-xl shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all transform active:scale-95"
                 >
                   <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
-                  <span>{isSubmitting ? 'Placing Order...' : `Confirm Order (৳${total.toLocaleString()})`}</span>
+                  <span>
+                    {isSubmitting
+                      ? 'Placing Order...'
+                      : hasStockIssues
+                      ? 'Unavailable Color in Cart'
+                      : `Confirm Order (৳${total.toLocaleString()})`}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   id="checkout-whatsapp-order-btn"
+                  disabled={hasStockIssues}
                   onClick={handleWhatsAppCheckout}
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-400 border border-emerald-500/30 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Send Order to WhatsApp Manager</span>
