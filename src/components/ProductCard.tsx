@@ -5,7 +5,6 @@ import {
   Eye,
   MessageCircle,
   Check,
-  ShieldCheck,
   Sparkles,
   Layers,
   Flame,
@@ -82,14 +81,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     setSelectedStrength(product.defaultStrength || product.strengthOptions?.[0]);
     setSelectedColor(getInitialColor());
     setSelectedResistance(product.resistanceOptions?.[0]);
-  }, [
-    product.id,
-    product.defaultStrength,
-    product.strengthOptions,
-    product.colorOptions,
-    product.colorStock,
-    product.resistanceOptions
-  ]);
+  }, [product.id]);
 
   useEffect(() => {
     return () => {
@@ -136,7 +128,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const discountPercent =
     safeOriginalPrice > safePrice
       ? Math.round(((safeOriginalPrice - safePrice) / safeOriginalPrice) * 100)
-      : 0;return (
+      : 0;
+
+  return (
     <div
       id={`product-card-${product.id}`}
       className="group relative flex flex-col justify-between bg-neutral-900/90 rounded-2xl border border-neutral-800 hover:border-neutral-700 hover:shadow-xl hover:shadow-amber-500/5 transition-all duration-300 overflow-hidden"
@@ -156,12 +150,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               setImgSrc(FALLBACK_PRODUCT_IMAGE);
             }
           }}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100"
+          className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${
+            !isAvailableToBuy ? 'opacity-65' : 'opacity-90 group-hover:opacity-100'
+          }`}
           loading="lazy"
         />
 
         {/* Badges Overlay */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
+          {!product.inStock ? (
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-red-600 text-white shadow-md">
+              Out of Stock
+            </span>
+          ) : isSelectedColorOutOfStock ? (
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-red-600/95 text-white shadow-md">
+              Color Out of Stock
+            </span>
+          ) : null}
           {product.isBestSeller && (
             <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-black shadow-md flex items-center gap-1">
               <Flame className="w-3 h-3" />
@@ -339,6 +344,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                       e.stopPropagation();
                       setSelectedColor(color);
                     }}
+                    title={colorOut ? `${color} — Out of Stock` : color}
                     className={`px-2 py-0.5 rounded text-[11px] font-bold border transition-all cursor-pointer ${
                       selectedColor === color
                         ? colorOut
@@ -350,6 +356,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     }`}
                   >
                     {color}
+                    {colorOut ? ' (Out)' : ''}
                   </button>
                 );
               })}
