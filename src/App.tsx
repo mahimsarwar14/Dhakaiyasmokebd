@@ -2198,10 +2198,11 @@ export default function App() {
       />
 
       {/* Modals & Drawers */}
-      <CartDrawer
+<CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         items={cartItems}
+        products={products}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveFromCart}
         onClearCart={handleClearCart}
