@@ -60,7 +60,11 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
       closeTimerRef.current = null;
     }
     if (product) {
-      const initialColor = product.colorOptions?.[0];
+      const initialColor =
+        product.colorOptions && product.colorStock
+          ? product.colorOptions.find((c) => (product.colorStock?.[c] ?? 1) > 0) ||
+            product.colorOptions[0]
+          : product.colorOptions?.[0];
       setSelectedStrength(product.defaultStrength || product.strengthOptions?.[0]);
       setSelectedColor(initialColor);
       setSelectedResistance(product.resistanceOptions?.[0]);
@@ -87,8 +91,17 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
 
   if (!product) return null;
 
+  const selectedColorStock =
+    selectedColor && product.colorStock && typeof product.colorStock[selectedColor] === 'number'
+      ? product.colorStock[selectedColor]
+      : undefined;
+  const isSelectedColorOutOfStock =
+    selectedColorStock !== undefined && selectedColorStock <= 0;
+  const isAvailableToBuy = product.inStock && !isSelectedColorOutOfStock;
+
   const handleSelectColor = (color: string) => {
     setSelectedColor(color);
+    setQuantity(1);
     const colorUrl = product.colorImages?.[color];
     if (colorUrl) {
       const idx = allImages.indexOf(colorUrl);
@@ -99,7 +112,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   };
 
   const handleAddToCart = () => {
-    if (isAdded || !product.inStock) return;
+    if (isAdded || !isAvailableToBuy) return;
     onAddToCart(product, {
       strength: selectedStrength,
       color: selectedColor,
@@ -333,11 +346,23 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 {product.colorOptions && product.colorOptions.length > 0 && (
                   <div className="space-y-2">
                     <label className="text-xs font-bold uppercase text-neutral-300">
-                      Color Edition: <span className="text-amber-400">{selectedColor}</span>
+                      Color Edition:{' '}
+                      <span className={isSelectedColorOutOfStock ? 'text-red-400' : 'text-amber-400'}>
+                        {selectedColor}
+                      </span>
+                      {selectedColorStock !== undefined && selectedColorStock > 0 && (
+                        <span className="ml-2 text-[11px] font-normal text-emerald-400">
+                          ({selectedColorStock} in stock)
+                        </span>
+                      )}
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {product.colorOptions.map((color) => {
                         const colorThumb = product.colorImages?.[color];
+                        const colorOut =
+                          product.colorStock &&
+                          typeof product.colorStock[color] === 'number' &&
+                          product.colorStock[color] <= 0;
                         return (
                           <button
                             key={color}
@@ -345,7 +370,11 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                             onClick={() => handleSelectColor(color)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all cursor-pointer ${
                               selectedColor === color
-                                ? 'bg-neutral-100 text-black border-white'
+                                ? colorOut
+                                  ? 'bg-red-500/20 text-red-300 border-red-500'
+                                  : 'bg-neutral-100 text-black border-white'
+                                : colorOut
+                                ? 'bg-neutral-900 text-neutral-500 border-neutral-800 line-through'
                                 : 'bg-neutral-800 text-neutral-400 border-neutral-700 hover:text-white'
                             }`}
                           >
@@ -362,6 +391,11 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                         );
                       })}
                     </div>
+                    {isSelectedColorOutOfStock && (
+                      <p className="text-xs font-bold text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-1.5">
+                        This color is out of stock
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -397,7 +431,13 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setQuantity(quantity + 1)}
+                      onClick={() =>
+                        setQuantity(
+                          selectedColorStock !== undefined && selectedColorStock > 0
+                            ? Math.min(selectedColorStock, quantity + 1)
+                            : quantity + 1
+                        )
+                      }
                       className="px-3 py-1.5 text-sm font-bold text-neutral-300 hover:bg-neutral-700 cursor-pointer"
                     >
                       +
@@ -414,11 +454,11 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 <button
                   id="modal-add-to-cart-btn"
                   onClick={handleAddToCart}
-                  disabled={!product.inStock || isAdded}
+                  disabled={!isAvailableToBuy || isAdded}
                   className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer ${
                     isAdded
                       ? 'bg-emerald-500 text-black'
-                      : product.inStock
+                      : isAvailableToBuy
                       ? 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black shadow-lg shadow-amber-500/20'
                       : 'bg-neutral-800 text-neutral-500 cursor-not-allowed'
                   }`}
@@ -428,6 +468,8 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                       <Check className="w-5 h-5" />
                       Added to Cart!
                     </>
+                  ) : isSelectedColorOutOfStock ? (
+                    'This Color is Out of Stock'
                   ) : product.inStock ? (
                     <>
                       <ShoppingBag className="w-5 h-5" />
