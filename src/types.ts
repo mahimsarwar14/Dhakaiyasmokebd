@@ -59,7 +59,7 @@ export interface Product {
   screenDisplay?: string; // e.g. "0.42 inch OLED"
   chargingPort?: string; // e.g. "Type-C 2A Fast Charge"
   compatibleSeries?: string[]; // e.g. ["Caliburn G3 Pods", "Caliburn G2 Coils"]
-  colorOptions?: string[];
+  colorImages?: Record<string, string>;
   
   // Disposable specifics
   puffCount?: number; // e.g. 10000
