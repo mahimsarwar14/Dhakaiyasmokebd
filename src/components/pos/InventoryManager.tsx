@@ -38,12 +38,13 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out' | 'in'>('all');
 
-  // Quick inline stock/price edit
+  // Quick inline stock/price & per-color stock edit
   const [quickEditId, setQuickEditId] = useState<string | null>(null);
   const [editCostPrice, setEditCostPrice] = useState<number>(0);
   const [editSellingPrice, setEditSellingPrice] = useState<number>(0);
   const [editStockCount, setEditStockCount] = useState<number>(0);
   const [editMinAlert, setEditMinAlert] = useState<number>(8);
+  const [editColorStockMap, setEditColorStockMap] = useState<Record<string, number>>({});
 
   // Full Product & Photo Editor Modal
   const [editorOpen, setEditorOpen] = useState(false);
@@ -58,18 +59,51 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
     setEditSellingPrice(p.price);
     setEditStockCount(p.stockCount ?? 20);
     setEditMinAlert(p.minStockAlert || 8);
+
+    const initialMap: Record<string, number> = {};
+    if (p.colorOptions && p.colorOptions.length > 0) {
+      p.colorOptions.forEach((c) => {
+        initialMap[c] =
+          typeof p.colorStock?.[c] === 'number' ? Math.max(0, p.colorStock[c]) : 0;
+      });
+    } else if (p.colorStock) {
+      Object.entries(p.colorStock).forEach(([c, qty]) => {
+        initialMap[c] = Math.max(0, Number(qty) || 0);
+      });
+    }
+    setEditColorStockMap(initialMap);
+  };
+
+  const handleQuickColorQtyChange = (color: string, rawVal: string) => {
+    const nextQty = Math.max(0, Math.floor(Number(rawVal) || 0));
+    setEditColorStockMap((prev) => {
+      const updated = { ...prev, [color]: nextQty };
+      const sum = Object.values(updated).reduce((acc, n) => acc + (Number(n) || 0), 0);
+      setEditStockCount(sum);
+      return updated;
+    });
   };
 
   const saveQuickEdit = (p: Product) => {
     const safeCost = Math.max(0, Number(editCostPrice) || 0);
     const safeSell = Math.max(0, Number(editSellingPrice) || 0);
-    const safeStock = Math.max(0, Math.floor(Number(editStockCount) || 0));
+    const hasColorEntries = Object.keys(editColorStockMap).length > 0;
+    const sanitizedColorStock: Record<string, number> = {};
+    Object.entries(editColorStockMap).forEach(([c, qty]) => {
+      sanitizedColorStock[c] = Math.max(0, Math.floor(Number(qty) || 0));
+    });
+
+    const safeStock = hasColorEntries
+      ? Object.values(sanitizedColorStock).reduce((acc, n) => acc + n, 0)
+      : Math.max(0, Math.floor(Number(editStockCount) || 0));
     const safeMinAlert = Math.max(0, Math.floor(Number(editMinAlert) || 0));
+
     onUpdateProduct({
       ...p,
       costPrice: safeCost,
       price: safeSell,
       stockCount: safeStock,
+      colorStock: hasColorEntries ? sanitizedColorStock : p.colorStock,
       minStockAlert: safeMinAlert,
       inStock: safeStock > 0
     });
@@ -114,7 +148,8 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
     const matchesQuery =
       (p.name || '').toLowerCase().includes(q) ||
       (p.brand || '').toLowerCase().includes(q) ||
-      (p.sku ? p.sku.toLowerCase().includes(q) : false);
+      (p.sku ? p.sku.toLowerCase().includes(q) : false) ||
+      (p.colorOptions || []).some((c) => c.toLowerCase().includes(q));
 
     const matchesCategory = selectedCategory === 'all' || p.category === selectedCategory;
 
@@ -218,7 +253,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search products by name, brand, or SKU..."
+            placeholder="Search products by name, brand, color, or SKU..."
             className="w-full bg-neutral-950 border border-neutral-800 text-sm text-neutral-100 placeholder-neutral-500 pl-10 pr-4 py-2 rounded-xl focus:outline-none focus:border-amber-500"
           />
         </div>
@@ -281,7 +316,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
               <tr>
                 <th className="py-3.5 px-4">Product & Photo</th>
                 <th className="py-3.5 px-4">SKU / Brand</th>
-                <th className="py-3.5 px-4 text-center">Stock</th>
+                <th className="py-3.5 px-4 text-center">Stock & Colors</th>
                 <th className="py-3.5 px-4 text-right">Cost (Buy)</th>
                 <th className="py-3.5 px-4 text-right">Price (Sell)</th>
                 <th className="py-3.5 px-4 text-right">Margin</th>
@@ -301,7 +336,15 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
 
                 const isOutOfStock = stock <= 0 || !p.inStock;
                 const isLowStock = !isOutOfStock && stock <= minAlert;
-                const photoCount = p.images?.length || (p.image ? 1 : 0);
+                const photoCount =
+                  (p.images?.length || (p.image ? 1 : 0)) +
+                  (p.colorImages ? Object.keys(p.colorImages).length : 0);
+                const colorList =
+                  p.colorOptions && p.colorOptions.length > 0
+                    ? p.colorOptions
+                    : p.colorStock
+                    ? Object.keys(p.colorStock)
+                    : [];
 
                 return (
                   <tr
@@ -316,7 +359,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenFullEditor(p)}
-                          title="Click to edit product & change photos"
+                          title="Click to edit product, per-color stock & color photos"
                           className="relative w-12 h-12 rounded-xl overflow-hidden bg-neutral-950 border border-neutral-800 hover:border-amber-500 flex-shrink-0 group cursor-pointer"
                         >
                           <img
@@ -365,20 +408,65 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                       </div>
                     </td>
 
-                    {/* Stock */}
+                    {/* Stock & Per-Color Breakdown */}
                     <td className="py-3 px-4 text-center">
                       {isQuickEditing ? (
-                        <input
-                          type="number"
-                          value={editStockCount}
-                          onChange={(e) => setEditStockCount(parseInt(e.target.value, 10) || 0)}
-                          className="w-16 bg-neutral-950 border border-amber-500 rounded px-2 py-1 text-center font-mono font-bold text-white text-xs"
-                        />
+                        <div className="space-y-1.5 min-w-[140px]">
+                          <input
+                            type="number"
+                            disabled={Object.keys(editColorStockMap).length > 0}
+                            value={editStockCount}
+                            onChange={(e) => setEditStockCount(parseInt(e.target.value, 10) || 0)}
+                            className="w-20 bg-neutral-950 border border-amber-500 rounded px-2 py-1 text-center font-mono font-bold text-white text-xs disabled:opacity-70"
+                          />
+                          {Object.keys(editColorStockMap).length > 0 && (
+                            <div className="flex flex-col gap-1 text-left">
+                              {Object.entries(editColorStockMap).map(([cName, cQty]) => (
+                                <div key={cName} className="flex items-center justify-between gap-1 text-[10px]">
+                                  <span className="text-neutral-300 truncate max-w-[80px]">{cName}</span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={cQty}
+                                    onChange={(e) => handleQuickColorQtyChange(cName, e.target.value)}
+                                    className="w-12 bg-neutral-950 border border-neutral-700 focus:border-amber-500 rounded px-1.5 py-0.5 text-center font-mono text-white text-[10px]"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       ) : (
-                        <span className="font-mono font-bold text-white text-sm">
-                          {stock}{' '}
-                          <span className="text-[10px] text-neutral-500 font-normal">pcs</span>
-                        </span>
+                        <div className="flex flex-col items-center gap-1">
+                          <span className="font-mono font-bold text-white text-sm">
+                            {stock}{' '}
+                            <span className="text-[10px] text-neutral-500 font-normal">pcs</span>
+                          </span>
+                          {colorList.length > 0 && (
+                            <div className="flex flex-wrap justify-center gap-1 max-w-[180px]">
+                              {colorList.map((cName) => {
+                                const cQty =
+                                  p.colorStock && typeof p.colorStock[cName] === 'number'
+                                    ? p.colorStock[cName]
+                                    : undefined;
+                                const cOut = cQty !== undefined && cQty <= 0;
+                                return (
+                                  <span
+                                    key={cName}
+                                    className={`px-1.5 py-0.2 rounded text-[9px] font-mono border ${
+                                      cOut
+                                        ? 'bg-red-500/15 text-red-400 border-red-500/30 line-through'
+                                        : 'bg-neutral-950 text-neutral-300 border-neutral-800'
+                                    }`}
+                                  >
+                                    {cName}
+                                    {cQty !== undefined ? `: ${cQty}` : ''}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       )}
                     </td>
 
@@ -493,7 +581,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                               type="button"
                               onClick={() => handleOpenFullEditor(p)}
                               className="px-2.5 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
-                              title="Edit Full Details & Product Photos"
+                              title="Edit Full Details, Color Stock & Color Photos"
                             >
                               <Edit2 className="w-3 h-3" />
                               Edit & Photos
