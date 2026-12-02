@@ -8,11 +8,13 @@
  * ==============================================================================
  */
 
-export interface TrustBadgeItem {
+export interface CompatibilityDeviceItem {
   id: string;
-  icon: 'shield-check' | 'truck' | 'package' | 'headphones' | 'badge-percent' | 'sparkles';
-  title: string;
-  description: string;
+  brand: string;
+  deviceName: string;
+  compatiblePodsCoils: string[];
+  recommendedJuice: string;
+  wattageRange?: string;
 }
 
 export interface StatItem {
@@ -148,12 +150,53 @@ export interface SiteLayoutConfig {
     items: TrustBadgeItem[];
   };
 
-  // 11. SMART COIL & POD COMPATIBILITY TOOL
+// 11. SMART COIL & POD COMPATIBILITY TOOL
   compatibilityChecker: {
     enabled: boolean;
     title: string;
     subtitle: string;
+    devices?: CompatibilityDeviceItem[];
   };
+  // 11. Compatibility Checker
+  compatibilityChecker: {
+    enabled: true,
+    title: 'Smart Pod & Coil Compatibility Finder',
+    subtitle: 'Select your vape device model to find 100% compatible replacement pods, coils, and recommended e-juices.',
+    devices: [
+      {
+        id: 'dev-1',
+        brand: 'Uwell',
+        deviceName: 'Caliburn G3 / G3 Lite',
+        compatiblePodsCoils: ['Caliburn G3 0.6Ω Pod', 'Caliburn G3 0.9Ω Pod', 'Caliburn G3 1.2Ω Pod'],
+        recommendedJuice: '25mg – 50mg Nic Salt (50/50 VG/PG)',
+        wattageRange: '10W – 25W'
+      },
+      {
+        id: 'dev-2',
+        brand: 'Vaporesso',
+        deviceName: 'XROS 4 / XROS 3 / XROS Pro',
+        compatiblePodsCoils: ['XROS Corex 2.0 0.4Ω Pod', 'XROS 0.6Ω Mesh Pod', 'XROS 0.8Ω Mesh Pod', 'XROS 1.0Ω Pod'],
+        recommendedJuice: '20mg – 50mg Nic Salt (0.4Ω also supports 70/30 Freebase)',
+        wattageRange: '11W – 30W'
+      },
+      {
+        id: 'dev-3',
+        brand: 'OXVA',
+        deviceName: 'XLIM Pro / XLIM Pro 2 / SQ Pro',
+        compatiblePodsCoils: ['XLIM V3 Top-Fill 0.4Ω Pod', 'XLIM V3 0.6Ω Pod', 'XLIM V3 0.8Ω Pod', 'XLIM V3 1.2Ω Pod'],
+        recommendedJuice: '25mg – 50mg Nic Salt',
+        wattageRange: '5W – 30W'
+      },
+      {
+        id: 'dev-4',
+        brand: 'Voopoo',
+        deviceName: 'Argus G2 / Argus P2',
+        compatiblePodsCoils: ['Argus Top-Fill 0.4Ω Cartridge', 'Argus Top-Fill 0.7Ω Cartridge', 'Argus 1.2Ω Pod'],
+        recommendedJuice: '25mg – 50mg Nic Salt / 3mg Freebase (0.4Ω)',
+        wattageRange: '5W – 30W'
+      }
+    ]
+  },
 
   // 12. CUSTOMER TESTIMONIALS & FEEDBACK SECTION
   testimonials: {
