@@ -183,10 +183,11 @@ export interface SiteLayoutConfig {
 }
 
 export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
-  // 1. Store Identity
+// 1. Store Identity
   store: {
     name: 'Dhakaiya Smoke',
     tagline: 'Your Trusted Vape Destination in Bangladesh',
+    logoUrl: './logo.png',
     contactPhone: '+880 1712-345678',
     whatsAppNumber: '8801712345678',
     supportEmail: 'order@dhakaiyasmoke.com',
