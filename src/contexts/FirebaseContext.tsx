@@ -47,6 +47,41 @@ const mapSupabaseUser = (supaUser: {
   };
 };
 
+// Automatically creates or updates the customer's record in Supabase on login/signup
+const syncCustomerAccount = async (mapped: AppAuthUser): Promise<CustomerAccount | null> => {
+  try {
+    const { data: existingRow } = await supabase
+      .from('customer_accounts')
+      .select('data')
+      .eq('id', mapped.uid)
+      .maybeSingle();
+
+    const existing = (existingRow?.data as Partial<CustomerAccount>) || {};
+    const now = new Date().toISOString();
+
+    const mergedAccount = {
+      ...existing,
+      id: mapped.uid,
+      email: mapped.email || existing.email || '',
+      name: existing.name || mapped.displayName || mapped.email?.split('@')[0] || 'Customer',
+      photoURL: mapped.photoURL || (existing as Record<string, unknown>).photoURL || '',
+      createdAt: existing.createdAt || now,
+      updatedAt: now,
+    } as CustomerAccount;
+
+    await supabase.from('customer_accounts').upsert({
+      id: mapped.uid,
+      data: mergedAccount,
+      updated_at: now,
+    });
+
+    return mergedAccount;
+  } catch (err) {
+    console.error('Failed to auto-sync customer account:', err);
+    return null;
+  }
+};
+
 export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AppAuthUser | null>(null);
   const [cloudAccount, setCloudAccount] = useState<CustomerAccount | null>(null);
@@ -59,20 +94,29 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const handleSession = async (session: { user?: { id: string; email?: string; user_metadata?: Record<string, unknown> } } | null) => {
       if (!mounted) return;
-      setUser(mapSupabaseUser(session?.user ?? null));
-      setIsAuthReady(true);
+      const mapped = mapSupabaseUser(session?.user ?? null);
+      setUser(mapped);
+
+      if (mapped) {
+        const synced = await syncCustomerAccount(mapped);
+        if (mounted) setCloudAccount(synced);
+      } else {
+        setCloudAccount(null);
+      }
+
+      if (mounted) setIsAuthReady(true);
+    };
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      handleSession(session);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-      const mapped = mapSupabaseUser(session?.user ?? null);
-      setUser(mapped);
-      if (!mapped) setCloudAccount(null);
-      setIsAuthReady(true);
+      handleSession(session);
     });
 
     return () => {
