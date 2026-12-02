@@ -20,14 +20,16 @@ import {
   Trash2,
   Smartphone,
   Banknote,
-  AlertTriangle
+  AlertTriangle,
+  Cpu
 } from 'lucide-react';
 import {
   SiteLayoutConfig,
   DEFAULT_LAYOUT_CONFIG,
   TrustBadgeItem,
   HeroBentoCard,
-  EditableCategoryKey
+  EditableCategoryKey,
+  CompatibilityDeviceItem
 } from '../../config/layoutConfig';
 import { safeCopyText, handleImageFallback } from '../../utils/storage';
 
@@ -42,6 +44,7 @@ type EditorTab =
   | 'payments'
   | 'hero'
   | 'trust'
+  | 'compatibility'
   | 'categories'
   | 'announcement'
   | 'branding'
@@ -177,6 +180,107 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
     }));
   };
 
+  const compatibilityDevices: CompatibilityDeviceItem[] =
+    localConfig.compatibilityChecker.devices ??
+    DEFAULT_LAYOUT_CONFIG.compatibilityChecker.devices ??
+    [];
+
+  const updateCompatibilityDevice = (
+    index: number,
+    patch: Partial<CompatibilityDeviceItem>
+  ) => {
+    setLocalConfig((prev) => {
+      const current =
+        prev.compatibilityChecker.devices ??
+        DEFAULT_LAYOUT_CONFIG.compatibilityChecker.devices ??
+        [];
+      return {
+        ...prev,
+        compatibilityChecker: {
+          ...prev.compatibilityChecker,
+          devices: current.map((dev, i) => (i === index ? { ...dev, ...patch } : dev))
+        }
+      };
+    });
+  };
+
+  const handleAddCompatibilityDevice = () => {
+    const newDevice: CompatibilityDeviceItem = {
+      id: `dev-${Date.now()}`,
+      brand: 'New Brand',
+      deviceName: 'New Device Model',
+      compatiblePodsCoils: ['0.6Ω Mesh Pod', '0.8Ω Mesh Pod'],
+      recommendedJuice: '25mg – 50mg Nic Salt (50/50 VG/PG)',
+      wattageRange: '10W – 25W'
+    };
+    setLocalConfig((prev) => {
+      const current =
+        prev.compatibilityChecker.devices ??
+        DEFAULT_LAYOUT_CONFIG.compatibilityChecker.devices ??
+        [];
+      return {
+        ...prev,
+        compatibilityChecker: {
+          ...prev.compatibilityChecker,
+          devices: [...current, newDevice]
+        }
+      };
+    });
+  };
+
+  const handleRemoveCompatibilityDevice = (index: number) => {
+    setLocalConfig((prev) => {
+      const current =
+        prev.compatibilityChecker.devices ??
+        DEFAULT_LAYOUT_CONFIG.compatibilityChecker.devices ??
+        [];
+      return {
+        ...prev,
+        compatibilityChecker: {
+          ...prev.compatibilityChecker,
+          devices: current.filter((_, i) => i !== index)
+        }
+      };
+    });
+  };
+
+  const updatePodCoilName = (deviceIndex: number, podIndex: number, value: string) => {
+    const target = compatibilityDevices[deviceIndex];
+    if (!target) return;
+    const updatedList = (target.compatiblePodsCoils || []).map((item, i) =>
+      i === podIndex ? value : item
+    );
+    updateCompatibilityDevice(deviceIndex, { compatiblePodsCoils: updatedList });
+  };
+
+  const handleAddPodCoil = (deviceIndex: number) => {
+    const target = compatibilityDevices[deviceIndex];
+    if (!target) return;
+    updateCompatibilityDevice(deviceIndex, {
+      compatiblePodsCoils: [...(target.compatiblePodsCoils || []), 'New Compatible Pod / Coil']
+    });
+  };
+
+  const handleRemovePodCoil = (deviceIndex: number, podIndex: number) => {
+    const target = compatibilityDevices[deviceIndex];
+    if (!target) return;
+    updateCompatibilityDevice(deviceIndex, {
+      compatiblePodsCoils: (target.compatiblePodsCoils || []).filter((_, i) => i !== podIndex)
+    });
+  };
+
+  const tabs: { id: EditorTab; label: string; icon: React.FC<{ className?: string }> }[] = [
+    { id: 'payments', label: 'Payments & Delivery', icon: Landmark },
+    { id: 'sections', label: 'Sections & Grid', icon: Layers },
+    { id: 'hero', label: 'Hero & Highlight Cards', icon: Sparkles },
+    { id: 'trust', label: 'Trust Badges', icon: ShieldCheck },
+    { id: 'compatibility', label: 'Pod & Coil Finder', icon: Cpu },
+    { id: 'categories', label: 'Categories & Nav', icon: Tag },
+    { id: 'announcement', label: 'Promo Ticker', icon: Sliders },
+    { id: 'branding', label: 'Logo, Contact & Footer', icon: Footprints },
+    { id: 'code', label: 'Config JSON', icon: FileCode2 }
+  ];
+
   const tabs: { id: EditorTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'payments', label: 'Payments & Delivery', icon: Landmark },
     { id: 'sections', label: 'Sections & Grid', icon: Layers },
@@ -258,21 +362,181 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
         </div>
       </div>
 
-      {/* Tabs Navigation */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-neutral-800 pb-3">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
+      {/* TAB: POD & COIL COMPATIBILITY FINDER */}
+      {activeTab === 'compatibility' && (
+        <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                <Cpu className="w-4 h-4" />
+                Smart Pod & Coil Compatibility Finder
+              </h3>
+              <p className="text-xs text-neutral-400 mt-0.5">
+                Add devices and edit, rename, or delete compatible pod and coil names shown on the storefront.
+              </p>
+            </div>
             <button
-              key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
-                isActive
-                  ? 'bg-amber-500 text-black'
-                  : 'bg-neutral-900 text-neutral-400 hover:text-white border border-neutral-800'
-              }`}
+              onClick={handleAddCompatibilityDevice}
+              className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black flex items-center gap-1.5 cursor-pointer shadow"
+            >
+              <Plus className="w-4 h-4" />
+              Add New Device
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pb-4 border-b border-neutral-800">
+            <div>
+              <label className="text-neutral-400 block mb-1">Section Title</label>
+              <input
+                type="text"
+                value={localConfig.compatibilityChecker.title}
+                onChange={(e) =>
+                  setLocalConfig({
+                    ...localConfig,
+                    compatibilityChecker: {
+                      ...localConfig.compatibilityChecker,
+                      title: e.target.value
+                    }
+                  })
+                }
+                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <div>
+              <label className="text-neutral-400 block mb-1">Section Subtitle</label>
+              <input
+                type="text"
+                value={localConfig.compatibilityChecker.subtitle || ''}
+                onChange={(e) =>
+                  setLocalConfig({
+                    ...localConfig,
+                    compatibilityChecker: {
+                      ...localConfig.compatibilityChecker,
+                      subtitle: e.target.value
+                    }
+                  })
+                }
+                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-4 text-xs">
+            {compatibilityDevices.map((dev, idx) => (
+              <div
+                key={dev.id}
+                className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                    Device #{idx + 1}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveCompatibilityDevice(idx)}
+                    title="Delete device"
+                    className="px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-red-950/60 text-neutral-400 hover:text-red-400 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Remove Device
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label className="text-neutral-400 block mb-1">Brand</label>
+                    <input
+                      type="text"
+                      value={dev.brand}
+                      onChange={(e) =>
+                        updateCompatibilityDevice(idx, { brand: e.target.value })
+                      }
+                      placeholder="e.g. Uwell"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg p-2 text-white font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-neutral-400 block mb-1">Device Name</label>
+                    <input
+                      type="text"
+                      value={dev.deviceName}
+                      onChange={(e) =>
+                        updateCompatibilityDevice(idx, { deviceName: e.target.value })
+                      }
+                      placeholder="e.g. Caliburn G3 / G3 Lite"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg p-2 text-white font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-neutral-400 block mb-1">Recommended E-Juice</label>
+                    <input
+                      type="text"
+                      value={dev.recommendedJuice}
+                      onChange={(e) =>
+                        updateCompatibilityDevice(idx, { recommendedJuice: e.target.value })
+                      }
+                      placeholder="e.g. 25mg – 50mg Nic Salt"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg p-2 text-neutral-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-neutral-400 block mb-1">Wattage Range</label>
+                    <input
+                      type="text"
+                      value={dev.wattageRange || ''}
+                      onChange={(e) =>
+                        updateCompatibilityDevice(idx, { wattageRange: e.target.value })
+                      }
+                      placeholder="e.g. 10W – 25W"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-lg p-2 text-neutral-200"
+                    />
+                  </div>
+                </div>
+
+                {/* Editable Compatible Pods & Coils List */}
+                <div className="pt-2 border-t border-neutral-800/80 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold text-amber-300">
+                      Compatible Pods & Coils ({(dev.compatiblePodsCoils || []).length})
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => handleAddPodCoil(idx)}
+                      className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      Add Pod / Coil
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {(dev.compatiblePodsCoils || []).map((podName, podIdx) => (
+                      <div key={podIdx} className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={podName}
+                          onChange={(e) => updatePodCoilName(idx, podIdx, e.target.value)}
+                          placeholder="e.g. Caliburn G3 0.6Ω Pod"
+                          className="flex-1 bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePodCoil(idx, podIdx)}
+                          title="Remove pod/coil"
+                          className="p-1.5 rounded-lg bg-neutral-900 hover:bg-red-950/60 text-neutral-400 hover:text-red-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{tab.label}</span>
