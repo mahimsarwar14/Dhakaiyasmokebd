@@ -329,36 +329,4 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
     'coils-cartridge': { label: 'Coils & Cartridges', sub: '0.4Ω - 1.2Ω Pods' },
     cotton: { label: 'Wicking Cotton', sub: 'Bacon & Organic' },
     order: { label: 'Quick Order', sub: 'bKash / Bank / COD' },
-    feedback: { label: 'Customer Feedback', sub: 'Verified Reviews' }
-  },
-
-  // 9. Product Catalog Grid
-  productCatalog: {
-    sectionTitleAll: 'All Authentic Vape Products',
-    sectionSubtitle: 'Showing genuine factory-sealed stock • Available for same-day delivery across Dhaka & Bangladesh',
-    gridColumnsDesktop: 4,
-    showStrengthFilter: true,
-    showFlavorFilter: true,
-    showInStockFilter: true,
-    showSorting: true
-  },
-
-  // 10. Trust Badges Strip
-  trustBadges: {
-    enabled: true,
-    items: [
-      {
-        id: 'tb-1',
-        icon: 'shield-check',
-        title: '100% Genuine Guaranteed',
-        description:
-// 14. Footer
-  footer: {
-    enabled: true,
-    aboutDescription:
-      'Welcome to Dhakaiya Smoke. Your trusted online vape shop delivering authentic devices, e-juices, and accessories straight to your doorstep. From sleek starter kits to high performance mods and signature flavors, we elevate your vaping experience.',
-    copyright: '© 2026 Dhakaiya Smoke. All Rights Reserved.',
-    showPaymentIcons: true,
-    showAgeWarning: true
-  }
-};
+    feedback: { label: 'Customer Feedback
