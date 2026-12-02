@@ -1,0 +1,6 @@
+{
+  "name": "Dhakaiya Smoke",
+  "description": "Welcome to Dhakaiya Smoke. Your trusted online vape shop delivering authentic devices, e-juices, and accessories straight to your doorstep. From sleek starter kits to high performance mods and signature flavors, we elevate your vaping experience.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

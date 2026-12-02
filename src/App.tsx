@@ -1,0 +1,2195 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { 
+  Flame, 
+  Search, 
+  SlidersHorizontal, 
+  RotateCcw, 
+  ShieldCheck, 
+  ShoppingBag, 
+  Sparkles, 
+  Check, 
+  Filter, 
+  X, 
+  Layers, 
+  ArrowUpDown, 
+  Truck,
+  MessageCircle,
+  HelpCircle,
+  Clock,
+  PhoneCall,
+  Star,
+  Calculator,
+  LayoutGrid
+} from 'lucide-react';
+import { 
+  ProductCategory, 
+  Product, 
+  CartItem, 
+  Order, 
+  Coupon,
+  CustomerReview, 
+  NicotineStrength, 
+  FlavorProfile,
+  POSSale,
+  StockMovement,
+  CustomerRecord,
+  CustomerAccount
+} from './types';
+import { INITIAL_REVIEWS } from './data/reviews';
+import { 
+  getInitializedProducts, 
+  INITIAL_POS_SALES, 
+  INITIAL_STOCK_MOVEMENTS 
+} from './data/posInitialData';
+import { INITIAL_COUPONS, INITIAL_ONLINE_ORDERS } from './data/adminInitialData';
+import { Navbar } from './components/Navbar';
+import { HeroBanner } from './components/HeroBanner';
+import { CategoryNav } from './components/CategoryNav';
+import { BrandSubBar } from './components/BrandSubBar';
+import { ProductCard } from './components/ProductCard';
+import { ProductQuickViewModal } from './components/ProductQuickViewModal';
+import { CompatibilityChecker } from './components/CompatibilityChecker';
+import { CartDrawer } from './components/CartDrawer';
+import { CheckoutModal } from './components/CheckoutModal';
+import { CustomerAccountModal } from './components/CustomerAccountModal';
+import { OrderSuccessModal } from './components/OrderSuccessModal';
+import { OrderTrackerModal } from './components/OrderTrackerModal';
+import { FeedbackSection } from './components/FeedbackSection';
+import { AuthenticityChecker } from './components/AuthenticityChecker';
+import { DeviceCompareModal } from './components/DeviceCompareModal';
+import { AgeGateModal } from './components/AgeGateModal';
+import { FloatingWhatsApp } from './components/FloatingWhatsApp';
+import { Footer } from './components/Footer';
+import { AdminPOS } from './components/pos/AdminPOS';
+import { SplashIntroAnimation } from './components/SplashIntroAnimation';
+import { AdminLoginModal } from './components/admin/AdminLoginModal';
+import { ClearDataScope } from './components/admin/OwnerSecuritySettings';
+import { AnnouncementBar } from './components/AnnouncementBar';
+import { TrustBadges } from './components/TrustBadges';
+import { DEFAULT_LAYOUT_CONFIG, SiteLayoutConfig } from './config/layoutConfig';
+import {
+  loadLayoutConfig,
+  safeReadJSONArray,
+  safeWriteJSON,
+  safeRemoveStorageItem,
+  openExternalUrl
+} from './utils/storage';
+import {
+  isOwnerSessionActive,
+  setOwnerSessionActive,
+  isOwnerAccessRoute,
+  clearOwnerAccessUrl
+} from './utils/ownerAuth';
+import {
+  loadCustomerAccounts,
+  saveCustomerAccounts,
+  getActiveCustomerSessionId,
+  setActiveCustomerSessionId,
+  applyOrderPointsToAccount,
+  isValidCustomerAccount,
+  normalizePhoneNumber,
+  calculateEarnedPoints
+} from './utils/customerAuth';
+import { useFirebase } from './contexts/FirebaseContext';
+import {
+  fetchPublicBootstrap,
+  submitOrderToCloud,
+  submitReviewToCloud,
+  updateUserProfileInCloud,
+  fetchMyOrdersFromCloud,
+  fetchAdminBundleFromCloud,
+  saveStorefrontConfigCloud,
+  saveProductCloud,
+  deleteProductCloud,
+  updateOrderStatusCloud,
+  saveCouponCloud,
+  deleteCouponCloud,
+  toggleReviewVerifiedCloud,
+  deleteReviewCloud,
+  saveCustomerRecordCloud,
+  deleteCustomerRecordCloud,
+  savePOSSaleCloud,
+  saveStockMovementCloud,
+  clearDataScopeCloud,
+  syncAllStoreDataCloud
+} from './services/cloudApi';
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const isValidProduct = (v: unknown): v is Product =>
+  isRecord(v) &&
+  typeof v.id === 'string' &&
+  typeof v.name === 'string' &&
+  typeof v.price === 'number' &&
+  Number.isFinite(v.price) &&
+  typeof v.category === 'string' &&
+  typeof v.brand === 'string';
+
+const isValidOrder = (v: unknown): v is Order =>
+  isRecord(v) &&
+  typeof v.orderId === 'string' &&
+  isRecord(v.customer) &&
+  typeof v.customer.fullName === 'string' &&
+  Array.isArray(v.items) &&
+  typeof v.total === 'number' &&
+  Number.isFinite(v.total);
+
+const isValidCoupon = (v: unknown): v is Coupon =>
+  isRecord(v) &&
+  typeof v.id === 'string' &&
+  typeof v.code === 'string' &&
+  typeof v.discountValue === 'number' &&
+  Number.isFinite(v.discountValue);
+
+const isValidPOSSale = (v: unknown): v is POSSale =>
+  isRecord(v) &&
+  typeof v.id === 'string' &&
+  typeof v.receiptNo === 'string' &&
+  Array.isArray(v.items) &&
+  typeof v.total === 'number' &&
+  Number.isFinite(v.total);
+
+const isValidStockMovement = (v: unknown): v is StockMovement =>
+  isRecord(v) && typeof v.id === 'string' && typeof v.productId === 'string';
+
+const isValidCartItem = (v: unknown): v is CartItem =>
+  isRecord(v) &&
+  isValidProduct(v.product) &&
+  typeof v.quantity === 'number' &&
+  Number.isFinite(v.quantity) &&
+  v.quantity > 0;
+
+const isValidReview = (v: unknown): v is CustomerReview =>
+  isRecord(v) && typeof v.id === 'string' && typeof v.author === 'string' && typeof v.comment === 'string';
+
+const isValidCustomerRecord = (v: unknown): v is CustomerRecord =>
+  isRecord(v) && typeof v.id === 'string' && typeof v.fullName === 'string';
+
+export default function App() {
+  // Master Editable Website Layout & Content Configuration
+  const [layoutConfig, setLayoutConfig] = useState<SiteLayoutConfig>(() => loadLayoutConfig());
+
+  // 5-second Splash Logo Animation State (skip immediately if entering via private owner URL)
+  const [showSplash, setShowSplash] = useState<boolean>(() => !isOwnerAccessRoute());
+
+  // Hidden Owner State & Authentication (completely invisible to customers)
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => isOwnerSessionActive());
+  const [adminLoginOpen, setAdminLoginOpen] = useState<boolean>(
+    () => isOwnerAccessRoute() && !isOwnerSessionActive()
+  );
+
+  // Navigation & Category State
+  const [activeCategory, setActiveCategory] = useState<ProductCategory>(() =>
+    isOwnerAccessRoute() && isOwnerSessionActive() ? 'admin-pos' : 'all'
+  );
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Filter States
+  const [selectedBrand, setSelectedBrand] = useState<string>('all');
+  const [selectedStrength, setSelectedStrength] = useState<string>('all');
+  const [selectedFlavor, setSelectedFlavor] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'rating'>('featured');
+  const [showInStockOnly, setShowInStockOnly] = useState<boolean>(false);
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState<boolean>(false);
+
+  // Cloud Auth & Sync State
+  const {
+    user: firebaseUser,
+    cloudAccount,
+    isAuthReady,
+    isFirebaseAdmin,
+    getIdToken,
+    signInWithGoogle,
+    signOutFirebase
+  } = useFirebase();
+  const [isCloudSyncing, setIsCloudSyncing] = useState<boolean>(false);
+
+  const runAdminCloudOp = (op: (token: string) => Promise<unknown>) => {
+    if (!isFirebaseAdmin) return;
+    void getIdToken()
+      .then((token) => {
+        if (token) return op(token);
+      })
+      .catch(() => {
+        // Error surfaced cleanly via server logs; local UI remains responsive
+      });
+  };
+
+  // Non-blocking inline toast notification
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3200);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Master Products & Inventory State with LocalStorage
+  const [products, setProducts] = useState<Product[]>(() =>
+    safeReadJSONArray('dhakaiya_pos_products', getInitializedProducts(), isValidProduct)
+  );
+
+  // Master Online Orders State with LocalStorage
+  const [orders, setOrders] = useState<Order[]>(() =>
+    safeReadJSONArray('dhakaiya_smoke_orders', INITIAL_ONLINE_ORDERS, isValidOrder)
+  );
+
+  // Master Coupons & Promo Codes State with LocalStorage
+  const [coupons, setCoupons] = useState<Coupon[]>(() =>
+    safeReadJSONArray('dhakaiya_smoke_coupons', INITIAL_COUPONS, isValidCoupon)
+  );
+
+  // Master POS Sales State with LocalStorage
+  const [posSales, setPosSales] = useState<POSSale[]>(() =>
+    safeReadJSONArray('dhakaiya_pos_sales', INITIAL_POS_SALES, isValidPOSSale)
+  );
+
+  // Master Stock Movements State with LocalStorage
+  const [stockMovements, setStockMovements] = useState<StockMovement[]>(() =>
+    safeReadJSONArray('dhakaiya_pos_movements', INITIAL_STOCK_MOVEMENTS, isValidStockMovement)
+  );
+
+  // Master Customer CRM Directory State with LocalStorage
+  const [customers, setCustomers] = useState<CustomerRecord[]>(() =>
+    safeReadJSONArray('dhakaiya_smoke_customers', [], isValidCustomerRecord)
+  );
+
+  // Customer OTP Accounts & Loyalty Points State with LocalStorage
+  const [customerAccounts, setCustomerAccounts] = useState<CustomerAccount[]>(() =>
+    loadCustomerAccounts()
+  );
+  const [activeCustomerId, setActiveCustomerId] = useState<string | null>(() =>
+    getActiveCustomerSessionId()
+  );
+  const [isCustomerAccountOpen, setIsCustomerAccountOpen] = useState<boolean>(false);
+
+  const currentCustomer = useMemo(
+    () => customerAccounts.find((a) => a.id === activeCustomerId) || null,
+    [customerAccounts, activeCustomerId]
+  );
+
+  // Cart State with LocalStorage
+  const [cartItems, setCartItems] = useState<CartItem[]>(() =>
+    safeReadJSONArray('dhakaiya_smoke_cart', [], isValidCartItem)
+  );
+  const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
+
+  // Modals
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
+  const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+  const [isTrackerOpen, setIsTrackerOpen] = useState<boolean>(false);
+  const [trackingOrderId, setTrackingOrderId] = useState<string>('');
+  const [isAuthCheckerOpen, setIsAuthCheckerOpen] = useState<boolean>(false);
+  const [compareDevices, setCompareDevices] = useState<Product[]>([]);
+  const [isCompareOpen, setIsCompareOpen] = useState<boolean>(false);
+
+  // Reviews State
+  const [reviews, setReviews] = useState<CustomerReview[]>(() =>
+    safeReadJSONArray('dhakaiya_smoke_reviews', INITIAL_REVIEWS, isValidReview)
+  );
+
+  // Sync to LocalStorage safely
+  useEffect(() => {
+    const ok = safeWriteJSON('dhakaiya_pos_products', products);
+    if (!ok) {
+      showToast('Browser storage is almost full! Compress or remove extra product images to save cleanly.');
+    }
+  }, [products]);
+
+  useEffect(() => {
+    safeWriteJSON('dhakaiya_pos_sales', posSales);
+  }, [posSales]);
+
+  useEffect(() => {
+    safeWriteJSON('dhakaiya_pos_movements', stockMovements);
+  }, [stockMovements]);
+
+  useEffect(() => {
+    safeWriteJSON('dhakaiya_smoke_cart', cartItems);
+  }, [cartItems]);
+
+  useEffect(() => {
+    safeWriteJSON('dhakaiya_smoke_reviews', reviews);
+  }, [reviews]);
+
+  useEffect(() => {
+    safeWriteJSON('dhakaiya_smoke_orders', orders);
+  }, [orders]);
+
+  useEffect(() => {
+    safeWriteJSON('dhakaiya_smoke_coupons', coupons);
+  }, [coupons]);
+
+  useEffect(() => {
+    safeWriteJSON('dhakaiya_smoke_customers', customers);
+  }, [customers]);
+
+  useEffect(() => {
+    saveCustomerAccounts(customerAccounts);
+  }, [customerAccounts]);
+
+  useEffect(() => {
+    safeWriteJSON('dhakaiya_layout_config', layoutConfig);
+  }, [layoutConfig]);
+
+  // 1. Public Storefront Hydration from Cloud SQL (so all visitors immediately see Owner edits)
+  useEffect(() => {
+    let active = true;
+
+    const loadPublicCloudStore = async () => {
+      try {
+        const data = await fetchPublicBootstrap();
+        if (!active || !data.hasCloudData) return;
+        if (data.layoutConfig) setLayoutConfig(data.layoutConfig);
+        setProducts(data.products);
+        setReviews(data.reviews);
+        if (!isFirebaseAdmin) {
+          setCoupons(data.coupons);
+        }
+      } catch {
+        // Fall back gracefully to local cache if backend is temporarily unreachable
+      }
+    };
+
+    void loadPublicCloudStore();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && activeCategory !== 'admin-pos') {
+        void loadPublicCloudStore();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [isFirebaseAdmin, activeCategory]);
+
+  // 2. Authenticated Customer Cloud Sync (Profile, Loyalty Points & Order History)
+  useEffect(() => {
+    if (!isAuthReady || !firebaseUser) return;
+    let active = true;
+
+    if (cloudAccount) {
+      setCustomerAccounts((prev) => {
+        const exists = prev.some((a) => a.id === cloudAccount.id);
+        return exists
+          ? prev.map((a) => (a.id === cloudAccount.id ? cloudAccount : a))
+          : [cloudAccount, ...prev];
+      });
+      if (!isFirebaseAdmin) {
+        setActiveCustomerId(cloudAccount.id);
+        setActiveCustomerSessionId(cloudAccount.id);
+      }
+    }
+
+    if (!isFirebaseAdmin) {
+      void getIdToken().then(async (token) => {
+        if (!token || !active) return;
+        try {
+          const { orders: myCloudOrders } = await fetchMyOrdersFromCloud(token);
+          if (!active || myCloudOrders.length === 0) return;
+          setOrders((prev) => {
+            const cloudIds = new Set(myCloudOrders.map((o) => o.orderId));
+            return [...myCloudOrders, ...prev.filter((o) => !cloudIds.has(o.orderId))];
+          });
+        } catch {
+          // Keep local order cache
+        }
+      });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [isAuthReady, firebaseUser, cloudAccount, isFirebaseAdmin, getIdToken]);
+
+  // 3. Verified Store Owner Full Cloud Hydration
+  useEffect(() => {
+    if (!isAuthReady || !isFirebaseAdmin) return;
+    let active = true;
+
+    void getIdToken().then(async (token) => {
+      if (!token || !active) return;
+      try {
+        const bundle = await fetchAdminBundleFromCloud(token);
+        if (!active || !bundle.hasCloudData) return;
+        if (bundle.layoutConfig) setLayoutConfig(bundle.layoutConfig);
+        setProducts(bundle.products);
+        setOrders(bundle.orders);
+        setCoupons(bundle.coupons);
+        setReviews(bundle.reviews);
+        setCustomers(bundle.customers);
+        setPosSales(bundle.posSales);
+        setStockMovements(bundle.stockMovements);
+        if (bundle.customerAccounts.length > 0) {
+          setCustomerAccounts((prev) => {
+            const cloudIds = new Set(bundle.customerAccounts.map((u) => u.id));
+            return [...bundle.customerAccounts, ...prev.filter((u) => !cloudIds.has(u.id))];
+          });
+        }
+      } catch {
+        // Keep local cache if fetch fails
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [isAuthReady, isFirebaseAdmin, getIdToken]);
+
+  // Hidden Owner Entrance: Ctrl+Shift+A / Cmd+Shift+A OR navigating to /#owner or /#admin
+  const openPrivateOwnerEntrance = () => {
+    setShowSplash(false);
+    if (isAdminLoggedIn) {
+      setActiveCategory('admin-pos');
+    } else {
+      setAdminLoginOpen(true);
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.shiftKey || e.altKey) && (e.key === 'a' || e.key === 'A')) {
+        e.preventDefault();
+        setShowSplash(false);
+        if (isOwnerSessionActive()) {
+          setIsAdminLoggedIn(true);
+          setActiveCategory('admin-pos');
+        } else {
+          setAdminLoginOpen(true);
+        }
+      }
+    };
+
+    const handleHashChange = () => {
+      if (isOwnerAccessRoute()) {
+        setShowSplash(false);
+        if (isOwnerSessionActive()) {
+          setIsAdminLoggedIn(true);
+          setActiveCategory('admin-pos');
+        } else {
+          setAdminLoginOpen(true);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
+  }, []);
+
+  // Admin Order & Coupon Handlers
+  const handleUpdateOrderStatus = (orderId: string, newStatus: Order['status'], courier?: Order['courier'], trackingNum?: string) => {
+    setOrders((prev) =>
+      prev.map((ord) =>
+        ord.orderId === orderId
+          ? {
+              ...ord,
+              status: newStatus,
+              courier: courier || ord.courier,
+              trackingNumber: trackingNum !== undefined ? trackingNum : ord.trackingNumber
+            }
+          : ord
+      )
+    );
+    runAdminCloudOp((token) =>
+      updateOrderStatusCloud(orderId, newStatus, courier, trackingNum, token)
+    );
+  };
+
+  const handleAddCoupon = (newCoupon: Coupon) => {
+    setCoupons((prev) => [newCoupon, ...prev]);
+    runAdminCloudOp((token) => saveCouponCloud(newCoupon, token));
+  };
+
+  const handleToggleCoupon = (id: string) => {
+    const target = coupons.find((c) => c.id === id);
+    setCoupons((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, active: !c.active } : c))
+    );
+    if (target) {
+      runAdminCloudOp((token) => saveCouponCloud({ ...target, active: !target.active }, token));
+    }
+  };
+
+  const handleDeleteCoupon = (id: string) => {
+    setCoupons((prev) => prev.filter((c) => c.id !== id));
+    runAdminCloudOp((token) => deleteCouponCloud(id, token));
+  };
+
+  const handleToggleReviewVerified = (reviewId: string) => {
+    const target = reviews.find((r) => r.id === reviewId);
+    setReviews((prev) =>
+      prev.map((r) => (r.id === reviewId ? { ...r, verifiedBuyer: !r.verifiedBuyer } : r))
+    );
+    if (target) {
+      runAdminCloudOp((token) =>
+        toggleReviewVerifiedCloud(reviewId, !target.verifiedBuyer, token)
+      );
+    }
+  };
+
+  const handleDeleteReview = (reviewId: string) => {
+    setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    runAdminCloudOp((token) => deleteReviewCloud(reviewId, token));
+  };
+
+  // Upsert a Customer CRM profile (used from Customer Accounts, Online Checkout & Owner CRM)
+  const upsertCustomerCRM = (incoming: {
+    id?: string;
+    fullName: string;
+    phone: string;
+    email?: string;
+    address: string;
+    cityArea: string;
+    deliveryZone: 'inside-dhaka' | 'sub-dhaka' | 'outside-dhaka';
+    pointsBalance?: number;
+  }) => {
+    const normPhone = normalizePhoneNumber(incoming.phone || '');
+    const nowIso = new Date().toISOString();
+    const existingMatch = customers.find(
+      (c) =>
+        (incoming.id && c.id === incoming.id) ||
+        (normPhone && normalizePhoneNumber(c.phone || '') === normPhone) ||
+        (incoming.email && c.email && c.email.toLowerCase() === incoming.email.toLowerCase())
+    );
+
+    const upsertedRecord: CustomerRecord = existingMatch
+      ? {
+          ...existingMatch,
+          fullName: incoming.fullName || existingMatch.fullName,
+          phone: incoming.phone || existingMatch.phone,
+          email: incoming.email || existingMatch.email,
+          address: incoming.address || existingMatch.address,
+          cityArea: incoming.cityArea || existingMatch.cityArea,
+          deliveryZone: incoming.deliveryZone || existingMatch.deliveryZone,
+          pointsBalance:
+            incoming.pointsBalance !== undefined
+              ? incoming.pointsBalance
+              : existingMatch.pointsBalance,
+          updatedAt: nowIso
+        }
+      : {
+          id: incoming.id || `cust-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          fullName: incoming.fullName,
+          phone: incoming.phone,
+          email: incoming.email,
+          address: incoming.address,
+          cityArea: incoming.cityArea,
+          deliveryZone: incoming.deliveryZone,
+          pointsBalance: incoming.pointsBalance,
+          createdAt: nowIso,
+          updatedAt: nowIso
+        };
+
+    setCustomers((prev) => {
+      const idx = prev.findIndex((c) => c.id === upsertedRecord.id);
+      if (idx > -1) {
+        return prev.map((c, i) => (i === idx ? upsertedRecord : c));
+      }
+      return [upsertedRecord, ...prev];
+    });
+
+    runAdminCloudOp((token) => saveCustomerRecordCloud(upsertedRecord, token));
+  };
+
+  // Customer OTP / Google Sign In & Sign Up Handler
+  const handleCustomerAuthenticated = (account: CustomerAccount, isNewAccount: boolean) => {
+    setCustomerAccounts((prev) => {
+      const exists = prev.some((a) => a.id === account.id);
+      if (exists) {
+        return prev.map((a) => (a.id === account.id ? account : a));
+      }
+      return [account, ...prev];
+    });
+    setActiveCustomerId(account.id);
+    setActiveCustomerSessionId(account.id);
+    upsertCustomerCRM({
+      fullName: account.fullName,
+      phone: account.phone,
+      email: account.email,
+      address: account.address,
+      cityArea: account.cityArea,
+      deliveryZone: account.deliveryZone,
+      pointsBalance: account.pointsBalance
+    });
+    if (firebaseUser && account.id === firebaseUser.uid) {
+      void getIdToken().then((token) => {
+        if (token) {
+          void updateUserProfileInCloud(account, token).catch(() => {});
+        }
+      });
+    }
+    showToast(
+      isNewAccount
+        ? `Welcome to ${layoutConfig.store.name}, ${account.fullName}! Your account is verified.`
+        : `Welcome back, ${account.fullName}! (${account.pointsBalance} pts available)`
+    );
+  };
+
+  const handleUpdateCustomerProfile = (updated: CustomerAccount) => {
+    setCustomerAccounts((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    upsertCustomerCRM({
+      fullName: updated.fullName,
+      phone: updated.phone,
+      email: updated.email,
+      address: updated.address,
+      cityArea: updated.cityArea,
+      deliveryZone: updated.deliveryZone,
+      pointsBalance: updated.pointsBalance
+    });
+    if (firebaseUser && updated.id === firebaseUser.uid) {
+      void getIdToken().then((token) => {
+        if (token) {
+          void updateUserProfileInCloud(updated, token).catch(() => {});
+        }
+      });
+    }
+    showToast('Saved your delivery profile and address!');
+  };
+
+  const handleCustomerSignOut = () => {
+    setActiveCustomerId(null);
+    setActiveCustomerSessionId(null);
+    if (firebaseUser && !isFirebaseAdmin) {
+      void signOutFirebase();
+    }
+    showToast('Signed out of your customer account.');
+  };
+
+  const handleSaveCustomerRecord = (record: CustomerRecord) => {
+    setCustomers((prev) => {
+      const exists = prev.some((c) => c.id === record.id);
+      if (exists) {
+        return prev.map((c) => (c.id === record.id ? record : c));
+      }
+      return [record, ...prev];
+    });
+    runAdminCloudOp((token) => saveCustomerRecordCloud(record, token));
+    showToast(`Saved customer profile for "${record.fullName}"`);
+  };
+
+  const handleDeleteCustomerRecord = (customerId: string) => {
+    setCustomers((prev) => prev.filter((c) => c.id !== customerId));
+    runAdminCloudOp((token) => deleteCustomerRecordCloud(customerId, token));
+    showToast('Removed saved customer profile.');
+  };
+
+  // Derived Category Counts
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      all: products.length,
+      nicsalts: 0,
+      freebase: 0,
+      device: 0,
+      disposable: 0,
+      'coils-cartridge': 0,
+      cotton: 0,
+      'admin-pos': products.length
+    };
+    products.forEach((p) => {
+      if (counts[p.category] !== undefined) {
+        counts[p.category]++;
+      }
+    });
+    return counts;
+  }, [products]);
+
+  // Distinct Brands with count for the active category
+  const availableBrandsWithCounts = useMemo(() => {
+    const relevantProducts = activeCategory === 'all' || activeCategory === 'admin-pos' || activeCategory === 'order' || activeCategory === 'feedback'
+      ? products 
+      : products.filter(p => p.category === activeCategory);
+    
+    const brandMap: Record<string, number> = {};
+    relevantProducts.forEach((p) => {
+      brandMap[p.brand] = (brandMap[p.brand] || 0) + 1;
+    });
+
+    const sortedBrands = Object.entries(brandMap)
+      .map(([brand, count]) => ({ brand, count }))
+      .sort((a, b) => b.count - a.count);
+
+    return [
+      { brand: 'all', count: relevantProducts.length },
+      ...sortedBrands
+    ];
+  }, [activeCategory, products]);
+
+  // Array of brand names
+  const availableBrands = useMemo(() => {
+    return availableBrandsWithCounts.map(b => b.brand);
+  }, [availableBrandsWithCounts]);
+
+  // Cart Calculations
+  const cartSubtotal = useMemo(() => {
+    return cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  }, [cartItems]);
+
+  const cartTotalQuantity = useMemo(() => {
+    return cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  }, [cartItems]);
+
+  // Cart Actions (immutable updates safe under React 19 StrictMode)
+  const handleAddToCart = (
+    product: Product, 
+    options?: { strength?: NicotineStrength; color?: string; resistance?: string; packSize?: string; quantity?: number }
+  ) => {
+    const qty = Math.max(1, options?.quantity || 1);
+    const strength = options?.strength || product.defaultStrength || (product.strengthOptions && product.strengthOptions[0]);
+    const color = options?.color || (product.colorOptions && product.colorOptions[0]);
+    const resistance = options?.resistance || (product.resistanceOptions && product.resistanceOptions[0]);
+    const packSize = options?.packSize || product.packSize;
+
+    setCartItems((prev) => {
+      const existingIdx = prev.findIndex(
+        (i) =>
+          i.product.id === product.id &&
+          i.selectedStrength === strength &&
+          i.selectedColor === color &&
+          i.selectedResistance === resistance
+      );
+
+      if (existingIdx > -1) {
+        return prev.map((item, idx) =>
+          idx === existingIdx ? { ...item, quantity: item.quantity + qty } : item
+        );
+      }
+
+      return [
+        ...prev,
+        {
+          product,
+          quantity: qty,
+          selectedStrength: strength,
+          selectedColor: color,
+          selectedResistance: resistance,
+          selectedPackSize: packSize
+        }
+      ];
+    });
+  };
+
+  const handleUpdateQuantity = (index: number, newQty: number) => {
+    if (newQty <= 0) {
+      handleRemoveFromCart(index);
+    } else {
+      setCartItems((prev) =>
+        prev.map((item, idx) => (idx === index ? { ...item, quantity: newQty } : item))
+      );
+    }
+  };
+
+  const handleRemoveFromCart = (index: number) => {
+    setCartItems((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleClearCart = () => {
+    setCartItems([]);
+  };
+
+  // Device Compare Toggle
+  const handleToggleCompare = (product: Product) => {
+    if (product.category !== 'device') return;
+    setCompareDevices((prev) => {
+      const exists = prev.find((d) => d.id === product.id);
+      if (exists) {
+        return prev.filter((d) => d.id !== product.id);
+      }
+      if (prev.length >= 3) {
+        showToast('You can compare up to 3 devices at a time.');
+        return prev;
+      }
+      return [...prev, product];
+    });
+  };
+
+  // Shared Order Recording Pipeline (Storefront + Owner Order Assist)
+  const recordOrderSideEffects = (order: Order, sourceLabel: string): Order => {
+    // 1. Apply Loyalty Points if customer has an account
+    const normOrderPhone = normalizePhoneNumber(order.customer.phone || '');
+    const normOrderEmail = (order.customer.email || '').trim().toLowerCase();
+    const matchedAccount = customerAccounts.find(
+      (acc) =>
+        (order.customerAccountId && acc.id === order.customerAccountId) ||
+        (normOrderPhone && normalizePhoneNumber(acc.phone || '') === normOrderPhone) ||
+        (normOrderEmail && acc.email && acc.email.toLowerCase() === normOrderEmail)
+    );
+
+    let finalizedOrder = order;
+    let updatedPointsBalance: number | undefined;
+
+    if (matchedAccount) {
+      const redeemed = Math.max(0, Math.min(matchedAccount.pointsBalance, order.pointsRedeemed || 0));
+      const earned =
+        order.pointsEarned !== undefined ? order.pointsEarned : calculateEarnedPoints(order.total);
+      const updatedAccount = applyOrderPointsToAccount(matchedAccount, order.orderId, redeemed, earned);
+      updatedPointsBalance = updatedAccount.pointsBalance;
+
+      setCustomerAccounts((prev) =>
+        prev.map((acc) => (acc.id === updatedAccount.id ? updatedAccount : acc))
+      );
+      finalizedOrder = {
+        ...order,
+        customerAccountId: matchedAccount.id,
+        pointsEarned: earned,
+        pointsRedeemed: redeemed,
+        pointsDiscount: redeemed
+      };
+    }
+
+    // 2. Save order & upsert customer CRM record
+    setOrders((prev) => [finalizedOrder, ...prev]);
+    upsertCustomerCRM({
+      fullName: finalizedOrder.customer.fullName,
+      phone: finalizedOrder.customer.phone,
+      email: finalizedOrder.customer.email,
+      address: finalizedOrder.customer.address,
+      cityArea: finalizedOrder.customer.cityArea,
+      deliveryZone: finalizedOrder.customer.deliveryZone,
+      pointsBalance: updatedPointsBalance
+    });
+
+    // Update coupon usage count if used
+    let updatedCouponForCloud: Coupon | null = null;
+    if (finalizedOrder.couponCode) {
+      const matchedCoupon = coupons.find(
+        (c) => c.code.toUpperCase() === finalizedOrder.couponCode?.toUpperCase()
+      );
+      if (matchedCoupon) {
+        updatedCouponForCloud = { ...matchedCoupon, usageCount: matchedCoupon.usageCount + 1 };
+      }
+      setCoupons((prev) =>
+        prev.map((c) =>
+          c.code.toUpperCase() === finalizedOrder.couponCode?.toUpperCase()
+            ? { ...c, usageCount: c.usageCount + 1 }
+            : c
+        )
+      );
+    }
+
+    // 3. Automatically deduct inventory in master products
+    const dateStr = new Date().toISOString().split('T')[0];
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const qtyByProductId = new Map<string, number>();
+    finalizedOrder.items.forEach((it) => {
+      qtyByProductId.set(it.product.id, (qtyByProductId.get(it.product.id) || 0) + it.quantity);
+    });
+
+    const updatedProductsForCloud: Product[] = products
+      .filter((prod) => qtyByProductId.has(prod.id))
+      .map((prod) => {
+        const totalDeducted = qtyByProductId.get(prod.id) || 0;
+        const currentStock = prod.stockCount ?? (prod.inStock ? 20 : 0);
+        const nextStock = Math.max(0, currentStock - totalDeducted);
+        return {
+          ...prod,
+          stockCount: nextStock,
+          inStock: nextStock > 0
+        };
+      });
+
+    setProducts((prev) =>
+      prev.map((prod) => {
+        const totalDeducted = qtyByProductId.get(prod.id);
+        if (totalDeducted) {
+          const currentStock = prod.stockCount ?? (prod.inStock ? 20 : 0);
+          const nextStock = Math.max(0, currentStock - totalDeducted);
+          return {
+            ...prod,
+            stockCount: nextStock,
+            inStock: nextStock > 0
+          };
+        }
+        return prod;
+      })
+    );
+
+    // 4. Log Stock Movements for each ordered item
+    const runningStockMap = new Map<string, number>();
+    products.forEach((p) => runningStockMap.set(p.id, p.stockCount ?? (p.inStock ? 20 : 0)));
+
+    const newMovements: StockMovement[] = finalizedOrder.items.map((it, idx) => {
+      const currentStock = runningStockMap.get(it.product.id) ?? (it.product.stockCount ?? 20);
+      const nextStock = Math.max(0, currentStock - it.quantity);
+      runningStockMap.set(it.product.id, nextStock);
+      const unitCost = it.product.costPrice || Math.round(it.product.price * 0.68);
+      return {
+        id: `mov-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+        productId: it.product.id,
+        productName: it.product.name,
+        category: it.product.category,
+        type: 'online-order',
+        quantity: -it.quantity,
+        previousStock: currentStock,
+        newStock: nextStock,
+        unitCost,
+        unitPrice: it.product.price,
+        totalCostOrValue: unitCost * it.quantity,
+        date: dateStr,
+        timestamp: timeStr,
+        reference: finalizedOrder.orderId,
+        note: `${sourceLabel} #${finalizedOrder.orderId} - ${finalizedOrder.customer.fullName} (${finalizedOrder.customer.cityArea})`,
+        user: sourceLabel
+      };
+    });
+    setStockMovements((prev) => [...newMovements, ...prev]);
+
+    // 5. Record to POS Sales for unified profit ledger
+    const totalCost = finalizedOrder.items.reduce((sum, it) => {
+      const unitCost = it.product.costPrice || Math.round(it.product.price * 0.68);
+      return sum + unitCost * it.quantity;
+    }, 0);
+    const netProfit = finalizedOrder.total - totalCost;
+    const profitMargin = finalizedOrder.total > 0 ? Math.round((netProfit / finalizedOrder.total) * 100) : 0;
+
+    const mappedPaymentMethod: POSSale['paymentMethod'] =
+      finalizedOrder.paymentMethod === 'cod' ? 'cash' : finalizedOrder.paymentMethod;
+
+    const newPOSSale: POSSale = {
+      id: `sale-web-${Date.now()}`,
+      receiptNo: finalizedOrder.orderId,
+      date: dateStr,
+      timestamp: timeStr,
+      cashier: sourceLabel,
+      items: finalizedOrder.items.map((it) => {
+        const costPrice = it.product.costPrice || Math.round(it.product.price * 0.68);
+        const subtotal = it.product.price * it.quantity;
+        const lineTotalCost = costPrice * it.quantity;
+        const lineProfit = subtotal - lineTotalCost;
+        return {
+          productId: it.product.id,
+          name: it.product.name,
+          category: it.product.category,
+          costPrice,
+          sellingPrice: it.product.price,
+          quantity: it.quantity,
+          subtotal,
+          totalCost: lineTotalCost,
+          profit: lineProfit,
+          selectedOption: it.selectedStrength || it.selectedColor || it.selectedResistance
+        };
+      }),
+      subtotal: finalizedOrder.subtotal,
+      discount: finalizedOrder.discount,
+      total: finalizedOrder.total,
+      totalCost,
+      netProfit,
+      profitMargin,
+      paymentMethod: mappedPaymentMethod,
+      customerName: finalizedOrder.customer.fullName,
+      customerPhone: finalizedOrder.customer.phone,
+      notes: `${sourceLabel} • ${finalizedOrder.customer.cityArea} • ${finalizedOrder.customer.notes || 'Direct Checkout'}`
+    };
+
+    setPosSales((prev) => [newPOSSale, ...prev]);
+
+    // 6. Persist order & side effects to Cloud SQL backend
+    void getIdToken().then((token) => {
+      void submitOrderToCloud(finalizedOrder, sourceLabel, token)
+        .then((res) => {
+          if (res.updatedAccount) {
+            const syncedAcc = res.updatedAccount;
+            setCustomerAccounts((prev) =>
+              prev.map((a) => (a.id === syncedAcc.id ? syncedAcc : a))
+            );
+          }
+        })
+        .catch(() => {});
+
+      if (isFirebaseAdmin && token) {
+        if (updatedCouponForCloud) {
+          void saveCouponCloud(updatedCouponForCloud, token).catch(() => {});
+        }
+        updatedProductsForCloud.forEach((p) => {
+          void saveProductCloud(p, token).catch(() => {});
+        });
+        newMovements.forEach((m) => {
+          void saveStockMovementCloud(m, token).catch(() => {});
+        });
+        void savePOSSaleCloud(newPOSSale, token).catch(() => {});
+      }
+    });
+
+    return finalizedOrder;
+  };
+
+  // Online Store Order Placed Handler
+  const handleOrderPlaced = (order: Order) => {
+    const finalized = recordOrderSideEffects(order, 'Online Web Store');
+    setCartItems([]);
+    setIsCheckoutOpen(false);
+    setCompletedOrder(finalized);
+  };
+
+  // Owner Studio Assisted Order Handler
+  const handleAssistedOrderPlaced = (order: Order) => {
+    const finalized = recordOrderSideEffects(order, 'Owner Order Assist');
+    showToast(`Assisted Order #${finalized.orderId} created for ${finalized.customer.fullName}!`);
+  };
+
+  // POS Sale Complete Handler (from POS Billing Counter)
+  const handlePOSSaleComplete = (sale: POSSale) => {
+    // 1. Add to sales history
+    setPosSales((prev) => [sale, ...prev]);
+
+    // 2. Deduct inventory (summing across duplicate lines if any)
+    const qtyByProductId = new Map<string, number>();
+    sale.items.forEach((it) => {
+      qtyByProductId.set(it.productId, (qtyByProductId.get(it.productId) || 0) + it.quantity);
+    });
+
+    const updatedProductsForCloud: Product[] = products
+      .filter((prod) => qtyByProductId.has(prod.id))
+      .map((prod) => {
+        const totalSold = qtyByProductId.get(prod.id) || 0;
+        const curr = prod.stockCount ?? 20;
+        const next = Math.max(0, curr - totalSold);
+        return {
+          ...prod,
+          stockCount: next,
+          inStock: next > 0
+        };
+      });
+
+    setProducts((prev) =>
+      prev.map((prod) => {
+        const totalSold = qtyByProductId.get(prod.id);
+        if (totalSold) {
+          const curr = prod.stockCount ?? 20;
+          const next = Math.max(0, curr - totalSold);
+          return {
+            ...prod,
+            stockCount: next,
+            inStock: next > 0
+          };
+        }
+        return prod;
+      })
+    );
+
+    // 3. Create stock out movements (negative quantity for deductions)
+    const runningStockMap = new Map<string, number>();
+    products.forEach((p) => runningStockMap.set(p.id, p.stockCount ?? 20));
+
+    const movementsToAdd: StockMovement[] = sale.items.map((it, idx) => {
+      const curr = runningStockMap.get(it.productId) ?? 20;
+      const next = Math.max(0, curr - it.quantity);
+      runningStockMap.set(it.productId, next);
+      return {
+        id: `mov-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+        productId: it.productId,
+        productName: it.name,
+        category: it.category,
+        type: 'pos-sale',
+        quantity: -it.quantity,
+        previousStock: curr,
+        newStock: next,
+        unitCost: it.costPrice,
+        unitPrice: it.sellingPrice,
+        totalCostOrValue: it.subtotal,
+        date: sale.date,
+        timestamp: sale.timestamp,
+        reference: sale.receiptNo,
+        note: `POS Sale Receipt #${sale.receiptNo} (${sale.cashier})`,
+        user: sale.cashier
+      };
+    });
+    setStockMovements((prev) => [...movementsToAdd, ...prev]);
+
+    runAdminCloudOp(async (token) => {
+      await savePOSSaleCloud(sale, token);
+      await Promise.all([
+        ...updatedProductsForCloud.map((p) => saveProductCloud(p, token)),
+        ...movementsToAdd.map((m) => saveStockMovementCloud(m, token))
+      ]);
+    });
+  };
+
+  // Stock Movement Added (from Stock In / Out Modal or Inventory Manager)
+  const handleStockMovementAdded = (movement: StockMovement) => {
+    setStockMovements((prev) => [movement, ...prev]);
+    const targetProduct = products.find((p) => p.id === movement.productId);
+    const updatedProdForCloud: Product | null = targetProduct
+      ? {
+          ...targetProduct,
+          stockCount: movement.newStock,
+          inStock: movement.newStock > 0
+        }
+      : null;
+
+    // Update product stock count
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id === movement.productId) {
+          return {
+            ...p,
+            stockCount: movement.newStock,
+            inStock: movement.newStock > 0
+          };
+        }
+        return p;
+      })
+    );
+    runAdminCloudOp(async (token) => {
+      await saveStockMovementCloud(movement, token);
+      if (updatedProdForCloud) {
+        await saveProductCloud(updatedProdForCloud, token);
+      }
+    });
+  };
+
+  // Product Updated (from Owner Product & Photo Editor)
+  const handleProductUpdated = (updated: Product) => {
+    setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    setCartItems((prev) =>
+      prev.map((item) => (item.product.id === updated.id ? { ...item, product: updated } : item))
+    );
+    setCompareDevices((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+    runAdminCloudOp((token) => saveProductCloud(updated, token));
+    showToast(`Saved changes to "${updated.name}"`);
+  };
+
+  // New Product Added (from Owner Product & Photo Editor)
+  const handleNewProductAdded = (newProd: Product) => {
+    setProducts((prev) => [newProd, ...prev]);
+    runAdminCloudOp((token) => saveProductCloud(newProd, token));
+    showToast(`Added "${newProd.name}" to your store`);
+  };
+
+  // Product Deleted (from Owner Studio)
+  const handleDeleteProduct = (productId: string) => {
+    setProducts((prev) => prev.filter((p) => p.id !== productId));
+    setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
+    setCompareDevices((prev) => prev.filter((d) => d.id !== productId));
+    runAdminCloudOp((token) => deleteProductCloud(productId, token));
+    showToast('Product removed from catalog.');
+  };
+
+  // Clean Start: Clear sample/store datasets permanently
+  const handleClearData = (scope: ClearDataScope) => {
+    if (scope === 'all' || scope === 'products') {
+      setProducts([]);
+      setCartItems([]);
+      setCompareDevices([]);
+      safeWriteJSON('dhakaiya_pos_products', []);
+      safeWriteJSON('dhakaiya_smoke_cart', []);
+    }
+    if (scope === 'all' || scope === 'orders') {
+      setOrders([]);
+      safeWriteJSON('dhakaiya_smoke_orders', []);
+    }
+    if (scope === 'all' || scope === 'customers') {
+      setCustomers([]);
+      setCustomerAccounts([]);
+      setActiveCustomerId(null);
+      setActiveCustomerSessionId(null);
+      safeWriteJSON('dhakaiya_smoke_customers', []);
+      saveCustomerAccounts([]);
+    }
+    if (scope === 'all' || scope === 'pos') {
+      setPosSales([]);
+      setStockMovements([]);
+      safeWriteJSON('dhakaiya_pos_sales', []);
+      safeWriteJSON('dhakaiya_pos_movements', []);
+    }
+    if (scope === 'all' || scope === 'coupons') {
+      setCoupons([]);
+      safeWriteJSON('dhakaiya_smoke_coupons', []);
+    }
+    if (scope === 'all' || scope === 'reviews') {
+      setReviews([]);
+      safeWriteJSON('dhakaiya_smoke_reviews', []);
+    }
+
+    runAdminCloudOp((token) => clearDataScopeCloud(scope, token));
+
+    showToast(
+      scope === 'all'
+        ? 'Clean Start complete! Every sample product, order, and entry has been removed.'
+        : `Cleared all ${scope} entries.`
+    );
+  };
+
+  // Restore Sample Demo Data (Owner Studio)
+  const handleRestoreSampleData = () => {
+    const sampleProducts = getInitializedProducts();
+    setProducts(sampleProducts);
+    setOrders(INITIAL_ONLINE_ORDERS);
+    setCoupons(INITIAL_COUPONS);
+    setPosSales(INITIAL_POS_SALES);
+    setStockMovements(INITIAL_STOCK_MOVEMENTS);
+    setReviews(INITIAL_REVIEWS);
+    runAdminCloudOp((token) =>
+      syncAllStoreDataCloud(
+        {
+          layoutConfig,
+          products: sampleProducts,
+          coupons: INITIAL_COUPONS,
+          reviews: INITIAL_REVIEWS,
+          orders: INITIAL_ONLINE_ORDERS,
+          customers,
+          posSales: INITIAL_POS_SALES,
+          stockMovements: INITIAL_STOCK_MOVEMENTS
+        },
+        token
+      )
+    );
+    showToast('Sample demo catalog, orders, coupons, reviews & POS data restored.');
+  };
+
+  // Complete Store JSON Backup Restore
+  const handleImportBackup = (jsonText: string): { ok: boolean; message: string } => {
+    try {
+      const parsed = JSON.parse(jsonText) as Record<string, unknown>;
+      if (!isRecord(parsed)) {
+        return { ok: false, message: 'Invalid backup file format.' };
+      }
+      let nextProducts = products;
+      let nextLayout = layoutConfig;
+      let nextOrders = orders;
+      let nextCustomers = customers;
+      let nextCoupons = coupons;
+      let nextReviews = reviews;
+      let nextSales = posSales;
+      let nextMovements = stockMovements;
+
+      if (Array.isArray(parsed.products)) {
+        nextProducts = parsed.products.filter(isValidProduct);
+        setProducts(nextProducts);
+      }
+      if (isRecord(parsed.layoutConfig)) {
+        safeWriteJSON('dhakaiya_layout_config', parsed.layoutConfig);
+        nextLayout = loadLayoutConfig();
+        setLayoutConfig(nextLayout);
+      }
+      if (Array.isArray(parsed.orders)) {
+        nextOrders = parsed.orders.filter(isValidOrder);
+        setOrders(nextOrders);
+      }
+      if (Array.isArray(parsed.customers)) {
+        nextCustomers = parsed.customers.filter(isValidCustomerRecord);
+        setCustomers(nextCustomers);
+      }
+      if (Array.isArray(parsed.customerAccounts)) {
+        setCustomerAccounts(parsed.customerAccounts.filter(isValidCustomerAccount));
+      }
+      if (Array.isArray(parsed.coupons)) {
+        nextCoupons = parsed.coupons.filter(isValidCoupon);
+        setCoupons(nextCoupons);
+      }
+      if (Array.isArray(parsed.reviews)) {
+        nextReviews = parsed.reviews.filter(isValidReview);
+        setReviews(nextReviews);
+      }
+      if (Array.isArray(parsed.sales)) {
+        nextSales = parsed.sales.filter(isValidPOSSale);
+        setPosSales(nextSales);
+      }
+      if (Array.isArray(parsed.stockMovements)) {
+        nextMovements = parsed.stockMovements.filter(isValidStockMovement);
+        setStockMovements(nextMovements);
+      }
+      runAdminCloudOp((token) =>
+        syncAllStoreDataCloud(
+          {
+            layoutConfig: nextLayout,
+            products: nextProducts,
+            coupons: nextCoupons,
+            reviews: nextReviews,
+            orders: nextOrders,
+            customers: nextCustomers,
+            posSales: nextSales,
+            stockMovements: nextMovements
+          },
+          token
+        )
+      );
+      showToast('Store backup restored successfully!');
+      return { ok: true, message: 'Backup restored! All products, photos, customers, and settings are live.' };
+    } catch {
+      return { ok: false, message: 'Could not parse backup JSON. Please choose a valid backup file.' };
+    }
+  };
+
+  // Owner Cloud Sign-In & Full Publish
+  const handleConnectOwnerCloud = async () => {
+    const res = await signInWithGoogle();
+    if (!res.user) {
+      if (res.error) showToast(res.error);
+      return;
+    }
+    if (!res.isAdmin) {
+      showToast('Signed in, but this Google account is not authorized as a Store Owner.');
+      return;
+    }
+    setOwnerSessionActive(true);
+    setIsAdminLoggedIn(true);
+    showToast('Signed in as verified Store Owner! Your edits now publish live to all visitors.');
+  };
+
+  const handleSyncLocalToCloud = async () => {
+    if (!isFirebaseAdmin || !firebaseUser) {
+      showToast('Sign in with your Owner Google account first to publish live.');
+      return;
+    }
+    setIsCloudSyncing(true);
+    try {
+      const token = await getIdToken();
+      if (!token) {
+        showToast('Could not verify your session. Please sign in again.');
+        return;
+      }
+      await syncAllStoreDataCloud(
+        {
+          layoutConfig,
+          products,
+          coupons,
+          reviews,
+          orders,
+          customers,
+          posSales,
+          stockMovements
+        },
+        token
+      );
+      showToast('All store products, settings, orders, and records are now published live for visitors!');
+    } catch {
+      showToast('Could not publish changes right now. Please try again.');
+    } finally {
+      setIsCloudSyncing(false);
+    }
+  };
+
+  // Owner Sign Out
+  const handleOwnerLogout = () => {
+    setOwnerSessionActive(false);
+    setIsAdminLoggedIn(false);
+    setAdminLoginOpen(false);
+    setActiveCategory('all');
+    clearOwnerAccessUrl();
+    if (isFirebaseAdmin) {
+      void signOutFirebase();
+    }
+    showToast('Signed out of Owner Studio.');
+  };
+
+  const handleTrackFromSuccess = (orderId: string) => {
+    setCompletedOrder(null);
+    setTrackingOrderId(orderId);
+    setIsTrackerOpen(true);
+  };
+
+  // Filtered & Sorted Product List for Storefront
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      // Category check
+      if (activeCategory !== 'all' && activeCategory !== 'admin-pos' && p.category !== activeCategory) {
+        return false;
+      }
+
+      // Search query
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchesName = (p.name || '').toLowerCase().includes(q);
+        const matchesBrand = (p.brand || '').toLowerCase().includes(q);
+        const matchesDesc = (p.description || '').toLowerCase().includes(q);
+        const matchesFlavor = p.flavorProfile?.toLowerCase().includes(q);
+        const matchesDevices = p.compatibleDevices?.some(d => d.toLowerCase().includes(q));
+        const matchesFeatures = p.features?.some(f => f.toLowerCase().includes(q));
+
+        if (!matchesName && !matchesBrand && !matchesDesc && !matchesFlavor && !matchesDevices && !matchesFeatures) {
+          return false;
+        }
+      }
+
+      // Brand check
+      if (selectedBrand !== 'all' && p.brand !== selectedBrand) {
+        return false;
+      }
+
+      // Strength check (exclude products that don't have the requested strength)
+      if (selectedStrength !== 'all' && !p.strengthOptions?.includes(selectedStrength as NicotineStrength)) {
+        return false;
+      }
+
+      // Flavor check
+      if (selectedFlavor !== 'all' && p.flavorProfile !== selectedFlavor) {
+        return false;
+      }
+
+      // Stock check
+      if (showInStockOnly && !p.inStock) {
+        return false;
+      }
+
+      return true;
+    }).sort((a, b) => {
+      if (sortBy === 'price-low') return a.price - b.price;
+      if (sortBy === 'price-high') return b.price - a.price;
+      if (sortBy === 'rating') return b.rating - a.rating;
+      // featured default
+      if (a.isBestSeller && !b.isBestSeller) return -1;
+      if (!a.isBestSeller && b.isBestSeller) return 1;
+      return 0;
+    });
+  }, [products, activeCategory, searchQuery, selectedBrand, selectedStrength, selectedFlavor, showInStockOnly, sortBy]);
+
+  // Handle direct Category Selection
+  const handleSelectCategory = (cat: ProductCategory) => {
+    if (cat === 'order') {
+      if (cartItems.length === 0) {
+        setIsCartOpen(true);
+        showToast('Your cart is empty — add items to proceed to checkout.');
+      } else {
+        setIsCheckoutOpen(true);
+      }
+      return;
+    }
+
+    if (cat === 'feedback') {
+      const feedbackEl = document.getElementById('feedback-section');
+      if (feedbackEl) {
+        feedbackEl.scrollIntoView({ behavior: 'smooth' });
+      }
+      return;
+    }
+
+    setActiveCategory(cat);
+    // Reset secondary filters when switching main categories
+    setSelectedBrand('all');
+    setSelectedStrength('all');
+    setSelectedFlavor('all');
+  };
+
+  const handleOrderViaWhatsApp = () => {
+    const waNum = layoutConfig.store.whatsAppNumber || '8801712345678';
+    const storeName = layoutConfig.store.name || 'Dhakaiya Smoke';
+    if (cartItems.length === 0) {
+      openExternalUrl(`https://wa.me/${waNum}?text=${encodeURIComponent(`Hi ${storeName}, I want to order vape products!`)}`);
+      return;
+    }
+    const itemsList = cartItems
+      .map(i => `• ${i.quantity}x ${i.product.name} ${i.selectedStrength ? `(${i.selectedStrength})` : ''} = ৳${i.product.price * i.quantity}`)
+      .join('\n');
+    const msg = `*${storeName} WhatsApp Order*\n\n${itemsList}\n\n*Subtotal: ৳${cartSubtotal}*\nPlease send payment details and confirm delivery!`;
+    openExternalUrl(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`);
+  };
+
+  // If viewing Private Owner Studio
+  if (activeCategory === 'admin-pos') {
+    if (!isAdminLoggedIn) {
+      return (
+        <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black">
+          <AdminLoginModal
+            isOpen={true}
+            logoUrl={layoutConfig.store.logoUrl}
+            storeName={layoutConfig.store.name}
+            onClose={() => {
+              clearOwnerAccessUrl();
+              setActiveCategory('all');
+            }}
+            onSuccess={() => {
+              setIsAdminLoggedIn(true);
+            }}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black">
+        {toastMessage && (
+          <div
+            role="status"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-neutral-900 border border-amber-500/40 text-amber-300 text-xs font-semibold shadow-2xl flex items-center gap-2 max-w-[90vw]"
+          >
+            <span>{toastMessage}</span>
+            <button
+              type="button"
+              onClick={() => setToastMessage(null)}
+              className="text-neutral-400 hover:text-white cursor-pointer"
+              aria-label="Dismiss notification"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        <AdminPOS
+          products={products}
+          sales={posSales}
+          movements={stockMovements}
+          orders={orders}
+          customers={customers}
+          customerAccounts={customerAccounts}
+          coupons={coupons}
+          reviews={reviews}
+          layoutConfig={layoutConfig}
+          onUpdateLayoutConfig={(newConfig) => {
+            setLayoutConfig(newConfig);
+            runAdminCloudOp((token) => saveStorefrontConfigCloud(newConfig, token));
+            showToast('Store & layout changes saved live!');
+          }}
+          onResetLayoutConfig={() => {
+            setLayoutConfig(DEFAULT_LAYOUT_CONFIG);
+            safeRemoveStorageItem('dhakaiya_layout_config');
+            runAdminCloudOp((token) => saveStorefrontConfigCloud(DEFAULT_LAYOUT_CONFIG, token));
+            showToast('Layout reset to defaults.');
+          }}
+          onCompleteSale={handlePOSSaleComplete}
+          onUpdateProduct={handleProductUpdated}
+          onAddNewProduct={handleNewProductAdded}
+          onDeleteProduct={handleDeleteProduct}
+          onAddMovement={handleStockMovementAdded}
+          onUpdateOrderStatus={handleUpdateOrderStatus}
+          onSaveCustomer={handleSaveCustomerRecord}
+          onDeleteCustomer={handleDeleteCustomerRecord}
+          onCreateAssistedOrder={handleAssistedOrderPlaced}
+          onAddCoupon={handleAddCoupon}
+          onToggleCoupon={handleToggleCoupon}
+          onDeleteCoupon={handleDeleteCoupon}
+          onToggleReviewVerified={handleToggleReviewVerified}
+          onDeleteReview={handleDeleteReview}
+          onClearData={handleClearData}
+          onRestoreSampleData={handleRestoreSampleData}
+          onImportBackup={handleImportBackup}
+          isCloudConnected={isFirebaseAdmin}
+          isCloudSyncing={isCloudSyncing}
+          onConnectCloud={handleConnectOwnerCloud}
+          onSyncLocalToCloud={handleSyncLocalToCloud}
+          onLogout={handleOwnerLogout}
+          onClose={() => {
+            clearOwnerAccessUrl();
+            setActiveCategory('all');
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black">
+      {/* Inline Non-Blocking Toast Notification */}
+      {toastMessage && (
+        <div
+          role="status"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-neutral-900 border border-amber-500/40 text-amber-300 text-xs font-semibold shadow-2xl flex items-center gap-2 max-w-[90vw]"
+        >
+          <span>{toastMessage}</span>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            className="text-neutral-400 hover:text-white cursor-pointer"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Dynamic Announcement Bar (Top) */}
+      <AnnouncementBar
+        config={layoutConfig.announcementBar}
+        onOpenCoupon={() => {
+          if (cartItems.length === 0) {
+            setIsCartOpen(true);
+            showToast('Add items to your cart to apply promo codes at checkout.');
+          } else {
+            setIsCheckoutOpen(true);
+          }
+        }}
+      />
+
+      {/* 5-Second Startup Logo Animation */}
+      {layoutConfig.splashAnimation.enabled && showSplash && (
+        <SplashIntroAnimation
+          durationSeconds={layoutConfig.splashAnimation.durationSeconds}
+          subtitle={layoutConfig.splashAnimation.subtitle}
+          logoUrl={layoutConfig.store.logoUrl}
+          storeName={layoutConfig.store.name}
+          onComplete={() => setShowSplash(false)}
+        />
+      )}
+
+      {/* Age Gate 21+ Modal (Checks localStorage) */}
+      <AgeGateModal
+        onVerified={() => {}}
+        logoUrl={layoutConfig.store.logoUrl}
+        storeName={layoutConfig.store.name}
+      />
+
+      {/* Main Navbar */}
+      <Navbar
+        activeCategory={activeCategory}
+        onSelectCategory={handleSelectCategory}
+        cartItemCount={cartTotalQuantity}
+        cartSubtotal={cartSubtotal}
+        onOpenCart={() => setIsCartOpen(true)}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onOpenTracker={() => {
+          setTrackingOrderId('');
+          setIsTrackerOpen(true);
+        }}
+        onOpenAuthChecker={() => setIsAuthCheckerOpen(true)}
+        onOpenCompare={() => setIsCompareOpen(true)}
+        compareCount={compareDevices.length}
+        whatsAppNumber={layoutConfig.store.whatsAppNumber}
+        contactPhone={layoutConfig.store.contactPhone}
+        logoUrl={layoutConfig.store.logoUrl}
+        storeName={layoutConfig.store.name}
+        tagline={layoutConfig.store.tagline}
+        categoryLabels={layoutConfig.categoryLabels}
+        currentCustomer={currentCustomer}
+        onOpenCustomerAccount={() => setIsCustomerAccountOpen(true)}
+      />
+
+      {/* Hero Banner (Shown when browsing All or top of site) */}
+      {layoutConfig.hero.enabled && activeCategory === 'all' && !searchQuery && (
+        <HeroBanner
+          config={layoutConfig.hero}
+          whatsAppNumber={layoutConfig.store.whatsAppNumber}
+          onSelectCategory={handleSelectCategory}
+          onOpenCompatibilityChecker={() => {
+            const el = document.getElementById('compatibility-checker-section');
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+      )}
+
+      {/* Visual Category Icon Strip */}
+      {layoutConfig.navigation.showCategoryNav && (
+        <CategoryNav
+          activeCategory={activeCategory}
+          onSelectCategory={handleSelectCategory}
+          counts={categoryCounts}
+          categoryLabels={layoutConfig.categoryLabels}
+          showCounts={layoutConfig.navigation.showCategoryItemCounts}
+        />
+      )}
+
+      {/* Brand Sub-Bar (For Nicsalts, Freebase, Devices, Coils, Disposables, Cotton, All) */}
+      {layoutConfig.navigation.showBrandSubBar && (
+        <BrandSubBar
+          activeCategory={activeCategory}
+          selectedBrand={selectedBrand}
+          onSelectBrand={setSelectedBrand}
+          availableBrandsWithCounts={availableBrandsWithCounts}
+        />
+      )}
+
+      {/* Main Catalog View */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {/* Section Title & Filter Bar Header */}
+        <div className="space-y-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse" />
+                <h2 className="text-xl sm:text-2xl font-extrabold text-white capitalize">
+                  {activeCategory === 'all'
+                    ? layoutConfig.productCatalog.sectionTitleAll || 'All Authentic Vape Products'
+                    : activeCategory in layoutConfig.categoryLabels
+                    ? layoutConfig.categoryLabels[activeCategory as keyof typeof layoutConfig.categoryLabels]?.label
+                    : activeCategory === 'coils-cartridge'
+                    ? 'Coils & Replacement Cartridges'
+                    : `${activeCategory} Collection`}
+                  {selectedBrand !== 'all' && (
+                    <span className="text-amber-400 font-bold ml-2">({selectedBrand})</span>
+                  )}
+                </h2>
+              </div>
+              <p className="text-xs text-neutral-400 mt-1">
+                Showing {filteredProducts.length} items • {layoutConfig.productCatalog.sectionSubtitle || 'Available for same-day delivery across Dhaka'}
+              </p>
+            </div>
+
+            {/* Quick Sort & Mobile Filter Toggle */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
+                className="sm:hidden px-3 py-2 rounded-xl bg-neutral-900 border border-neutral-800 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Filter className="w-3.5 h-3.5 text-amber-400" />
+                Filters {(selectedBrand !== 'all' || selectedStrength !== 'all' || selectedFlavor !== 'all' || showInStockOnly) && '• 1+'}
+              </button>
+
+              {layoutConfig.productCatalog.showSorting !== false && (
+                <div className="relative flex items-center gap-2 bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-1.5 text-xs text-neutral-300">
+                  <ArrowUpDown className="w-3.5 h-3.5 text-amber-400" />
+                  <label className="text-neutral-400 hidden sm:inline">Sort:</label>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as 'featured' | 'price-low' | 'price-high' | 'rating')}
+                    className="bg-transparent text-white font-medium focus:outline-none cursor-pointer text-xs"
+                  >
+                    <option value="featured" className="bg-neutral-900 text-white">Featured & Bestsellers</option>
+                    <option value="price-low" className="bg-neutral-900 text-white">Price: Low to High (৳)</option>
+                    <option value="price-high" className="bg-neutral-900 text-white">Price: High to Low (৳)</option>
+                    <option value="rating" className="bg-neutral-900 text-white">Highest Rated</option>
+                  </select>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Desktop Filter Pills Strip */}
+          {(layoutConfig.productCatalog.showStrengthFilter !== false ||
+            layoutConfig.productCatalog.showFlavorFilter !== false ||
+            layoutConfig.productCatalog.showInStockFilter !== false) && (
+            <div className="hidden sm:flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-800/80">
+              {/* Strength Filter (for nic salts / freebase) */}
+              {layoutConfig.productCatalog.showStrengthFilter !== false &&
+                (activeCategory === 'nicsalts' || activeCategory === 'freebase' || activeCategory === 'all') && (
+                <div className="flex items-center gap-1 bg-neutral-900/90 border border-neutral-800 rounded-xl px-3 py-1 text-xs">
+                  <span className="text-neutral-400 font-medium">Nicotine:</span>
+                  <select
+                    value={selectedStrength}
+                    onChange={(e) => setSelectedStrength(e.target.value)}
+                    className="bg-transparent text-amber-300 font-semibold focus:outline-none cursor-pointer"
+                  >
+                    <option value="all" className="bg-neutral-900 text-white">All Strengths</option>
+                    <option value="3mg" className="bg-neutral-900 text-white">3mg (Freebase)</option>
+                    <option value="6mg" className="bg-neutral-900 text-white">6mg (Freebase)</option>
+                    <option value="20mg" className="bg-neutral-900 text-white">20mg (Salt)</option>
+                    <option value="25mg" className="bg-neutral-900 text-white">25mg (Salt)</option>
+                    <option value="30mg" className="bg-neutral-900 text-white">30mg (Salt)</option>
+                    <option value="35mg" className="bg-neutral-900 text-white">35mg (Salt)</option>
+                    <option value="50mg" className="bg-neutral-900 text-white">50mg (Salt High)</option>
+                  </select>
+                </div>
+              )}
+
+              {/* Flavor Profile Filter */}
+              {layoutConfig.productCatalog.showFlavorFilter !== false &&
+                (activeCategory === 'nicsalts' || activeCategory === 'freebase' || activeCategory === 'disposable' || activeCategory === 'all') && (
+                <div className="flex items-center gap-1 bg-neutral-900/90 border border-neutral-800 rounded-xl px-3 py-1 text-xs">
+                  <span className="text-neutral-400 font-medium">Flavor:</span>
+                  <select
+                    value={selectedFlavor}
+                    onChange={(e) => setSelectedFlavor(e.target.value)}
+                    className="bg-transparent text-amber-300 font-semibold focus:outline-none cursor-pointer"
+                  >
+                    <option value="all" className="bg-neutral-900 text-white">All Profiles</option>
+                    <option value="Icy Fruit" className="bg-neutral-900 text-white">Icy Fruit</option>
+                    <option value="Classic Tobacco" className="bg-neutral-900 text-white">Classic Tobacco</option>
+                    <option value="Mint & Menthol" className="bg-neutral-900 text-white">Mint & Menthol</option>
+                    <option value="Dessert & Bakery" className="bg-neutral-900 text-white">Dessert & Bakery</option>
+                    <option value="Tropical" className="bg-neutral-900 text-white">Tropical</option>
+                    <option value="Berry Blend" className="bg-neutral-900 text-white">Berry Blend</option>
+                  </select>
+                </div>
+              )}
+
+              {/* In Stock Only Checkbox */}
+              {layoutConfig.productCatalog.showInStockFilter !== false && (
+                <button
+                  onClick={() => setShowInStockOnly(!showInStockOnly)}
+                  className={`px-3 py-1 rounded-xl text-xs font-semibold border transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    showInStockOnly
+                      ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                      : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${showInStockOnly ? 'bg-emerald-400' : 'bg-neutral-600'}`} />
+                  In Stock Only
+                </button>
+              )}
+
+              {/* Reset Filters button if any active */}
+              {(selectedBrand !== 'all' || selectedStrength !== 'all' || selectedFlavor !== 'all' || showInStockOnly || searchQuery) && (
+                <button
+                  onClick={() => {
+                    setSelectedBrand('all');
+                    setSelectedStrength('all');
+                    setSelectedFlavor('all');
+                    setShowInStockOnly(false);
+                    setSearchQuery('');
+                  }}
+                  className="px-2.5 py-1 text-xs text-red-400 hover:text-red-300 flex items-center gap-1 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Reset Filters
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Mobile Filter Drawer */}
+          {isMobileFiltersOpen && (
+            <div className="sm:hidden p-4 rounded-xl bg-neutral-900 border border-neutral-800 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-neutral-800">
+                <span className="text-xs font-bold uppercase text-amber-400">Filter Products</span>
+                <button
+                  onClick={() => setIsMobileFiltersOpen(false)}
+                  className="text-xs text-neutral-400"
+                >
+                  Close
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <div>
+                  <label className="text-[11px] text-neutral-400 block mb-1">Brand:</label>
+                  <select
+                    value={selectedBrand}
+                    onChange={(e) => setSelectedBrand(e.target.value)}
+                    className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-xs text-white"
+                  >
+                    {availableBrands.map((b) => (
+                      <option key={b} value={b}>{b === 'all' ? 'All Brands' : b}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {layoutConfig.productCatalog.showStrengthFilter !== false && (
+                  <div>
+                    <label className="text-[11px] text-neutral-400 block mb-1">Strength:</label>
+                    <select
+                      value={selectedStrength}
+                      onChange={(e) => setSelectedStrength(e.target.value)}
+                      className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-xs text-white"
+                    >
+                      <option value="all">All Strengths</option>
+                      <option value="3mg">3mg (Freebase)</option>
+                      <option value="6mg">6mg (Freebase)</option>
+                      <option value="20mg">20mg (Salt)</option>
+                      <option value="25mg">25mg (Salt)</option>
+                      <option value="30mg">30mg (Salt)</option>
+                      <option value="35mg">35mg (Salt)</option>
+                      <option value="50mg">50mg (Salt High)</option>
+                    </select>
+                  </div>
+                )}
+
+                {layoutConfig.productCatalog.showFlavorFilter !== false && (
+                  <div>
+                    <label className="text-[11px] text-neutral-400 block mb-1">Flavor Profile:</label>
+                    <select
+                      value={selectedFlavor}
+                      onChange={(e) => setSelectedFlavor(e.target.value)}
+                      className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-xs text-white"
+                    >
+                      <option value="all">All Profiles</option>
+                      <option value="Icy Fruit">Icy Fruit</option>
+                      <option value="Classic Tobacco">Classic Tobacco</option>
+                      <option value="Mint & Menthol">Mint & Menthol</option>
+                      <option value="Dessert & Bakery">Dessert & Bakery</option>
+                      <option value="Tropical">Tropical</option>
+                      <option value="Berry Blend">Berry Blend</option>
+                    </select>
+                  </div>
+                )}
+
+                <div className="pt-2 flex justify-between items-center">
+                  {layoutConfig.productCatalog.showInStockFilter !== false ? (
+                    <label className="text-xs text-neutral-300 flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={showInStockOnly}
+                        onChange={(e) => setShowInStockOnly(e.target.checked)}
+                        className="rounded bg-neutral-950 border-neutral-800 text-amber-500"
+                      />
+                      In Stock Only
+                    </label>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    onClick={() => {
+                      setSelectedBrand('all');
+                      setSelectedStrength('all');
+                      setSelectedFlavor('all');
+                      setShowInStockOnly(false);
+                    }}
+                    className="text-xs text-red-400"
+                  >
+                    Clear All
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Product Cards Grid */}
+        {filteredProducts.length > 0 ? (
+          <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 ${layoutConfig.productCatalog.gridColumnsDesktop === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-4 sm:gap-6`}>
+            {filteredProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onAddToCart={handleAddToCart}
+                onQuickView={(p) => setQuickViewProduct(p)}
+                onToggleCompare={handleToggleCompare}
+                isCompared={compareDevices.some((d) => d.id === product.id)}
+                whatsAppNumber={layoutConfig.store.whatsAppNumber}
+                storeName={layoutConfig.store.name}
+              />
+            ))}
+          </div>
+        ) : products.length === 0 ? (
+          <div className="text-center py-16 px-4 bg-neutral-900/50 rounded-2xl border border-neutral-800 space-y-4">
+            <div className="w-16 h-16 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mx-auto">
+              <ShoppingBag className="w-8 h-8" />
+            </div>
+            <h3 className="text-lg font-bold text-white">Store Catalog Being Prepared</h3>
+            <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto">
+              Fresh authentic stock is being added to {layoutConfig.store.name}. Check back soon or reach out to us directly on WhatsApp for instant availability and orders.
+            </p>
+            <div className="flex justify-center gap-3 pt-2">
+              <a
+                href={`https://wa.me/${layoutConfig.store.whatsAppNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Message Us on WhatsApp
+              </a>
+            </div>
+          </div>
+        ) : (
+          <div className="text-center py-16 px-4 bg-neutral-900/50 rounded-2xl border border-neutral-800 space-y-4">
+            <div className="w-16 h-16 rounded-full bg-neutral-800 flex items-center justify-center text-neutral-500 mx-auto">
+              <Search className="w-8 h-8" />
+            </div>
+            <h3 className="text-lg font-bold text-white">No products found</h3>
+            <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto">
+              We couldn't find matches for your current filter or search "{searchQuery}". Try resetting your filters or message us on WhatsApp for custom requests!
+            </p>
+            <div className="flex justify-center gap-3 pt-2">
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedBrand('all');
+                  setSelectedStrength('all');
+                  setSelectedFlavor('all');
+                  setShowInStockOnly(false);
+                  setActiveCategory('all');
+                }}
+                className="px-4 py-2 rounded-xl bg-amber-500 text-black font-bold text-xs cursor-pointer"
+              >
+                Reset All Filters
+              </button>
+              <a
+                href={`https://wa.me/${layoutConfig.store.whatsAppNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Ask Stock on WhatsApp
+              </a>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Dynamic Trust / Value Proposition Badges */}
+      <TrustBadges config={layoutConfig.trustBadges} />
+
+      {/* Smart Coil & Pod Compatibility Checker Tool */}
+      {layoutConfig.compatibilityChecker.enabled && (activeCategory === 'all' || activeCategory === 'coils-cartridge' || activeCategory === 'device') && (
+        <CompatibilityChecker
+          products={products}
+          onAddToCart={handleAddToCart}
+          onQuickView={(p) => setQuickViewProduct(p)}
+          config={layoutConfig.compatibilityChecker}
+          whatsAppNumber={layoutConfig.store.whatsAppNumber}
+          storeName={layoutConfig.store.name}
+        />
+      )}
+
+      {/* Customer Feedback / Testimonials Section */}
+      {layoutConfig.testimonials.enabled && (
+        <FeedbackSection
+          reviews={reviews}
+          onAddReview={(newRev) => {
+            setReviews((prev) => [newRev, ...prev]);
+            void getIdToken().then((token) => {
+              void submitReviewToCloud(
+                {
+                  ...newRev,
+                  verifiedBuyer: isFirebaseAdmin ? newRev.verifiedBuyer : false,
+                  likes: 0
+                },
+                token
+              ).catch(() => {});
+            });
+          }}
+          onSelectCategory={handleSelectCategory}
+          config={layoutConfig.testimonials}
+        />
+      )}
+
+      {/* Footer (Zero visible admin links for customers; silent 5-tap trigger on copyright) */}
+      <Footer
+        config={layoutConfig.footer}
+        storeConfig={layoutConfig.store}
+        paymentConfig={layoutConfig.payments}
+        onSelectCategory={handleSelectCategory}
+        onOpenTracker={() => {
+          setTrackingOrderId('');
+          setIsTrackerOpen(true);
+        }}
+        onOpenAuthChecker={() => setIsAuthCheckerOpen(true)}
+        onSecretOwnerTrigger={openPrivateOwnerEntrance}
+      />
+
+      {/* Owner-Only Live Preview Return Pill (ONLY shown when owner is already signed in) */}
+      {isAdminLoggedIn && (
+        <div className="fixed bottom-5 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl backdrop-blur-md">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">Owner Preview</span>
+          <button
+            type="button"
+            onClick={() => setActiveCategory('admin-pos')}
+            className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] cursor-pointer"
+          >
+            Back to Owner Studio
+          </button>
+          <button
+            type="button"
+            onClick={handleOwnerLogout}
+            className="px-2 py-1 rounded-xl bg-neutral-800 hover:bg-red-900/60 text-neutral-300 hover:text-red-300 font-bold text-[11px] cursor-pointer"
+          >
+            Lock
+          </button>
+        </div>
+      )}
+
+      {/* Floating WhatsApp Bubble */}
+      <FloatingWhatsApp
+        config={layoutConfig.floatingWhatsApp}
+        phone={layoutConfig.store.whatsAppNumber}
+      />
+
+      {/* Modals & Drawers */}
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        items={cartItems}
+        onUpdateQuantity={handleUpdateQuantity}
+        onRemoveItem={handleRemoveFromCart}
+        onClearCart={handleClearCart}
+        onProceedToCheckout={() => {
+          setIsCartOpen(false);
+          setIsCheckoutOpen(true);
+        }}
+        onOrderViaWhatsApp={handleOrderViaWhatsApp}
+        freeDeliveryThreshold={layoutConfig.delivery.freeDeliveryThreshold}
+        insideDhakaFee={layoutConfig.delivery.insideDhakaFee}
+      />
+
+      <ProductQuickViewModal
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+        onAddToCart={handleAddToCart}
+        whatsAppNumber={layoutConfig.store.whatsAppNumber}
+        storeName={layoutConfig.store.name}
+      />
+
+      <CheckoutModal
+        isOpen={isCheckoutOpen}
+        onClose={() => setIsCheckoutOpen(false)}
+        items={cartItems}
+        coupons={coupons}
+        onOrderPlaced={handleOrderPlaced}
+        whatsAppNumber={layoutConfig.store.whatsAppNumber}
+        paymentConfig={layoutConfig.payments}
+        deliveryConfig={layoutConfig.delivery}
+        logoUrl={layoutConfig.store.logoUrl}
+        storeName={layoutConfig.store.name}
+        currentCustomer={currentCustomer}
+        customerAccounts={customerAccounts}
+        onCustomerAuthenticated={handleCustomerAuthenticated}
+        onOpenCustomerAccount={() => {
+          setIsCheckoutOpen(false);
+          setIsCustomerAccountOpen(true);
+        }}
+      />
+
+      <CustomerAccountModal
+        isOpen={isCustomerAccountOpen}
+        onClose={() => setIsCustomerAccountOpen(false)}
+        currentCustomer={currentCustomer}
+        accounts={customerAccounts}
+        orders={orders}
+        logoUrl={layoutConfig.store.logoUrl}
+        storeName={layoutConfig.store.name}
+        onAuthenticated={handleCustomerAuthenticated}
+        onUpdateProfile={handleUpdateCustomerProfile}
+        onSignOut={handleCustomerSignOut}
+        onTrackOrder={(orderId) => {
+          setTrackingOrderId(orderId);
+          setIsTrackerOpen(true);
+        }}
+      />
+
+      <AdminLoginModal
+        isOpen={adminLoginOpen}
+        logoUrl={layoutConfig.store.logoUrl}
+        storeName={layoutConfig.store.name}
+        onClose={() => {
+          setAdminLoginOpen(false);
+          clearOwnerAccessUrl();
+        }}
+        onSuccess={() => {
+          setIsAdminLoggedIn(true);
+          setAdminLoginOpen(false);
+          setActiveCategory('admin-pos');
+        }}
+      />
+
+      <OrderSuccessModal
+        order={completedOrder}
+        onClose={() => setCompletedOrder(null)}
+        onTrackOrder={handleTrackFromSuccess}
+        whatsAppNumber={layoutConfig.store.whatsAppNumber}
+        logoUrl={layoutConfig.store.logoUrl}
+        storeName={layoutConfig.store.name}
+      />
+
+      <OrderTrackerModal
+        isOpen={isTrackerOpen}
+        onClose={() => setIsTrackerOpen(false)}
+        defaultOrderId={trackingOrderId}
+        orders={orders}
+        whatsAppNumber={layoutConfig.store.whatsAppNumber}
+      />
+
+      <AuthenticityChecker
+        isOpen={isAuthCheckerOpen}
+        onClose={() => setIsAuthCheckerOpen(false)}
+      />
+
+      <DeviceCompareModal
+        isOpen={isCompareOpen}
+        onClose={() => setIsCompareOpen(false)}
+        devices={compareDevices}
+        onRemoveDevice={(id) => setCompareDevices((prev) => prev.filter(d => d.id !== id))}
+        onClearCompare={() => setCompareDevices([])}
+        onAddToCart={handleAddToCart}
+      />
+    </div>
+  );
+}
