@@ -136,8 +136,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const discountPercent =
     safeOriginalPrice > safePrice
       ? Math.round(((safeOriginalPrice - safePrice) / safeOriginalPrice) * 100)
-      : 0; 
-  return (
+      : 0;return (
     <div
       id={`product-card-${product.id}`}
       className="group relative flex flex-col justify-between bg-neutral-900/90 rounded-2xl border border-neutral-800 hover:border-neutral-700 hover:shadow-xl hover:shadow-amber-500/5 transition-all duration-300 overflow-hidden"
