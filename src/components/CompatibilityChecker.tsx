@@ -7,10 +7,8 @@ interface Props {
 }
 
 export const CompatibilityChecker: React.FC<Props> = ({ config, onBrowseCoils }) => {
-  if (!config?.enabled) return null;
-
   const devices =
-    config.devices && config.devices.length > 0
+    config?.devices && config.devices.length > 0
       ? config.devices
       : DEFAULT_LAYOUT_CONFIG.compatibilityChecker.devices || [];
 
@@ -21,6 +19,8 @@ export const CompatibilityChecker: React.FC<Props> = ({ config, onBrowseCoils })
       setSelectedId(devices[0].id);
     }
   }, [devices, selectedId]);
+
+  if (!config?.enabled) return null;
 
   const activeDevice = devices.find((d) => d.id === selectedId) || devices[0];
 
