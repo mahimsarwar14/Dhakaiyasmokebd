@@ -52,14 +52,16 @@ export interface Product {
   flavorProfile?: FlavorProfile;
   flavorNotes?: string[];
   
-  // Device specifics
+// Device specifics
   deviceType?: 'Pod System' | 'Pod Mod' | 'Box Mod Kit' | 'Starter Kit';
   batteryCapacity?: string; // e.g. "1000mAh"
   maxWattage?: string; // e.g. "30W"
   screenDisplay?: string; // e.g. "0.42 inch OLED"
   chargingPort?: string; // e.g. "Type-C 2A Fast Charge"
   compatibleSeries?: string[]; // e.g. ["Caliburn G3 Pods", "Caliburn G2 Coils"]
+  colorOptions?: string[];
   colorImages?: Record<string, string>;
+  colorStock?: Record<string, number>;
   
   // Disposable specifics
   puffCount?: number; // e.g. 10000
