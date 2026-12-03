@@ -5,12 +5,17 @@ import {
   RotateCcw,
   PhoneCall,
   AlertCircle,
-  Package
+  Package,
+  Copy,
+  Check,
+  ExternalLink,
+  Truck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Order } from '../types';
-import { safeReadJSONArray } from '../utils/storage';
+import { safeReadJSONArray, safeCopyText, openExternalUrl } from '../utils/storage';
 import { trackOrderInCloud } from '../services/cloudApi';
+import { buildCourierTrackingUrl } from '../services/deliveryMerchantService';
 
 interface OrderTrackerModalProps {
   isOpen: boolean;
@@ -31,6 +36,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
   const [searchedOrder, setSearchedOrder] = useState<Order | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const performLookup = useCallback(async (rawQuery: string) => {
     const query = rawQuery.trim().toUpperCase();
@@ -117,6 +123,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setSearchInput(defaultOrderId);
+      setCopiedCode(false);
       if (defaultOrderId.trim()) {
         void performLookup(defaultOrderId);
       } else {
@@ -133,25 +140,57 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
     void performLookup(searchInput);
   };
 
-  const statusRank: Record<Order['status'], number> = {
-    Cancelled: 0,
-    Pending: 1,
-    Confirmed: 2,
-    Processing: 3,
-    'Out for Delivery': 4,
-    Delivered: 5
+  const handleCopyTracking = async (code: string) => {
+    await safeCopyText(code);
+    setCopiedCode(true);
+    window.setTimeout(() => setCopiedCode(false), 1800);
   };
-  const currentRank = searchedOrder ? (statusRank[searchedOrder.status] ?? 1) : 0;
+
+  const statusStageMap: Record<Order['status'], { label: string; rank: number }> = {
+    Cancelled: { label: 'Cancelled', rank: 0 },
+    Pending: { label: 'Order Placed', rank: 1 },
+    Confirmed: { label: 'On Process', rank: 2 },
+    Processing: { label: 'Packed', rank: 3 },
+    'Out for Delivery': { label: 'On Delivery', rank: 4 },
+    Delivered: { label: 'Delivered', rank: 5 }
+  };
+
+  const currentStage = searchedOrder
+    ? statusStageMap[searchedOrder.status] || { label: searchedOrder.status, rank: 1 }
+    : { label: '', rank: 0 };
 
   const steps = [
-    { title: 'Order Received', desc: 'Placed online / WhatsApp', completed: currentRank >= 1 },
-    { title: 'Payment & Stock Verified', desc: '100% genuine seal check', completed: currentRank >= 2 },
-    { title: 'Packed at Central Hub', desc: 'Discreet bubble wrapped', completed: currentRank >= 3 },
-    { title: 'Out with Pathao / Steadfast', desc: 'Courier Rider on the way', completed: currentRank >= 4 },
-    { title: 'Delivered to Customer', desc: 'Enjoy pure smooth clouds', completed: currentRank >= 5 }
+    {
+      title: 'Order Placed',
+      desc: 'Order received online / WhatsApp',
+      completed: currentStage.rank >= 1
+    },
+    {
+      title: 'On Process',
+      desc: 'Payment & 100% genuine seal check verified',
+      completed: currentStage.rank >= 2
+    },
+    {
+      title: 'Packed',
+      desc: 'Discreetly bubble-wrapped & ready for pickup',
+      completed: currentStage.rank >= 3
+    },
+    {
+      title: 'On Delivery',
+      desc: `Handed over to ${searchedOrder?.courier || 'Pathao / Steadfast'} rider`,
+      completed: currentStage.rank >= 4
+    },
+    {
+      title: 'Delivered',
+      desc: 'Received by customer',
+      completed: currentStage.rank >= 5
+    }
   ];
 
   const trackedItems = Array.isArray(searchedOrder?.items) ? searchedOrder.items : [];
+  const externalTrackUrl = searchedOrder
+    ? buildCourierTrackingUrl(searchedOrder.courier, searchedOrder.trackingNumber)
+    : null;
 
   return (
     <AnimatePresence>
@@ -227,7 +266,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                           : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
                       }`}
                     >
-                      {searchedOrder.status}
+                      {currentStage.label}
                     </span>
                   </div>
 
@@ -242,21 +281,71 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                       </span>
                     </div>
                     <div>
-                      <span className="text-neutral-500 block text-[11px]">Courier Tracking:</span>
-                      <span className="text-emerald-400 font-mono font-medium">
-                        {searchedOrder.trackingNumber || 'Pending assignment'}
+                      <span className="text-neutral-500 block text-[11px]">Delivery Partner:</span>
+                      <span className="text-white font-medium">
+                        {searchedOrder.courier || 'Standard Courier'}
                       </span>
                       <span className="block text-[11px] text-neutral-400">
-                        Via {searchedOrder.courier || 'Standard Courier'}
+                        Est. {searchedOrder.estimatedDelivery || '24-48 Hours'}
                       </span>
                     </div>
+                  </div>
+
+                  {/* Courier Tracking Code Card */}
+                  <div className="p-3 rounded-xl bg-neutral-900/90 border border-neutral-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                        <Truck className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[11px] text-neutral-400 block">
+                          Courier Tracking Code:
+                        </span>
+                        <span className="text-emerald-400 font-mono font-bold text-xs sm:text-sm truncate block">
+                          {searchedOrder.trackingNumber || 'Pending courier assignment'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {searchedOrder.trackingNumber && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyTracking(searchedOrder.trackingNumber!)}
+                          className="px-2.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          {copiedCode ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+
+                        {externalTrackUrl && (
+                          <button
+                            type="button"
+                            onClick={() => openExternalUrl(externalTrackUrl)}
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Live Map</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {trackedItems.length > 0 && (
                     <div className="pt-2.5 border-t border-neutral-800/80 space-y-2">
                       <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
                         <Package className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Items ({trackedItems.length})</span>
+                        <span>Ordered Products ({trackedItems.length})</span>
                       </div>
                       <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                         {trackedItems.map((it, idx) => {
@@ -324,7 +413,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                 ) : (
                   <div className="space-y-4 px-2">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                      Live Dispatch Progress
+                      Order Fulfillment Status
                     </h4>
                     <div className="space-y-3 relative pl-6 border-l-2 border-neutral-800 ml-2">
                       {steps.map((step, index) => (
