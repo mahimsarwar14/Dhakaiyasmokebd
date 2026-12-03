@@ -1,15 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  X, 
-  Search, 
-  RotateCcw, 
-  CheckCircle2, 
-  Clock, 
-  Truck, 
-  Package, 
-  PhoneCall, 
+import {
+  X,
+  Search,
+  RotateCcw,
+  PhoneCall,
   AlertCircle,
-  MapPin
+  Package
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Order } from '../types';
@@ -69,7 +65,6 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
       setSearchedOrder(foundLocal);
     }
 
-    // Also query live cloud status by Order ID so customers see Owner status updates across devices
     const lookupOrderId = foundLocal?.orderId || rawQuery.trim();
     if (lookupOrderId && /[A-Za-z]/.test(lookupOrderId)) {
       setIsSearching(true);
@@ -156,9 +151,11 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
     { title: 'Delivered to Customer', desc: 'Enjoy pure smooth clouds', completed: currentRank >= 5 }
   ];
 
+  const trackedItems = Array.isArray(searchedOrder?.items) ? searchedOrder.items : [];
+
   return (
     <AnimatePresence>
-      <div 
+      <div
         id="order-tracker-backdrop"
         className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto"
         onClick={onClose}
@@ -180,14 +177,15 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
               </h2>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white"
+              className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="p-5 sm:p-6 space-y-6">
+          <div className="p-5 sm:p-6 space-y-6 max-h-[82vh] overflow-y-auto">
             {/* Search Input Box */}
             <form onSubmit={handleSearch} className="flex gap-2">
               <div className="relative flex-1">
@@ -214,123 +212,11 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
             {/* Results Section */}
             {searchedOrder ? (
               <div className="space-y-5">
-                <div className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
+                <div className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-3">
                   <div className="flex items-center justify-between text-xs">
                     <div>
                       <span className="text-neutral-500">Order Reference:</span>{' '}
                       <strong className="text-amber-400 font-mono">#{searchedOrder.orderId}</strong>
                     </div>
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                        searchedOrder.status === 'Cancelled'
-                          ? 'bg-red-500/15 text-red-400 border-red-500/30'
-                          : searchedOrder.status === 'Delivered'
-                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                          : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                      }`}
-                    >
-                      {searchedOrder.status}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-xs text-neutral-400 pt-2 border-t border-neutral-800/80">
-                    <div>
-                      <span className="text-neutral-500 block text-[11px]">Recipient:</span>
-                      <span className="text-white font-medium">{searchedOrder.customer?.fullName || 'Customer'}</span>
-                      <span className="block text-[11px] text-neutral-400">{searchedOrder.customer?.cityArea || 'Dhaka'}</span>
-                    </div>
-                    <div>
-                      <span className="text-neutral-500 block text-[11px]">Courier Tracking:</span>
-                      <span className="text-emerald-400 font-mono font-medium">
-                        {searchedOrder.trackingNumber || 'Pending assignment'}
-                      </span>
-                      <span className="block text-[11px] text-neutral-400">
-                        Via {searchedOrder.courier || 'Standard Courier'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Timeline or Cancelled Notice */}
-                {searchedOrder.status === 'Cancelled' ? (
-                  <div className="p-4 rounded-xl bg-red-950/30 border border-red-500/30 flex items-start gap-3 text-xs">
-                    <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <p className="font-bold text-red-300">This order has been cancelled</p>
-                      <p className="text-neutral-400">
-                        If you believe this was a mistake or need a refund/reorder, message our support team on WhatsApp with your Order ID.
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-4 px-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                      Live Dispatch Progress
-                    </h4>
-                    <div className="space-y-3 relative pl-6 border-l-2 border-neutral-800 ml-2">
-                      {steps.map((step, index) => (
-                        <div key={index} className="relative">
-                          <div
-                            className={`absolute -left-[31px] top-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                              step.completed
-                                ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/30'
-                                : 'bg-neutral-800 text-neutral-500 border border-neutral-700'
-                            }`}
-                          >
-                            {step.completed ? '✓' : index + 1}
-                          </div>
-                          <div>
-                            <p className={`text-xs font-bold ${step.completed ? 'text-white' : 'text-neutral-500'}`}>
-                              {step.title}
-                            </p>
-                            <p className="text-[11px] text-neutral-400">{step.desc}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Hotline help */}
-                <div className="p-3 rounded-xl bg-neutral-950/60 border border-neutral-800 flex items-center justify-between text-xs">
-                  <span className="text-neutral-400">Need urgent address change or dispatch update?</span>
-                  <a
-                    href={`https://wa.me/${whatsAppNumber}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-amber-400 hover:text-amber-300 font-bold"
-                  >
-                    <PhoneCall className="w-3.5 h-3.5" />
-                    WhatsApp
-                  </a>
-                </div>
-              </div>
-            ) : hasSearched ? (
-              <div className="text-center py-8 space-y-3">
-                <AlertCircle className="w-10 h-10 text-amber-500/60 mx-auto" />
-                <p className="text-sm font-bold text-neutral-200">
-                  No active orders found matching your search.
-                </p>
-                <p className="text-xs text-neutral-400 max-w-sm mx-auto">
-                  Please verify your Order ID or phone number. If you ordered directly via phone or WhatsApp, message our dispatch team directly!
-                </p>
-                <a
-                  href={`https://wa.me/${whatsAppNumber}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mt-2"
-                >
-                  Contact Dispatch Manager
-                </a>
-              </div>
-            ) : (
-              <div className="text-center py-6 text-xs text-neutral-500">
-                Enter your Order ID (from invoice/SMS) or the 11-digit mobile number you used during checkout.
-              </div>
-            )}
-          </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
-  );
-};
+                      className={`px-2.5 py-0.5 rounded-full text
