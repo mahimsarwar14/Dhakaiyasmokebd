@@ -1,17 +1,16 @@
 import React from 'react';
-import { 
-  Flame, 
-  Truck, 
-  ShieldCheck, 
-  MessageCircle, 
-  Sparkles, 
-  Zap, 
-  ArrowRight, 
-  CheckCircle,
+import {
+  Flame,
+  MessageCircle,
+  Sparkles,
+  Zap,
+  ArrowRight,
   Tag
 } from 'lucide-react';
 import { ProductCategory } from '../types';
 import { SiteLayoutConfig } from '../config/layoutConfig';
+import { AmbientMotes, SpotlightCard } from './VibeEffects';
+import '../styles/vibeEffects.css';
 
 interface HeroBannerProps {
   onSelectCategory: (cat: ProductCategory) => void;
@@ -30,7 +29,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   const headlinePart1 = config?.headlinePart1 || 'Authentic Vapes,';
   const headlineHighlight = config?.headlineHighlight || 'Pure Flavor & Genuine Pods';
   const headlinePart2 = config?.headlinePart2 || '';
-  const description = config?.description || 'Welcome to Dhakaiya Smoke. Your trusted online vape shop delivering authentic devices, e-juices, and accessories straight to your doorstep. From sleek starter kits to high performance mods and signature flavors, we elevate your vaping experience.';
+  const description =
+    config?.description ||
+    'Welcome to Dhakaiya Smoke. Your trusted online vape shop delivering authentic devices, e-juices, and accessories straight to your doorstep. From sleek starter kits to high performance mods and signature flavors, we elevate your vaping experience.';
   const primaryBtn = config?.primaryButtonText || 'Explore Nic Salts';
   const secondaryBtn = config?.secondaryButtonText || 'Find My Device Coil';
 
@@ -120,8 +121,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       {/* Background ambient lighting */}
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2" />
       <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-red-600/10 rounded-full blur-3xl pointer-events-none translate-y-1/2" />
+      <AmbientMotes count={8} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Main Hero Copy */}
           <div className="lg:col-span-7 space-y-5 text-left">
@@ -171,7 +173,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               <button
                 id="hero-shop-nicsalts-btn"
                 onClick={() => onSelectCategory('nicsalts')}
-                className="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-sm shadow-lg shadow-amber-500/20 transition-all duration-200 flex items-center gap-2 cursor-pointer"
+                className="vibe-detent px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-sm shadow-lg shadow-amber-500/20 flex items-center gap-2 cursor-pointer"
               >
                 <Zap className="w-4 h-4" />
                 {primaryBtn}
@@ -181,7 +183,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               <button
                 id="hero-compatibility-btn"
                 onClick={onOpenCompatibilityChecker}
-                className="px-5 py-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-100 font-semibold text-sm transition-colors flex items-center gap-2 cursor-pointer"
+                className="vibe-detent px-5 py-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-100 font-semibold text-sm transition-colors flex items-center gap-2 cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-amber-400" />
                 {secondaryBtn}
@@ -192,7 +194,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 target="_blank"
                 rel="noreferrer"
                 id="hero-whatsapp-order-btn"
-                className="px-4 py-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-400 font-semibold text-sm transition-colors flex items-center gap-2"
+                className="vibe-detent px-4 py-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-400 font-semibold text-sm transition-colors flex items-center gap-2"
               >
                 <MessageCircle className="w-4 h-4 text-emerald-400" />
                 Order via WhatsApp
@@ -205,31 +207,38 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             {bentoCards.map((card) => {
               const visual = getBentoVisual(card.accent);
               return (
-                <div
+                <SpotlightCard
                   key={card.id}
-                  onClick={() => onSelectCategory(card.targetCategory)}
-                  className="group relative p-4 rounded-2xl bg-gradient-to-br from-neutral-900 to-neutral-950 border border-neutral-800 hover:border-amber-500/50 transition-all duration-300 cursor-pointer overflow-hidden"
+                  withSheenBorder={Boolean(card.badge)}
+                  className="border border-neutral-800 hover:border-amber-500/50 transition-all duration-300"
                 >
-                  {card.badge && (
-                    <div
-                      className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-[9px] font-bold border ${visual.badgeStyle}`}
-                    >
-                      {card.badge}
-                    </div>
-                  )}
                   <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform ${visual.iconWrap}`}
+                    onClick={() => onSelectCategory(card.targetCategory)}
+                    className="group relative p-4 h-full bg-gradient-to-br from-neutral-900 to-neutral-950 cursor-pointer flex flex-col justify-between"
                   >
-                    {visual.icon}
+                    <div>
+                      {card.badge && (
+                        <div
+                          className={`inline-block mb-2 px-2 py-0.5 rounded-full text-[9px] font-bold border ${visual.badgeStyle}`}
+                        >
+                          {card.badge}
+                        </div>
+                      )}
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform ${visual.iconWrap}`}
+                      >
+                        {visual.icon}
+                      </div>
+                      <h3 className="text-sm font-bold text-white group-hover:text-amber-400 transition-colors">
+                        {card.title}
+                      </h3>
+                      <p className="text-xs text-neutral-400 mt-1">{card.description}</p>
+                    </div>
+                    <div className="mt-3 flex items-center text-[11px] font-semibold text-amber-400">
+                      {card.ctaText} →
+                    </div>
                   </div>
-                  <h3 className="text-sm font-bold text-white group-hover:text-amber-400 transition-colors">
-                    {card.title}
-                  </h3>
-                  <p className="text-xs text-neutral-400 mt-1">{card.description}</p>
-                  <div className="mt-3 flex items-center text-[11px] font-semibold text-amber-400">
-                    {card.ctaText} →
-                  </div>
-                </div>
+                </SpotlightCard>
               );
             })}
           </div>
