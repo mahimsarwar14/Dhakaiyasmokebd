@@ -219,4 +219,141 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                       <strong className="text-amber-400 font-mono">#{searchedOrder.orderId}</strong>
                     </div>
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                        searchedOrder.status === 'Cancelled'
+                          ? 'bg-red-500/15 text-red-400 border-red-500/30'
+                          : searchedOrder.status === 'Delivered'
+                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                      }`}
+                    >
+                      {searchedOrder.status}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs text-neutral-400 pt-2 border-t border-neutral-800/80">
+                    <div>
+                      <span className="text-neutral-500 block text-[11px]">Recipient:</span>
+                      <span className="text-white font-medium">
+                        {searchedOrder.customer?.fullName || 'Customer'}
+                      </span>
+                      <span className="block text-[11px] text-neutral-400">
+                        {searchedOrder.customer?.cityArea || 'Dhaka'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-neutral-500 block text-[11px]">Courier Tracking:</span>
+                      <span className="text-emerald-400 font-mono font-medium">
+                        {searchedOrder.trackingNumber || 'Pending assignment'}
+                      </span>
+                      <span className="block text-[11px] text-neutral-400">
+                        Via {searchedOrder.courier || 'Standard Courier'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {trackedItems.length > 0 && (
+                    <div className="pt-2.5 border-t border-neutral-800/80 space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
+                        <Package className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Items ({trackedItems.length})</span>
+                      </div>
+                      <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                        {trackedItems.map((it, idx) => {
+                          const variantTags = [
+                            it.selectedColor,
+                            it.selectedStrength,
+                            it.selectedResistance
+                          ].filter(Boolean);
+
+                          return (
+                            <div
+                              key={`${it.product?.id || 'item'}-${idx}`}
+                              className="flex items-start justify-between gap-2 text-xs bg-neutral-900/70 px-2.5 py-1.5 rounded-lg border border-neutral-800/70"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="text-neutral-200 font-medium truncate">
+                                  {it.quantity || 1}x {it.product?.name || 'Product'}
+                                </div>
+                                {variantTags.length > 0 && (
+                                  <div className="flex flex-wrap gap-1 mt-1">
+                                    {it.selectedColor && (
+                                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-neutral-800 text-amber-300 font-semibold border border-neutral-700">
+                                        Color: {it.selectedColor}
+                                      </span>
+                                    )}
+                                    {it.selectedStrength && (
+                                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 font-semibold border border-amber-500/20">
+                                        {it.selectedStrength}
+                                      </span>
+                                    )}
+                                    {it.selectedResistance && (
+                                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300 font-mono">
+                                        {it.selectedResistance}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                              <span className="text-neutral-300 font-mono text-[11px] flex-shrink-0">
+                                ৳
+                                {(
+                                  (Number(it.product?.price) || 0) * (it.quantity || 1)
+                                ).toLocaleString()}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Timeline or Cancelled Notice */}
+                {searchedOrder.status === 'Cancelled' ? (
+                  <div className="p-4 rounded-xl bg-red-950/30 border border-red-500/30 flex items-start gap-3 text-xs">
+                    <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-bold text-red-300">This order has been cancelled</p>
+                      <p className="text-neutral-400">
+                        If you believe this was a mistake or need a refund/reorder, message our
+                        support team on WhatsApp with your Order ID.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4 px-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+                      Live Dispatch Progress
+                    </h4>
+                    <div className="space-y-3 relative pl-6 border-l-2 border-neutral-800 ml-2">
+                      {steps.map((step, index) => (
+                        <div key={index} className="relative">
+                          <div
+                            className={`absolute -left-[31px] top-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                              step.completed
+                                ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/30'
+                                : 'bg-neutral-800 text-neutral-500 border border-neutral-700'
+                            }`}
+                          >
+                            {step.completed ? '✓' : index + 1}
+                          </div>
+                          <div>
+                            <p
+                              className={`text-xs font-bold ${
+                                step.completed ? 'text-white' : 'text-neutral-500'
+                              }`}
+                            >
+                              {step.title}
+                            </p>
+                            <p className="text-[11px] text-neutral-400">{step.desc}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Hotline help */}
+                <div className="p-3 rounded-xl bg-neutral-950/60 border border-neutral-800 flex items-center justify-between text-xs">
+                  <span className="
