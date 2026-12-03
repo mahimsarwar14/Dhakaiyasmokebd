@@ -35,6 +35,7 @@ import { StockInOutModal } from './StockInOutModal';
 import { POSAnalytics } from './POSAnalytics';
 import { ProfitLedger } from './ProfitLedger';
 import { OrderManager } from '../admin/OrderManager';
+import { DeliveryMerchantPanel } from '../admin/DeliveryMerchantPanel';
 import { CustomerDirectory } from '../admin/CustomerDirectory';
 import { CouponManager } from '../admin/CouponManager';
 import { ReviewModerator } from '../admin/ReviewModerator';
@@ -407,7 +408,21 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
         )}
 
         {activeTab === 'orders' && (
-          <OrderManager orders={orders} onUpdateOrderStatus={onUpdateOrderStatus} />
+          <div className="space-y-6">
+            <DeliveryMerchantPanel
+              orders={orders}
+              onAssignCourierTracking={(orderId, courier, trackingNumber, nextStatus) => {
+                const currentOrder = orders.find((o) => o.orderId === orderId);
+                onUpdateOrderStatus(
+                  orderId,
+                  nextStatus || currentOrder?.status || 'Out for Delivery',
+                  courier,
+                  trackingNumber
+                );
+              }}
+            />
+            <OrderManager orders={orders} onUpdateOrderStatus={onUpdateOrderStatus} />
+          </div>
         )}
 
         {activeTab === 'customers' && (
