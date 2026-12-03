@@ -52,7 +52,7 @@ export interface Product {
   flavorProfile?: FlavorProfile;
   flavorNotes?: string[];
   
-// Device specifics
+  // Device specifics
   deviceType?: 'Pod System' | 'Pod Mod' | 'Box Mod Kit' | 'Starter Kit';
   batteryCapacity?: string; // e.g. "1000mAh"
   maxWattage?: string; // e.g. "30W"
