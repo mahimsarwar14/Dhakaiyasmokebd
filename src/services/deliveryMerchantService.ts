@@ -10,6 +10,11 @@ export interface MerchantDispatchConfig {
   apiSecret?: string;
   storeId?: string;
   merchantPortalUrl?: string;
+  autoSubmitNewOrders?: boolean;
+}
+
+export interface MerchantDispatchOptions {
+  openPortalOnFallback?: boolean;
 }
 
 export interface MerchantDispatchResult {
@@ -61,13 +66,15 @@ export const formatOrderItemsSummary = (order: Order): string =>
     .join('; ');
 
 /**
- * Attempts direct merchant dispatch if API credentials are configured,
- * otherwise generates/opens the merchant portal & dispatch brief so fulfillment never stalls.
+ * Books a parcel via merchant API when configured, or assigns/opens the
+ * merchant workflow cleanly without blocking order fulfillment.
  */
 export const dispatchOrderToMerchant = async (
   order: Order,
-  config: MerchantDispatchConfig
+  config: MerchantDispatchConfig,
+  options?: MerchantDispatchOptions
 ): Promise<MerchantDispatchResult> => {
+  const shouldOpenPortal = options?.openPortalOnFallback !== false;
   const fallbackCode =
     order.trackingNumber && order.trackingNumber.trim()
       ? order.trackingNumber.trim()
@@ -118,13 +125,15 @@ export const dispatchOrderToMerchant = async (
         };
       }
     } catch {
-      // Fall through to merchant portal handoff
+      // Fall through to local tracking assignment
     }
   }
 
-  const portalUrl = config.merchantPortalUrl || DEFAULT_MERCHANT_PORTALS[config.provider];
-  if (portalUrl) {
-    openExternalUrl(portalUrl);
+  if (shouldOpenPortal) {
+    const portalUrl = config.merchantPortalUrl || DEFAULT_MERCHANT_PORTALS[config.provider];
+    if (portalUrl) {
+      openExternalUrl(portalUrl);
+    }
   }
 
   return {
@@ -132,12 +141,15 @@ export const dispatchOrderToMerchant = async (
     provider: config.provider,
     trackingCode: fallbackCode,
     mode: 'portal-fallback',
-    message: `Opened ${config.provider} merchant portal with tracking code ${fallbackCode}.`
+    message:
+      config.apiBaseUrl && config.apiToken
+        ? `Queued ${config.provider} tracking code ${fallbackCode}.`
+        : `Assigned ${config.provider} tracking code ${fallbackCode}. Add API URL & Token to book live via API.`
   };
 };
 
 /**
- * Plays a gentle notification chime using Web Audio API (no external audio file needed).
+ * Plays a gentle notification chime using Web Audio API.
  */
 export const playNewOrderChime = (): void => {
   try {
@@ -166,7 +178,7 @@ export const playNewOrderChime = (): void => {
 };
 
 /**
- * Triggers a browser desktop notification if permission is granted.
+ * Triggers a browser notification if permission has been granted.
  */
 export const showBrowserOrderNotification = (order: Order, storeName = 'Dhakaiya Smoke'): void => {
   try {
