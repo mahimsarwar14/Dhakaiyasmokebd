@@ -1,15 +1,12 @@
 import React, { useEffect } from 'react';
 import { 
   CheckCircle2, 
-  ShoppingBag, 
   Truck, 
   Printer, 
   MessageCircle, 
   RotateCcw, 
   X, 
-  Sparkles,
-  ShieldCheck,
-  Download
+  Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
@@ -37,7 +34,6 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
   useEffect(() => {
     if (order) {
       try {
-        // Trigger festive confetti
         confetti({
           particleCount: 80,
           spread: 70,
@@ -60,7 +56,24 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
   };
 
   const handleWhatsAppConfirm = () => {
-    const text = `Hi ${storeName}! I just placed Order #${order.orderId} for ৳${(Number(order.total) || 0).toLocaleString()} (${(order.paymentMethod || 'cod').toUpperCase()}). Please verify and dispatch!`;
+    const itemsSummary = (order.items || [])
+      .map((it) => {
+        const variantParts = [
+          it.selectedColor,
+          it.selectedStrength,
+          it.selectedResistance
+        ].filter(Boolean);
+        const variantStr = variantParts.length > 0 ? ` [${variantParts.join(', ')}]` : '';
+        return `• ${it.quantity || 1}x ${it.product?.name || 'Product'}${variantStr}`;
+      })
+      .join('\n');
+
+    const text =
+      `Hi ${storeName}! I just placed Order #${order.orderId} for ৳${(
+        Number(order.total) || 0
+      ).toLocaleString()} (${(order.paymentMethod || 'cod').toUpperCase()}).\n` +
+      (itemsSummary ? `\nItems:\n${itemsSummary}\n` : '') +
+      `\nPlease verify and dispatch!`;
     openExternalUrl(`https://wa.me/${whatsAppNumber}?text=${encodeURIComponent(text)}`);
   };
 
@@ -156,16 +169,45 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
 
               {/* Items in receipt */}
               <div className="pt-2 border-t border-neutral-800/80 space-y-1.5 max-h-36 overflow-y-auto">
-                {(order.items || []).map((it, idx) => (
-                  <div key={idx} className="flex justify-between text-xs gap-2">
-                    <span className="text-neutral-300 truncate max-w-[280px]">
-                      {it.quantity || 1}x {it.product?.name || 'Product'} {it.selectedStrength && `(${it.selectedStrength})`}
-                    </span>
-                    <span className="text-neutral-400 font-mono flex-shrink-0">
-                      ৳{((Number(it.product?.price) || 0) * (it.quantity || 1)).toLocaleString()}
-                    </span>
-                  </div>
-                ))}
+                {(order.items || []).map((it, idx) => {
+                  const variantTags = [
+                    it.selectedColor,
+                    it.selectedStrength,
+                    it.selectedResistance
+                  ].filter(Boolean);
+
+                  return (
+                    <div key={idx} className="flex justify-between items-start text-xs gap-2">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-neutral-300 block truncate">
+                          {it.quantity || 1}x {it.product?.name || 'Product'}
+                        </span>
+                        {variantTags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-0.5">
+                            {it.selectedColor && (
+                              <span className="text-[10px] px-1.5 py-0.2 rounded bg-neutral-800 text-amber-300 font-semibold border border-neutral-700">
+                                Color: {it.selectedColor}
+                              </span>
+                            )}
+                            {it.selectedStrength && (
+                              <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 font-semibold border border-amber-500/20">
+                                {it.selectedStrength}
+                              </span>
+                            )}
+                            {it.selectedResistance && (
+                              <span className="text-[10px] px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300 font-mono">
+                                {it.selectedResistance}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <span className="text-neutral-400 font-mono flex-shrink-0">
+                        ৳{((Number(it.product?.price) || 0) * (it.quantity || 1)).toLocaleString()}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="flex justify-between items-center pt-2 border-t border-neutral-800 text-sm font-bold">
@@ -206,6 +248,7 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
             {/* Actions */}
             <div className="space-y-2.5">
               <button
+                type="button"
                 onClick={() => onTrackOrder(order.orderId)}
                 className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20"
               >
@@ -214,6 +257,7 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
               </button>
 
               <button
+                type="button"
                 onClick={handleWhatsAppConfirm}
                 className="w-full py-2.5 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
@@ -222,6 +266,7 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
               </button>
 
               <button
+                type="button"
                 onClick={handlePrintReceipt}
                 className="w-full py-2 px-4 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-medium text-xs flex items-center justify-center gap-2 cursor-pointer"
               >
