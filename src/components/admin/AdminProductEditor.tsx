@@ -245,10 +245,41 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   if (!isOpen) return null;
 
   const parseCommaList = (text: string): string[] =>
-    text
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
+    Array.from(
+      new Set(
+        text
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      )
+    );
+
+  const handleColorOptionsChange = (nextText: string) => {
+    setColorOptionsText(nextText);
+    const activeSet = new Set(parseCommaList(nextText));
+
+    setColorImagesMap((prev) => {
+      const filtered: Record<string, string> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (activeSet.has(k)) filtered[k] = v;
+      }
+      return filtered;
+    });
+
+    setColorStockMap((prev) => {
+      const filtered: Record<string, number> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (activeSet.has(k)) filtered[k] = v;
+      }
+      const values = Object.values(filtered);
+      if (values.length > 0) {
+        const total = values.reduce((sum, n) => sum + Math.max(0, Number(n) || 0), 0);
+        setStockCount(total);
+        setInStock(total > 0);
+      }
+      return filtered;
+    });
+  };
 
   const handleMainPhotoUpload = async (file: File) => {
     setPhotoError(null);
@@ -380,7 +411,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
     const safePrice = Math.max(0, Number(price) || 0);
     const safeCost = Math.max(0, Number(costPrice) || 0);
-    const safeStock = Math.max(0, Math.floor(Number(stockCount) || 0));
     const safeMinAlert = Math.max(0, Math.floor(Number(minStockAlert) || 0));
     const parsedOriginal = originalPrice.trim() ? Math.max(0, Number(originalPrice) || 0) : undefined;
     const finalMainImage = mainImage.trim() || DEFAULT_PLACEHOLDER_IMAGE;
@@ -400,6 +430,12 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         mappedColorStock[c] = Math.max(0, Math.floor(colorStockMap[c]));
       }
     }
+
+    const colorStockEntries = Object.values(mappedColorStock);
+    const safeStock =
+      category === 'device' && colorStockEntries.length > 0
+        ? colorStockEntries.reduce((sum, n) => sum + n, 0)
+        : Math.max(0, Math.floor(Number(stockCount) || 0));
 
     const builtProduct: Product = {
       ...(product || {}),
@@ -1168,7 +1204,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                   <input
                     type="text"
                     value={colorOptionsText}
-                    onChange={(e) => setColorOptionsText(e.target.value)}
+                    onChange={(e) => handleColorOptionsChange(e.target.value)}
                     placeholder="e.g. Black, Silver, Carbon Gold"
                     className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
                   />
@@ -1209,6 +1245,15 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                                     delete next[color];
                                   } else {
                                     next[color] = Math.max(0, parseInt(raw, 10) || 0);
+                                  }
+                                  const entries = Object.values(next);
+                                  if (entries.length > 0) {
+                                    const sum = entries.reduce(
+                                      (acc, n) => acc + Math.max(0, Number(n) || 0),
+                                      0
+                                    );
+                                    setStockCount(sum);
+                                    setInStock(sum > 0);
                                   }
                                   return next;
                                 });
