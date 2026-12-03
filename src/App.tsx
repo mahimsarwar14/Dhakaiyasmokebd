@@ -53,6 +53,11 @@ import { ClearDataScope } from './components/admin/OwnerSecuritySettings';
 import { AnnouncementBar } from './components/AnnouncementBar';
 import { TrustBadges } from './components/TrustBadges';
 import { AmbientMotes, VariantSwapBadge } from './components/VibeEffects';
+import { NewOrderAlertBanner } from './components/admin/NewOrderAlertBanner';
+import {
+  playNewOrderChime,
+  showBrowserOrderNotification
+} from './services/deliveryMerchantService';
 import './styles/vibeEffects.css';
 import { DEFAULT_LAYOUT_CONFIG, SiteLayoutConfig } from './config/layoutConfig';
 import {
@@ -224,6 +229,55 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>(() =>
     safeReadJSONArray('dhakaiya_smoke_orders', INITIAL_ONLINE_ORDERS, isValidOrder)
   );
+
+  const [latestNewOrder, setLatestNewOrder] = useState<Order | null>(null);
+  const [unseenOrderCount, setUnseenOrderCount] = useState<number>(0);
+  const [browserPermission, setBrowserPermission] = useState<
+    NotificationPermission | 'unsupported'
+  >(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      return 'unsupported';
+    }
+    return Notification.permission;
+  });
+
+  const knownOrderIdsRef = useRef<Set<string>>(new Set(orders.map((o) => o.orderId)));
+  const isFirstOrderMountRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    if (isFirstOrderMountRef.current) {
+      isFirstOrderMountRef.current = false;
+      orders.forEach((o) => knownOrderIdsRef.current.add(o.orderId));
+      return;
+    }
+
+    const incomingOrders = orders.filter((o) => !knownOrderIdsRef.current.has(o.orderId));
+    if (incomingOrders.length === 0) return;
+
+    incomingOrders.forEach((o) => knownOrderIdsRef.current.add(o.orderId));
+    const newest = incomingOrders[0];
+
+    setLatestNewOrder(newest);
+    setUnseenOrderCount((prev) => prev + incomingOrders.length);
+    playNewOrderChime();
+    showBrowserOrderNotification(newest, layoutConfig.store.name);
+    showToast(
+      `New order #${newest.orderId} from ${newest.customer?.fullName || 'Customer'}!`
+    );
+  }, [orders, layoutConfig.store.name]);
+
+  const handleRequestBrowserPermission = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    try {
+      const result = await Notification.requestPermission();
+      setBrowserPermission(result);
+      if (result === 'granted') {
+        showToast('Browser pop-up alerts enabled for new orders.');
+      }
+    } catch {
+      // Ignore permission errors
+    }
+  };
 
   const [coupons, setCoupons] = useState<Coupon[]>(() =>
     safeReadJSONArray('dhakaiya_smoke_coupons', INITIAL_COUPONS, isValidCoupon)
@@ -1673,6 +1727,24 @@ export default function App() {
             </button>
           </div>
         )}
+
+        <div className="px-4 sm:px-6 pt-4">
+          <NewOrderAlertBanner
+            latestNewOrder={latestNewOrder}
+            unseenCount={unseenOrderCount}
+            browserPermission={browserPermission}
+            onRequestBrowserPermission={() => void handleRequestBrowserPermission()}
+            onAcknowledgeAll={() => setUnseenOrderCount(0)}
+            onInspectOrder={(ord) => {
+              setLatestNewOrder(null);
+              setUnseenOrderCount(0);
+              showToast(
+                `Inspecting order #${ord.orderId} (${ord.customer?.fullName || 'Customer'})`
+              );
+            }}
+            onDismissLatest={() => setLatestNewOrder(null)}
+          />
+        </div>
 
         <AdminPOS
           products={products}
