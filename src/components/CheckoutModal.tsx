@@ -38,6 +38,8 @@ import {
   searchBangladeshLocations,
   findLocationByCityArea
 } from '../data/bangladeshAddressData';
+import { VariantSwapBadge } from './VibeEffects';
+import '../styles/vibeEffects.css';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -96,7 +98,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [flatFloor, setFlatFloor] = useState('');
   const [landmark, setLandmark] = useState('');
   const [address, setAddress] = useState('');
-  const [deliveryZone, setDeliveryZone] = useState<'inside-dhaka' | 'sub-dhaka' | 'outside-dhaka'>('inside-dhaka');
+  const [deliveryZone, setDeliveryZone] = useState<'inside-dhaka' | 'sub-dhaka' | 'outside-dhaka'>(
+    'inside-dhaka'
+  );
   const [notes, setNotes] = useState('');
 
   const activeDivisionObj =
@@ -106,7 +110,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     availableDistricts.find((dist) => dist.name === selectedDistrict) || availableDistricts[0];
   const availableThanas = activeDistrictObj.thanas;
   const areaSuggestions = getAreaSuggestionsForThana(selectedThana);
-  const locationMatches = locationSearch.trim() ? searchBangladeshLocations(locationSearch, 8) : [];
+  const locationMatches = locationSearch.trim()
+    ? searchBangladeshLocations(locationSearch, 8)
+    : [];
   const cityArea = `${selectedThana}, ${selectedDistrict}`;
 
   const [showInlineAuth, setShowInlineAuth] = useState<boolean>(true);
@@ -201,7 +207,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   if (!isOpen) return null;
 
-  const safeItems = Array.isArray(items) ? items.filter((i) => i && i.product) : [];
+  const safeItems: CartItem[] = Array.isArray(items)
+    ? items
+        .filter((i) => i && i.product)
+        .map((i) => ({
+          ...i,
+          selectedColor: i.selectedColor ? String(i.selectedColor).trim() : undefined
+        }))
+    : [];
 
   const getItemStockIssue = (item: CartItem): string | null => {
     const liveProduct = products.find((p) => p.id === item.product.id) || item.product;
@@ -622,7 +635,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </button>
           </div>
 
-          {/* Form and Summary Container */}
           <form
             onSubmit={handleSubmitOrder}
             className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6"
@@ -1361,7 +1373,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             </div>
                             <div className="text-[10px] text-neutral-400">
                               Qty: {item.quantity}{' '}
-                              {item.selectedColor && `• ${item.selectedColor}`}{' '}
+                              {item.selectedColor && `• Color: ${item.selectedColor}`}{' '}
                               {item.selectedStrength && `• ${item.selectedStrength}`}{' '}
                               {item.selectedResistance && `• ${item.selectedResistance}`}
                             </div>
@@ -1403,7 +1415,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                   {appliedCoupon && (
                     <div className="flex items-center justify-between text-xs text-emerald-400 mt-1.5">
-                      <span>✓ Coupon '{appliedCoupon}' applied!</span>
+                      <span>✓ Coupon &apos;{appliedCoupon}&apos; applied!</span>
                       <button
                         type="button"
                         onClick={() => setAppliedCoupon(null)}
@@ -1557,7 +1569,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   )}
                   <div className="flex justify-between text-sm sm:text-base font-extrabold text-white pt-2 border-t border-neutral-800">
                     <span>Grand Total</span>
-                    <span className="text-amber-400 font-mono">৳{total.toLocaleString()}</span>
+                    <span className="text-amber-400 font-mono">
+                      <VariantSwapBadge value={`৳${total.toLocaleString()}`} />
+                    </span>
                   </div>
 
                   <div className="pt-2 flex items-center justify-between text-[11px] bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
@@ -1591,7 +1605,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   type="submit"
                   id="checkout-place-order-btn"
                   disabled={isSubmitting || safeItems.length === 0 || hasStockIssues}
-                  className="w-full py-4 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 disabled:opacity-50 disabled:cursor-not-allowed text-black font-extrabold text-sm shadow-xl shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all transform active:scale-95"
+                  className="vibe-detent w-full py-4 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 disabled:opacity-50 disabled:cursor-not-allowed text-black font-extrabold text-sm shadow-xl shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all"
                 >
                   <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
                   <span>
@@ -1608,7 +1622,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   id="checkout-whatsapp-order-btn"
                   disabled={hasStockIssues}
                   onClick={handleWhatsAppCheckout}
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-400 border border-emerald-500/30 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="vibe-detent w-full py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-400 border border-emerald-500/30 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Send Order to WhatsApp Manager</span>
