@@ -30,19 +30,20 @@ interface DeliveryMerchantPanelProps {
 
 const STORAGE_KEY = 'dhakaiya_smoke_merchant_config';
 
-const loadMerchantConfig = (): MerchantDispatchConfig => {
+export const loadMerchantConfig = (): MerchantDispatchConfig => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       return {
         provider: 'Pathao',
+        autoSubmitNewOrders: true,
         ...(JSON.parse(raw) as Partial<MerchantDispatchConfig>)
       };
     }
   } catch {
     // Ignore storage errors
   }
-  return { provider: 'Pathao' };
+  return { provider: 'Pathao', autoSubmitNewOrders: true };
 };
 
 export const DeliveryMerchantPanel: React.FC<DeliveryMerchantPanelProps> = ({
@@ -108,7 +109,9 @@ export const DeliveryMerchantPanel: React.FC<DeliveryMerchantPanelProps> = ({
         ? { ...activeOrder, trackingNumber: customTrackingCode.trim() }
         : activeOrder;
 
-      const result = await dispatchOrderToMerchant(seedOrder, config);
+      const result = await dispatchOrderToMerchant(seedOrder, config, {
+        openPortalOnFallback: true
+      });
       onAssignCourierTracking(
         activeOrder.orderId,
         mapProviderToCourier(config.provider),
@@ -136,14 +139,25 @@ export const DeliveryMerchantPanel: React.FC<DeliveryMerchantPanelProps> = ({
               Direct Delivery Merchant Connect
             </h3>
             <p className="text-[11px] text-neutral-400">
-              Send parcels directly to Pathao, Steadfast, or RedX and sync tracking codes to
-              customer order status
+              Automatically push new delivery orders to Pathao, Steadfast, or RedX and sync
+              tracking codes
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold">
-          Active: {config.provider}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-amber-500/40 text-xs font-bold text-neutral-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(config.autoSubmitNewOrders)}
+              onChange={(e) => updateConfig({ autoSubmitNewOrders: e.target.checked })}
+              className="rounded border-neutral-700 bg-neutral-900 text-amber-500"
+            />
+            <span>Auto-Add on New Order</span>
+          </label>
+          <span className="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold">
+            Active: {config.provider}
+          </span>
+        </div>
       </div>
 
       {/* Merchant & Credentials Setup */}
