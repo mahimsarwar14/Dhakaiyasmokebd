@@ -1,19 +1,21 @@
 import React from 'react';
-import { 
-  X, 
-  Trash2, 
-  Plus, 
-  Minus, 
-  ShoppingBag, 
-  ArrowRight, 
-  Truck, 
-  MessageCircle, 
+import {
+  X,
+  Trash2,
+  Plus,
+  Minus,
+  ShoppingBag,
+  ArrowRight,
+  Truck,
+  MessageCircle,
   ShieldCheck,
   AlertTriangle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CartItem, Product } from '../types';
 import { FALLBACK_PRODUCT_IMAGE, handleImageFallback } from '../utils/storage';
+import { VariantSwapBadge } from './VibeEffects';
+import '../styles/vibeEffects.css';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -120,7 +122,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const itemStatuses = safeItems.map((item) => getItemStockStatus(item));
   const hasStockIssues = itemStatuses.some((s) => s.isOutOfStock || s.exceedsStock);
 
-  const subtotal = safeItems.reduce((sum, item) => sum + (Number(item.product?.price) || 0) * (item.quantity || 0), 0);
+  const subtotal = safeItems.reduce(
+    (sum, item) => sum + (Number(item.product?.price) || 0) * (item.quantity || 0),
+    0
+  );
   const FREE_SHIPPING_THRESHOLD = Math.max(1, freeDeliveryThreshold);
   const progressToFreeShipping = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
   const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
@@ -129,7 +134,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   return (
     <AnimatePresence>
-      <div 
+      <div
         id="cart-drawer-backdrop"
         className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex justify-end"
         onClick={onClose}
@@ -154,6 +159,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="flex items-center gap-3">
               {safeItems.length > 0 && (
                 <button
+                  type="button"
                   onClick={onClearCart}
                   className="text-xs text-neutral-500 hover:text-red-400 transition-colors cursor-pointer"
                 >
@@ -161,9 +167,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </button>
               )}
               <button
+                type="button"
                 onClick={onClose}
                 id="close-cart-drawer-btn"
-                className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors"
+                className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -176,10 +183,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <span className="flex items-center gap-1.5 text-neutral-300">
                 <Truck className="w-3.5 h-3.5 text-amber-400" />
                 {remainingForFreeShipping === 0 ? (
-                  <span className="text-emerald-400 font-bold">🎉 You unlocked FREE Dhaka Delivery!</span>
+                  <span className="text-emerald-400 font-bold">
+                    You unlocked FREE Dhaka Delivery!
+                  </span>
                 ) : (
                   <span>
-                    Add <strong className="text-amber-400">৳{remainingForFreeShipping.toLocaleString()}</strong> more for FREE Dhaka Delivery!
+                    Add{' '}
+                    <strong className="text-amber-400">
+                      ৳{remainingForFreeShipping.toLocaleString()}
+                    </strong>{' '}
+                    more for FREE Dhaka Delivery!
                   </span>
                 )}
               </span>
@@ -207,8 +220,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs shadow-md cursor-pointer"
+                  className="vibe-detent px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs shadow-md cursor-pointer"
                 >
                   Start Shopping
                 </button>
@@ -227,7 +241,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                 return (
                   <div
-                    key={`${item.product.id}-${index}`}
+                    key={`${item.product.id}-${item.selectedColor || ''}-${
+                      item.selectedStrength || ''
+                    }-${item.selectedResistance || ''}-${index}`}
                     className={`flex gap-3 p-3 rounded-xl bg-neutral-900/80 border transition-colors ${
                       hasIssue
                         ? 'border-red-500/45 bg-red-950/15'
@@ -236,7 +252,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   >
                     <img
                       src={displayImage}
-                      alt={item.product.name}
+                      alt={
+                        item.selectedColor
+                          ? `${item.product.name} - ${item.selectedColor}`
+                          : item.product.name
+                      }
                       onError={handleImageFallback}
                       className={`w-16 h-16 rounded-lg object-cover bg-neutral-950 flex-shrink-0 ${
                         status.isOutOfStock ? 'opacity-60' : ''
@@ -249,6 +269,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             {item.product.name}
                           </h4>
                           <div className="flex flex-wrap gap-1 mt-0.5">
+                            {item.selectedColor && (
+                              <span
+                                className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
+                                  status.isOutOfStock
+                                    ? 'bg-red-500/20 text-red-300 border border-red-500/40 line-through'
+                                    : 'bg-neutral-800 text-amber-300 border border-neutral-700'
+                                }`}
+                              >
+                                Color: {item.selectedColor}
+                              </span>
+                            )}
                             {item.selectedStrength && (
                               <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 font-semibold border border-amber-500/20">
                                 {item.selectedStrength}
@@ -257,17 +288,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             {item.selectedResistance && (
                               <span className="text-[10px] px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300 font-mono">
                                 {item.selectedResistance}
-                              </span>
-                            )}
-                            {item.selectedColor && (
-                              <span
-                                className={`text-[10px] px-1.5 py-0.2 rounded ${
-                                  status.isOutOfStock
-                                    ? 'bg-red-500/20 text-red-300 border border-red-500/40 line-through'
-                                    : 'bg-neutral-800 text-neutral-300'
-                                }`}
-                              >
-                                {item.selectedColor}
                               </span>
                             )}
                           </div>
@@ -294,6 +314,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           )}
                         </div>
                         <button
+                          type="button"
                           onClick={() => onRemoveItem(index)}
                           className="text-neutral-500 hover:text-red-400 p-1 transition-colors flex-shrink-0 cursor-pointer"
                           title="Remove item"
@@ -303,13 +324,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between pt-2">
-                        <span className="text-xs sm:text-sm font-extrabold text-amber-400">
-                          ৳{((Number(item.product?.price) || 0) * (item.quantity || 1)).toLocaleString()}
+                        <span className="text-xs sm:text-sm font-extrabold text-amber-400 font-mono">
+                          <VariantSwapBadge
+                            value={`৳${(
+                              (Number(item.product?.price) || 0) * (item.quantity || 1)
+                            ).toLocaleString()}`}
+                          />
                         </span>
 
-                        {/* Stepper */}
                         <div className="flex items-center bg-neutral-950 rounded-lg border border-neutral-800">
                           <button
+                            type="button"
                             onClick={() => onUpdateQuantity(index, item.quantity - 1)}
                             className="p-1 text-neutral-400 hover:text-white transition-colors cursor-pointer"
                           >
@@ -319,9 +344,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             {item.quantity}
                           </span>
                           <button
+                            type="button"
                             onClick={() => onUpdateQuantity(index, item.quantity + 1)}
                             disabled={status.isOutOfStock || atMaxStock}
-                            title={atMaxStock ? 'Maximum available stock reached' : 'Increase quantity'}
+                            title={
+                              atMaxStock ? 'Maximum available stock reached' : 'Increase quantity'
+                            }
                             className="p-1 text-neutral-400 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -342,7 +370,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/40 text-[11px] text-red-300 flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
                   <span>
-                    One or more selected colors in your cart sold out or exceed available stock. Remove or adjust them to continue.
+                    One or more selected colors in your cart sold out or exceed available stock.
+                    Remove or adjust them to continue.
                   </span>
                 </div>
               )}
@@ -350,36 +379,46 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <div className="space-y-1 text-xs">
                 <div className="flex justify-between text-neutral-400">
                   <span>Subtotal</span>
-                  <span className="text-neutral-200 font-semibold">৳{subtotal.toLocaleString()}</span>
+                  <span className="text-neutral-200 font-semibold font-mono">
+                    ৳{subtotal.toLocaleString()}
+                  </span>
                 </div>
                 <div className="flex justify-between text-neutral-400">
                   <span>Estimated Delivery</span>
                   <span className="text-emerald-400 font-semibold">
-                    {subtotal >= FREE_SHIPPING_THRESHOLD ? 'FREE (Dhaka)' : `From ৳${insideDhakaFee}`}
+                    {subtotal >= FREE_SHIPPING_THRESHOLD
+                      ? 'FREE (Dhaka)'
+                      : `From ৳${insideDhakaFee}`}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm sm:text-base font-bold text-white pt-2 border-t border-neutral-800">
                   <span>Total Amount</span>
-                  <span className="text-amber-400 font-extrabold">৳{subtotal.toLocaleString()}</span>
+                  <span className="text-amber-400 font-extrabold font-mono">
+                    <VariantSwapBadge value={`৳${subtotal.toLocaleString()}`} />
+                  </span>
                 </div>
               </div>
 
               <div className="space-y-2 pt-1">
                 <button
+                  type="button"
                   id="cart-checkout-proceed-btn"
                   disabled={hasStockIssues}
                   onClick={onProceedToCheckout}
-                  className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-black font-extrabold text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all"
+                  className="vibe-detent w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-black font-extrabold text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all"
                 >
-                  <span>{hasStockIssues ? 'Unavailable Color in Cart' : 'Proceed to Quick Order'}</span>
+                  <span>
+                    {hasStockIssues ? 'Unavailable Color in Cart' : 'Proceed to Quick Order'}
+                  </span>
                   {!hasStockIssues && <ArrowRight className="w-4 h-4" />}
                 </button>
 
                 <button
+                  type="button"
                   id="cart-whatsapp-order-btn"
                   disabled={hasStockIssues}
                   onClick={onOrderViaWhatsApp}
-                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-400 border border-emerald-500/40 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="vibe-detent w-full py-2.5 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-400 border border-emerald-500/40 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Order via WhatsApp Direct</span>
