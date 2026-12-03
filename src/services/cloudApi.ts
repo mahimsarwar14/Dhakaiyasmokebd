@@ -7,7 +7,8 @@ import {
   POSSale,
   StockMovement,
   CustomerRecord,
-  CustomerAccount
+  CustomerAccount,
+  CartItem
 } from '../types';
 import { SiteLayoutConfig } from '../config/layoutConfig';
 
@@ -44,6 +45,67 @@ export interface SanitizedOrderTracking {
   itemCount: number;
 }
 
+const normalizeProduct = (raw: Product): Product => {
+  const cleanColorOptions = Array.isArray(raw.colorOptions)
+    ? Array.from(new Set(raw.colorOptions.map((c) => String(c).trim()).filter(Boolean)))
+    : undefined;
+
+  const cleanColorImages: Record<string, string> = {};
+  if (raw.colorImages && typeof raw.colorImages === 'object') {
+    for (const [color, url] of Object.entries(raw.colorImages)) {
+      const key = color.trim();
+      const val = typeof url === 'string' ? url.trim() : '';
+      if (key && val && (!cleanColorOptions || cleanColorOptions.includes(key))) {
+        cleanColorImages[key] = val;
+      }
+    }
+  }
+
+  const cleanColorStock: Record<string, number> = {};
+  if (raw.colorStock && typeof raw.colorStock === 'object') {
+    for (const [color, qty] of Object.entries(raw.colorStock)) {
+      const key = color.trim();
+      const parsedQty = Number(qty);
+      if (
+        key &&
+        !Number.isNaN(parsedQty) &&
+        (!cleanColorOptions || cleanColorOptions.includes(key))
+      ) {
+        cleanColorStock[key] = Math.max(0, Math.floor(parsedQty));
+      }
+    }
+  }
+
+  const colorStockVals = Object.values(cleanColorStock);
+  const resolvedStockCount =
+    raw.category === 'device' && colorStockVals.length > 0
+      ? colorStockVals.reduce((sum, n) => sum + n, 0)
+      : Math.max(0, Math.floor(Number(raw.stockCount) || 0));
+
+  return {
+    ...raw,
+    colorOptions: cleanColorOptions && cleanColorOptions.length > 0 ? cleanColorOptions : undefined,
+    colorImages:
+      Object.keys(cleanColorImages).length > 0 ? cleanColorImages : undefined,
+    colorStock: Object.keys(cleanColorStock).length > 0 ? cleanColorStock : undefined,
+    stockCount: resolvedStockCount,
+    inStock: Boolean(raw.inStock) && resolvedStockCount > 0
+  };
+};
+
+const normalizeOrderItem = (item: CartItem): CartItem => ({
+  ...item,
+  quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
+  selectedColor: item.selectedColor ? String(item.selectedColor).trim() : undefined,
+  selectedStrength: item.selectedStrength,
+  selectedResistance: item.selectedResistance
+});
+
+const normalizeOrder = (raw: Order): Order => ({
+  ...raw,
+  items: Array.isArray(raw.items) ? raw.items.map(normalizeOrderItem) : []
+});
+
 // Public Storefront Reads
 export const fetchPublicBootstrap = async (): Promise<PublicBootstrapResponse> => {
   const [configRes, prodRes, revRes, coupRes] = await Promise.all([
@@ -54,9 +116,11 @@ export const fetchPublicBootstrap = async (): Promise<PublicBootstrapResponse> =
   ]);
 
   const layoutConfig = (configRes.data?.data as SiteLayoutConfig) || null;
-  const products = (prodRes.data || []).map((r) => r.data as Product);
-  const reviews = (revRes.data || []).map((r) => r.data as CustomerReview);
-  const coupons = (coupRes.data || []).map((r) => r.data as Coupon);
+  const products = (prodRes.data || [])
+    .filter((r) => r?.data)
+    .map((r) => normalizeProduct(r.data as Product));
+  const reviews = (revRes.data || []).filter((r) => r?.data).map((r) => r.data as CustomerReview);
+  const coupons = (coupRes.data || []).filter((r) => r?.data).map((r) => r.data as Coupon);
 
   const hasCloudData =
     !!layoutConfig || products.length > 0 || reviews.length > 0 || coupons.length > 0;
@@ -75,7 +139,7 @@ export const trackOrderInCloud = async (orderId: string): Promise<SanitizedOrder
     throw new Error('Order not found');
   }
 
-  const order = data.data as Order;
+  const order = normalizeOrder(data.data as Order);
   return {
     orderId: order.orderId,
     status: order.status,
@@ -97,15 +161,16 @@ export const submitOrderToCloud = async (
 ): Promise<{ order: Order; updatedAccount: CustomerAccount | null }> => {
   const { data: sessionData } = await supabase.auth.getSession();
   const userId = sessionData.session?.user?.id || order.customerAccountId || null;
+  const normalizedOrder = normalizeOrder(order);
 
   const { error } = await supabase.from('orders').upsert({
-    order_id: order.orderId,
+    order_id: normalizedOrder.orderId,
     user_id: userId,
-    data: order
+    data: normalizedOrder
   });
 
   if (error) throw new Error(error.message);
-  return { order, updatedAccount: null };
+  return { order: normalizedOrder, updatedAccount: null };
 };
 
 export const submitReviewToCloud = async (
@@ -150,7 +215,11 @@ export const fetchMyOrdersFromCloud = async (_token: string): Promise<{ orders: 
     .eq('user_id', uid);
 
   if (error) throw new Error(error.message);
-  return { orders: (data || []).map((r) => r.data as Order) };
+  return {
+    orders: (data || [])
+      .filter((r) => r?.data)
+      .map((r) => normalizeOrder(r.data as Order))
+  };
 };
 
 // Owner Admin Operations
@@ -178,14 +247,22 @@ export const fetchAdminBundleFromCloud = async (_token: string): Promise<AdminBu
   ]);
 
   const layoutConfig = (configRes.data?.data as SiteLayoutConfig) || null;
-  const products = (prodRes.data || []).map((r) => r.data as Product);
-  const orders = (ordRes.data || []).map((r) => r.data as Order);
-  const coupons = (coupRes.data || []).map((r) => r.data as Coupon);
-  const reviews = (revRes.data || []).map((r) => r.data as CustomerReview);
-  const customers = (custRes.data || []).map((r) => r.data as CustomerRecord);
-  const customerAccounts = (accRes.data || []).map((r) => r.data as CustomerAccount);
-  const posSales = (posRes.data || []).map((r) => r.data as POSSale);
-  const stockMovements = (movRes.data || []).map((r) => r.data as StockMovement);
+  const products = (prodRes.data || [])
+    .filter((r) => r?.data)
+    .map((r) => normalizeProduct(r.data as Product));
+  const orders = (ordRes.data || [])
+    .filter((r) => r?.data)
+    .map((r) => normalizeOrder(r.data as Order));
+  const coupons = (coupRes.data || []).filter((r) => r?.data).map((r) => r.data as Coupon);
+  const reviews = (revRes.data || []).filter((r) => r?.data).map((r) => r.data as CustomerReview);
+  const customers = (custRes.data || []).filter((r) => r?.data).map((r) => r.data as CustomerRecord);
+  const customerAccounts = (accRes.data || [])
+    .filter((r) => r?.data)
+    .map((r) => r.data as CustomerAccount);
+  const posSales = (posRes.data || []).filter((r) => r?.data).map((r) => r.data as POSSale);
+  const stockMovements = (movRes.data || [])
+    .filter((r) => r?.data)
+    .map((r) => r.data as StockMovement);
 
   const hasCloudData =
     !!layoutConfig ||
@@ -225,9 +302,10 @@ export const saveProductCloud = async (
   product: Product,
   _token: string
 ): Promise<{ ok: boolean }> => {
+  const normalized = normalizeProduct(product);
   const { error } = await supabase.from('products').upsert({
-    id: product.id,
-    data: product,
+    id: normalized.id,
+    data: normalized,
     updated_at: new Date().toISOString()
   });
   if (error) throw new Error(error.message);
@@ -257,7 +335,7 @@ export const updateOrderStatusCloud = async (
     .maybeSingle();
 
   if (!data?.data) return { ok: false };
-  const existing = data.data as Order;
+  const existing = normalizeOrder(data.data as Order);
   const updated: Order = {
     ...existing,
     status,
@@ -379,7 +457,8 @@ export const clearDataScopeCloud = async (
   _token: string
 ): Promise<{ ok: boolean }> => {
   const clearTable = async (table: string, col = 'id') => {
-    await supabase.from(table).delete().neq(col, '__never_match__');
+    const { error } = await supabase.from(table).delete().neq(col, '__never_match__');
+    if (error) throw new Error(error.message);
   };
 
   if (scope === 'all' || scope === 'products') await clearTable('products');
@@ -413,50 +492,64 @@ export const syncAllStoreDataCloud = async (
 ): Promise<{ ok: boolean }> => {
   const now = new Date().toISOString();
 
-  await supabase.from('storefront_config').upsert({
+  const { error: configError } = await supabase.from('storefront_config').upsert({
     id: 'main',
     data: payload.layoutConfig,
     updated_at: now
   });
+  if (configError) throw new Error(configError.message);
 
   if (payload.products.length > 0) {
-    await supabase.from('products').upsert(
-      payload.products.map((p) => ({ id: p.id, data: p, updated_at: now }))
+    const { error } = await supabase.from('products').upsert(
+      payload.products.map((p) => {
+        const clean = normalizeProduct(p);
+        return { id: clean.id, data: clean, updated_at: now };
+      })
     );
+    if (error) throw new Error(error.message);
   }
   if (payload.coupons.length > 0) {
-    await supabase.from('coupons').upsert(
+    const { error } = await supabase.from('coupons').upsert(
       payload.coupons.map((c) => ({ id: c.id, data: c, updated_at: now }))
     );
+    if (error) throw new Error(error.message);
   }
   if (payload.reviews.length > 0) {
-    await supabase.from('reviews').upsert(
+    const { error } = await supabase.from('reviews').upsert(
       payload.reviews.map((r) => ({ id: r.id, data: r }))
     );
+    if (error) throw new Error(error.message);
   }
   if (payload.orders.length > 0) {
-    await supabase.from('orders').upsert(
-      payload.orders.map((o) => ({
-        order_id: o.orderId,
-        user_id: o.customerAccountId || null,
-        data: o
-      }))
+    const { error } = await supabase.from('orders').upsert(
+      payload.orders.map((o) => {
+        const clean = normalizeOrder(o);
+        return {
+          order_id: clean.orderId,
+          user_id: clean.customerAccountId || null,
+          data: clean
+        };
+      })
     );
+    if (error) throw new Error(error.message);
   }
   if (payload.customers.length > 0) {
-    await supabase.from('customers').upsert(
+    const { error } = await supabase.from('customers').upsert(
       payload.customers.map((c) => ({ id: c.id, data: c, updated_at: now }))
     );
+    if (error) throw new Error(error.message);
   }
   if (payload.posSales.length > 0) {
-    await supabase.from('pos_sales').upsert(
+    const { error } = await supabase.from('pos_sales').upsert(
       payload.posSales.map((s) => ({ id: s.id, data: s }))
     );
+    if (error) throw new Error(error.message);
   }
   if (payload.stockMovements.length > 0) {
-    await supabase.from('stock_movements').upsert(
+    const { error } = await supabase.from('stock_movements').upsert(
       payload.stockMovements.map((m) => ({ id: m.id, data: m }))
     );
+    if (error) throw new Error(error.message);
   }
 
   return { ok: true };
