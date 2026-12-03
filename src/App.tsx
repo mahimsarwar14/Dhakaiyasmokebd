@@ -54,9 +54,11 @@ import { AnnouncementBar } from './components/AnnouncementBar';
 import { TrustBadges } from './components/TrustBadges';
 import { AmbientMotes, VariantSwapBadge } from './components/VibeEffects';
 import { NewOrderAlertBanner } from './components/admin/NewOrderAlertBanner';
+import { loadMerchantConfig } from './components/admin/DeliveryMerchantPanel';
 import {
   playNewOrderChime,
-  showBrowserOrderNotification
+  showBrowserOrderNotification,
+  dispatchOrderToMerchant
 } from './services/deliveryMerchantService';
 import './styles/vibeEffects.css';
 import { DEFAULT_LAYOUT_CONFIG, SiteLayoutConfig } from './config/layoutConfig';
@@ -244,6 +246,29 @@ export default function App() {
   const knownOrderIdsRef = useRef<Set<string>>(new Set(orders.map((o) => o.orderId)));
   const isFirstOrderMountRef = useRef<boolean>(true);
 
+  const handleUpdateOrderStatus = (
+    orderId: string,
+    newStatus: Order['status'],
+    courier?: Order['courier'],
+    trackingNum?: string
+  ) => {
+    setOrders((prev) =>
+      prev.map((ord) =>
+        ord.orderId === orderId
+          ? {
+              ...ord,
+              status: newStatus,
+              courier: courier || ord.courier,
+              trackingNumber: trackingNum !== undefined ? trackingNum : ord.trackingNumber
+            }
+          : ord
+      )
+    );
+    runAdminCloudOp((token) =>
+      updateOrderStatusCloud(orderId, newStatus, courier, trackingNum, token)
+    );
+  };
+
   useEffect(() => {
     if (isFirstOrderMountRef.current) {
       isFirstOrderMountRef.current = false;
@@ -264,6 +289,32 @@ export default function App() {
     showToast(
       `New order #${newest.orderId} from ${newest.customer?.fullName || 'Customer'}!`
     );
+
+    const merchantCfg = loadMerchantConfig();
+    if (merchantCfg.autoSubmitNewOrders) {
+      const courierName: Order['courier'] =
+        merchantCfg.provider === 'Steadfast'
+          ? 'Steadfast Courier'
+          : merchantCfg.provider === 'RedX'
+          ? 'RedX'
+          : 'Pathao Express';
+
+      incomingOrders.forEach((incomingOrd) => {
+        if (incomingOrd.status === 'Cancelled') return;
+        void dispatchOrderToMerchant(incomingOrd, merchantCfg, { openPortalOnFallback: false })
+          .then((res) => {
+            if (res.ok && res.trackingCode) {
+              handleUpdateOrderStatus(
+                incomingOrd.orderId,
+                incomingOrd.status,
+                courierName,
+                res.trackingCode
+              );
+            }
+          })
+          .catch(() => {});
+      });
+    }
   }, [orders, layoutConfig.store.name]);
 
   const handleRequestBrowserPermission = async () => {
@@ -517,29 +568,6 @@ export default function App() {
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);
-
-  const handleUpdateOrderStatus = (
-    orderId: string,
-    newStatus: Order['status'],
-    courier?: Order['courier'],
-    trackingNum?: string
-  ) => {
-    setOrders((prev) =>
-      prev.map((ord) =>
-        ord.orderId === orderId
-          ? {
-              ...ord,
-              status: newStatus,
-              courier: courier || ord.courier,
-              trackingNumber: trackingNum !== undefined ? trackingNum : ord.trackingNumber
-            }
-          : ord
-      )
-    );
-    runAdminCloudOp((token) =>
-      updateOrderStatusCloud(orderId, newStatus, courier, trackingNum, token)
-    );
-  };
 
   const handleAddCoupon = (newCoupon: Coupon) => {
     setCoupons((prev) => [newCoupon, ...prev]);
