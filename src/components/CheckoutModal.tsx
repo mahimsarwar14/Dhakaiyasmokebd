@@ -77,19 +77,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const payments = paymentConfig || DEFAULT_LAYOUT_CONFIG.payments;
   const delivery = deliveryConfig || DEFAULT_LAYOUT_CONFIG.delivery;
 
-  // Determine initial available payment method
   const defaultMethod: 'bkash' | 'bank' | 'cod' = payments.bkashEnabled
     ? 'bkash'
     : payments.bankEnabled
     ? 'bank'
     : 'cod';
 
-  // Form State
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
 
-  // Full Bangladesh Division -> District -> Thana & Guided Address State
   const [selectedDivision, setSelectedDivision] = useState('Dhaka');
   const [selectedDistrict, setSelectedDistrict] = useState('Dhaka');
   const [selectedThana, setSelectedThana] = useState('Dhanmondi');
@@ -102,7 +99,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [deliveryZone, setDeliveryZone] = useState<'inside-dhaka' | 'sub-dhaka' | 'outside-dhaka'>('inside-dhaka');
   const [notes, setNotes] = useState('');
 
-  // Derived Bangladesh Geography Lists
   const activeDivisionObj =
     BANGLADESH_DIVISIONS.find((d) => d.name === selectedDivision) || BANGLADESH_DIVISIONS[0];
   const availableDistricts = activeDivisionObj.districts;
@@ -113,12 +109,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const locationMatches = locationSearch.trim() ? searchBangladeshLocations(locationSearch, 8) : [];
   const cityArea = `${selectedThana}, ${selectedDistrict}`;
 
-  // Customer OTP Auth & Loyalty Points Redemption State
   const [showInlineAuth, setShowInlineAuth] = useState<boolean>(true);
   const [useLoyaltyPoints, setUseLoyaltyPoints] = useState<boolean>(false);
   const [pointsToRedeemInput, setPointsToRedeemInput] = useState<number>(MIN_REDEEM_POINTS);
 
-  // Payment State (bKash / Bank / COD)
   const [paymentMethod, setPaymentMethod] = useState<'bkash' | 'bank' | 'cod'>(defaultMethod);
   const [trxId, setTrxId] = useState('');
   const [senderNumber, setSenderNumber] = useState('');
@@ -129,17 +123,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [receiptError, setReceiptError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
-  // Coupon State
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [couponError, setCouponError] = useState('');
 
-  // Validation & Submission State
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
-  // Auto-assemble Detailed Delivery Address when guided fields are used
   const syncGuidedAddress = (
     nextArea: string,
     nextHouse: string,
@@ -161,7 +152,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   };
 
-  // Auto-fill customer profile when signed in
   useEffect(() => {
     if (isOpen && currentCustomer) {
       setFullName(currentCustomer.fullName || '');
@@ -213,7 +203,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const safeItems = Array.isArray(items) ? items.filter((i) => i && i.product) : [];
 
-  // Validate per-color & overall stock against latest product inventory
   const getItemStockIssue = (item: CartItem): string | null => {
     const liveProduct = products.find((p) => p.id === item.product.id) || item.product;
 
@@ -250,8 +239,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const activeStockIssues = itemStockIssues.filter((msg): msg is string => Boolean(msg));
   const hasStockIssues = activeStockIssues.length > 0;
 
-  // Dynamic Calculations from Owner Delivery Config
-  const subtotal = safeItems.reduce((sum, item) => sum + (item.product?.price || 0) * (item.quantity || 0), 0);
+  const subtotal = safeItems.reduce(
+    (sum, item) => sum + (item.product?.price || 0) * (item.quantity || 0),
+    0
+  );
 
   const deliveryFee =
     safeItems.length === 0
@@ -281,7 +272,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       if (!matchingCoupon.minSpend || subtotal >= matchingCoupon.minSpend) {
         if (matchingCoupon.discountType === 'percentage') {
           const rawDiscount = Math.round((subtotal * matchingCoupon.discountValue) / 100);
-          discount = matchingCoupon.maxDiscount ? Math.min(rawDiscount, matchingCoupon.maxDiscount) : rawDiscount;
+          discount = matchingCoupon.maxDiscount
+            ? Math.min(rawDiscount, matchingCoupon.maxDiscount)
+            : rawDiscount;
         } else {
           discount = matchingCoupon.discountValue;
         }
@@ -303,7 +296,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const activeRedeemedPoints =
     useLoyaltyPoints && isPointsRedeemEligible
-      ? Math.max(MIN_REDEEM_POINTS, Math.min(maxRedeemablePoints, Math.floor(pointsToRedeemInput || MIN_REDEEM_POINTS)))
+      ? Math.max(
+          MIN_REDEEM_POINTS,
+          Math.min(maxRedeemablePoints, Math.floor(pointsToRedeemInput || MIN_REDEEM_POINTS))
+        )
       : 0;
 
   const pointsDiscount = activeRedeemedPoints * POINT_VALUE_TK;
@@ -319,7 +315,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setSelectedDistrict(firstDist.name);
     setSelectedThana(firstThana);
     setDeliveryZone(detectDeliveryZone(firstDist.name, firstThana));
-    syncGuidedAddress(areaSector, houseRoad, flatFloor, landmark, firstThana, firstDist.name, divName);
+    syncGuidedAddress(
+      areaSector,
+      houseRoad,
+      flatFloor,
+      landmark,
+      firstThana,
+      firstDist.name,
+      divName
+    );
   };
 
   const handleDistrictChange = (distName: string) => {
@@ -328,13 +332,29 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     const firstThana = distObj.thanas[0];
     setSelectedThana(firstThana);
     setDeliveryZone(detectDeliveryZone(distName, firstThana));
-    syncGuidedAddress(areaSector, houseRoad, flatFloor, landmark, firstThana, distName, selectedDivision);
+    syncGuidedAddress(
+      areaSector,
+      houseRoad,
+      flatFloor,
+      landmark,
+      firstThana,
+      distName,
+      selectedDivision
+    );
   };
 
   const handleThanaChange = (thanaName: string) => {
     setSelectedThana(thanaName);
     setDeliveryZone(detectDeliveryZone(selectedDistrict, thanaName));
-    syncGuidedAddress(areaSector, houseRoad, flatFloor, landmark, thanaName, selectedDistrict, selectedDivision);
+    syncGuidedAddress(
+      areaSector,
+      houseRoad,
+      flatFloor,
+      landmark,
+      thanaName,
+      selectedDistrict,
+      selectedDivision
+    );
   };
 
   const handleSelectQuickLocation = (divName: string, distName: string, thanaName: string) => {
@@ -388,7 +408,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         return;
       }
       if (matchingCoupon.minSpend && subtotal < matchingCoupon.minSpend) {
-        setCouponError(`Requires minimum order of ৳${matchingCoupon.minSpend}. Current subtotal: ৳${subtotal}.`);
+        setCouponError(
+          `Requires minimum order of ৳${matchingCoupon.minSpend}. Current subtotal: ৳${subtotal}.`
+        );
         return;
       }
       setAppliedCoupon(code);
@@ -476,12 +498,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         senderNumber: paymentMethod === 'bkash' ? senderNumber.trim() || undefined : undefined,
         bankSenderName: paymentMethod === 'bank' ? bankSenderName.trim() || undefined : undefined,
         bankReference: paymentMethod === 'bank' ? bankReference.trim() || undefined : undefined,
-        paymentReceiptImage: paymentMethod === 'bank' && paymentReceiptImage ? paymentReceiptImage : undefined,
+        paymentReceiptImage:
+          paymentMethod === 'bank' && paymentReceiptImage ? paymentReceiptImage : undefined,
         status: paymentMethod === 'cod' ? 'Confirmed' : 'Processing',
         trackingNumber: `BD-TRK-${randomSuffix}`,
         courier: courierMap[deliveryZone],
         estimatedDelivery:
-          deliveryZone === 'inside-dhaka' ? delivery.estimatedDhakaText : delivery.estimatedOutsideText,
+          deliveryZone === 'inside-dhaka'
+            ? delivery.estimatedDhakaText
+            : delivery.estimatedOutsideText,
         customerAccountId: currentCustomer?.id,
         pointsEarned: pointsToEarn,
         pointsRedeemed: activeRedeemedPoints,
@@ -519,14 +544,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     const itemsSummary = safeItems
       .map(
         (i) =>
-          `• ${i.quantity}x ${i.product.name} ${i.selectedColor ? `[${i.selectedColor}]` : ''} ${i.selectedStrength ? `[${i.selectedStrength}]` : ''} - ৳${
+          `• ${i.quantity}x ${i.product.name} ${
+            i.selectedColor ? `[${i.selectedColor}]` : ''
+          } ${i.selectedStrength ? `[${i.selectedStrength}]` : ''} - ৳${
             i.product.price * i.quantity
           }`
       )
       .join('\n');
 
     const methodLabel =
-      paymentMethod === 'bank' ? 'BANK TRANSFER' : paymentMethod === 'bkash' ? 'BKASH' : 'CASH ON DELIVERY';
+      paymentMethod === 'bank'
+        ? 'BANK TRANSFER'
+        : paymentMethod === 'bkash'
+        ? 'BKASH'
+        : 'CASH ON DELIVERY';
 
     const msg =
       `*NEW ORDER - ${(storeName || 'DHAKAIYA SMOKE').toUpperCase()}*\n\n` +
@@ -592,10 +623,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </div>
 
           {/* Form and Summary Container */}
-          <form onSubmit={handleSubmitOrder} className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left Column: Customer Account OTP + Delivery + Payment (7 cols) */}
+          <form
+            onSubmit={handleSubmitOrder}
+            className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6"
+          >
+            {/* Left Column (7 cols) */}
             <div className="lg:col-span-7 space-y-5">
-              {/* Customer Account Sign In / Sign Up with OTP Verification */}
               {currentCustomer ? (
                 <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2.5">
@@ -659,7 +692,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-300 bg-neutral-950 p-2.5 rounded-lg border border-neutral-800">
                       <span>
                         Sign in with OTP to earn{' '}
-                        <strong className="text-amber-400">+{potentialPointsIfSignedIn} pts</strong> on this order (1 pt per ৳{POINTS_EARN_UNIT_TK}).
+                        <strong className="text-amber-400">+{potentialPointsIfSignedIn} pts</strong>{' '}
+                        on this order (1 pt per ৳{POINTS_EARN_UNIT_TK}).
                       </span>
                       <button
                         type="button"
@@ -673,10 +707,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               )}
 
-              {/* Section 1: Customer Details & Full Bangladesh Address Selector */}
+              {/* Section 1: Customer Details & Address */}
               <div className="p-4 rounded-xl bg-neutral-900/90 border border-neutral-800/80 space-y-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 text-[10px] flex items-center justify-center font-bold">1</span>
+                  <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 text-[10px] flex items-center justify-center font-bold">
+                    1
+                  </span>
                   Delivery Information (All Bangladesh)
                 </h3>
 
@@ -694,7 +730,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         placeholder="e.g. Tanvir Hossain"
                         className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                       />
-                      {errors.fullName && <p className="text-[11px] text-red-400 mt-1">{errors.fullName}</p>}
+                      {errors.fullName && (
+                        <p className="text-[11px] text-red-400 mt-1">{errors.fullName}</p>
+                      )}
                     </div>
 
                     <div>
@@ -709,11 +747,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         placeholder="01712345678"
                         className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500 font-mono"
                       />
-                      {errors.phone && <p className="text-[11px] text-red-400 mt-1">{errors.phone}</p>}
+                      {errors.phone && (
+                        <p className="text-[11px] text-red-400 mt-1">{errors.phone}</p>
+                      )}
                     </div>
                   </div>
 
-                  {/* Quick Location Search Bar (Instant Thana / District Finder) */}
                   <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
                     <label className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5" />
@@ -745,7 +784,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           <button
                             key={`${loc.division}-${loc.district}-${loc.thana}`}
                             type="button"
-                            onClick={() => handleSelectQuickLocation(loc.division, loc.district, loc.thana)}
+                            onClick={() =>
+                              handleSelectQuickLocation(loc.division, loc.district, loc.thana)
+                            }
                             className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500 hover:text-black border border-amber-500/30 text-[11px] font-semibold text-amber-200 transition-colors cursor-pointer"
                           >
                             {loc.thana} • {loc.district} ({loc.division})
@@ -754,7 +795,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       </div>
                     )}
 
-                    {/* Division -> District -> Thana Cascading Dropdowns */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                       <div>
                         <label className="block text-[11px] font-semibold text-neutral-400 mb-1">
@@ -776,7 +816,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                       <div>
                         <label className="block text-[11px] font-semibold text-neutral-400 mb-1">
-                          District ({availableDistricts.length}) <span className="text-red-400">*</span>
+                          District ({availableDistricts.length}){' '}
+                          <span className="text-red-400">*</span>
                         </label>
                         <select
                           id="checkout-district-select"
@@ -794,7 +835,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                       <div>
                         <label className="block text-[11px] font-semibold text-neutral-400 mb-1">
-                          Thana / Upazila ({availableThanas.length}) <span className="text-red-400">*</span>
+                          Thana / Upazila ({availableThanas.length}){' '}
+                          <span className="text-red-400">*</span>
                         </label>
                         <select
                           id="checkout-thana-select"
@@ -812,7 +854,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Delivery Zone Selector (Auto-selected from Thana/District, manually adjustable) */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-xs font-semibold text-neutral-300">
@@ -833,7 +874,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         }`}
                       >
                         <div className="text-xs font-bold">Inside Dhaka</div>
-                        <div className="text-[10px] text-neutral-400">৳{delivery.insideDhakaFee} • Same Day</div>
+                        <div className="text-[10px] text-neutral-400">
+                          ৳{delivery.insideDhakaFee} • Same Day
+                        </div>
                       </button>
 
                       <button
@@ -846,7 +889,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         }`}
                       >
                         <div className="text-xs font-bold">Sub-Dhaka</div>
-                        <div className="text-[10px] text-neutral-400">৳{delivery.subDhakaFee} • 24-48h</div>
+                        <div className="text-[10px] text-neutral-400">
+                          ৳{delivery.subDhakaFee} • 24-48h
+                        </div>
                       </button>
 
                       <button
@@ -859,12 +904,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         }`}
                       >
                         <div className="text-xs font-bold">Outside Dhaka</div>
-                        <div className="text-[10px] text-neutral-400">৳{delivery.outsideDhakaFee} • Steadfast</div>
+                        <div className="text-[10px] text-neutral-400">
+                          ৳{delivery.outsideDhakaFee} • Steadfast
+                        </div>
                       </button>
                     </div>
                   </div>
 
-                  {/* Easy Address Builder Helpers (Area/Sector, House/Road, Flat, Landmark) */}
                   <div className="p-3 rounded-xl bg-neutral-950/90 border border-neutral-800 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-1">
                       <span className="text-[11px] font-bold text-neutral-300">
@@ -978,7 +1024,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                   <div>
                     <label className="block text-xs font-semibold text-neutral-300 mb-1">
-                      Full Delivery Address (Auto-filled or edit freely) <span className="text-red-400">*</span>
+                      Full Delivery Address (Auto-filled or edit freely){' '}
+                      <span className="text-red-400">*</span>
                     </label>
                     <textarea
                       rows={2}
@@ -988,7 +1035,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       placeholder={`House No, Road No, Area, ${selectedThana}, ${selectedDistrict}...`}
                       className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                     />
-                    {errors.address && <p className="text-[11px] text-red-400 mt-1">{errors.address}</p>}
+                    {errors.address && (
+                      <p className="text-[11px] text-red-400 mt-1">{errors.address}</p>
+                    )}
                   </div>
 
                   <div>
@@ -1006,10 +1055,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               </div>
 
-              {/* Section 2: Payment Method (ONLY bKash / Bank Transfer / COD) */}
+              {/* Section 2: Payment Method */}
               <div className="p-4 rounded-xl bg-neutral-900/90 border border-neutral-800/80 space-y-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 text-[10px] flex items-center justify-center font-bold">2</span>
+                  <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 text-[10px] flex items-center justify-center font-bold">
+                    2
+                  </span>
                   Payment Method (bKash / Bank / COD)
                 </h3>
 
@@ -1060,7 +1111,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   )}
                 </div>
 
-                {/* bKash Instructions */}
                 {paymentMethod === 'bkash' && (
                   <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1129,7 +1179,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 )}
 
-                {/* Bank Transfer Instructions */}
                 {paymentMethod === 'bank' && (
                   <div className="p-3.5 rounded-xl bg-neutral-950 border border-sky-500/30 space-y-3">
                     <div className="flex items-center justify-between">
@@ -1224,7 +1273,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Optional Bank Transfer Receipt / Screenshot Upload */}
                     <div className="pt-1">
                       <label className="block text-[11px] font-semibold text-neutral-400 mb-1">
                         Payment Slip / Screenshot (Optional)
@@ -1272,7 +1320,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 )}
 
-                {/* COD Instructions */}
                 {paymentMethod === 'cod' && (
                   <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-neutral-300 space-y-1">
                     <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
@@ -1288,22 +1335,28 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </div>
             </div>
 
-            {/* Right Column: Order Items Summary & Final Price (5 cols) */}
+            {/* Right Column (5 cols) */}
             <div className="lg:col-span-5 space-y-4">
               <div className="p-4 rounded-xl bg-neutral-900/90 border border-neutral-800 space-y-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-300">
                   Order Summary ({safeItems.reduce((s, i) => s + i.quantity, 0)} items)
                 </h3>
 
-                {/* Items List */}
                 <div className="max-h-48 overflow-y-auto space-y-2 pr-1 divide-y divide-neutral-800/60">
                   {safeItems.map((item, idx) => {
                     const rowIssue = itemStockIssues[idx];
                     return (
-                      <div key={`${item.product.id}-${idx}`} className="pt-2 first:pt-0 text-xs space-y-1">
+                      <div
+                        key={`${item.product.id}-${idx}`}
+                        className="pt-2 first:pt-0 text-xs space-y-1"
+                      >
                         <div className="flex justify-between items-center gap-2">
                           <div className="flex-1 min-w-0 pr-2">
-                            <div className={`font-semibold truncate ${rowIssue ? 'text-red-300' : 'text-white'}`}>
+                            <div
+                              className={`font-semibold truncate ${
+                                rowIssue ? 'text-red-300' : 'text-white'
+                              }`}
+                            >
                               {item.product.name}
                             </div>
                             <div className="text-[10px] text-neutral-400">
@@ -1314,7 +1367,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             </div>
                           </div>
                           <span className="font-bold text-neutral-200 font-mono flex-shrink-0">
-                            ৳{((item.product?.price || 0) * (item.quantity || 1)).toLocaleString()}
+                            ৳
+                            {(
+                              (item.product?.price || 0) * (item.quantity || 1)
+                            ).toLocaleString()}
                           </span>
                         </div>
                         {rowIssue && (
@@ -1328,7 +1384,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   })}
                 </div>
 
-                {/* Coupon Code Input */}
                 <div className="pt-3 border-t border-neutral-800">
                   <div className="flex gap-2">
                     <input
@@ -1361,7 +1416,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   {couponError && <p className="text-[10px] text-red-400 mt-1">{couponError}</p>}
                 </div>
 
-                {/* Loyalty Points Redemption Section */}
                 {currentCustomer && (
                   <div className="pt-3 border-t border-neutral-800 space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
@@ -1384,7 +1438,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                 setUseLoyaltyPoints(checked);
                                 if (checked) {
                                   setPointsToRedeemInput(
-                                    Math.max(MIN_REDEEM_POINTS, Math.min(maxRedeemablePoints, availablePoints))
+                                    Math.max(
+                                      MIN_REDEEM_POINTS,
+                                      Math.min(maxRedeemablePoints, availablePoints)
+                                    )
                                   );
                                 }
                               }}
@@ -1406,7 +1463,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                 max={maxRedeemablePoints}
                                 value={activeRedeemedPoints}
                                 onChange={(e) => {
-                                  const raw = parseInt(e.target.value, 10) || MIN_REDEEM_POINTS;
+                                  const raw =
+                                    parseInt(e.target.value, 10) || MIN_REDEEM_POINTS;
                                   setPointsToRedeemInput(raw);
                                 }}
                                 className="w-28 bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-amber-300 focus:outline-none focus:border-amber-500"
@@ -1439,7 +1497,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           <span className="flex items-center gap-1">
                             <Lock className="w-3 h-3 text-amber-400" />
                             {availablePoints < MIN_REDEEM_POINTS
-                              ? `Need ${MIN_REDEEM_POINTS - availablePoints} more pts to redeem (Min ${MIN_REDEEM_POINTS} pts)`
+                              ? `Need ${
+                                  MIN_REDEEM_POINTS - availablePoints
+                                } more pts to redeem (Min ${MIN_REDEEM_POINTS} pts)`
                               : `Order total must be at least ৳${MIN_REDEEM_POINTS} to redeem points`}
                           </span>
                           <span className="font-mono text-amber-400">
@@ -1450,7 +1510,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           <div
                             className="h-full bg-amber-500 rounded-full"
                             style={{
-                              width: `${Math.min(100, Math.round((availablePoints / MIN_REDEEM_POINTS) * 100))}%`
+                              width: `${Math.min(
+                                100,
+                                Math.round((availablePoints / MIN_REDEEM_POINTS) * 100)
+                              )}%`
                             }}
                           />
                         </div>
@@ -1459,15 +1522,22 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 )}
 
-                {/* Price Math */}
                 <div className="space-y-1.5 text-xs pt-3 border-t border-neutral-800 text-neutral-400">
                   <div className="flex justify-between">
                     <span>Subtotal</span>
-                    <span className="text-white font-medium font-mono">৳{subtotal.toLocaleString()}</span>
+                    <span className="text-white font-medium font-mono">
+                      ৳{subtotal.toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span>
-                      Delivery Fee ({deliveryZone === 'inside-dhaka' ? 'Inside Dhaka' : deliveryZone === 'sub-dhaka' ? 'Sub-Dhaka' : 'Outside Dhaka'})
+                      Delivery Fee (
+                      {deliveryZone === 'inside-dhaka'
+                        ? 'Inside Dhaka'
+                        : deliveryZone === 'sub-dhaka'
+                        ? 'Sub-Dhaka'
+                        : 'Outside Dhaka'}
+                      )
                     </span>
                     <span className="text-white font-medium font-mono">
                       {deliveryFee === 0 ? 'FREE' : `৳${deliveryFee.toLocaleString()}`}
@@ -1490,13 +1560,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <span className="text-amber-400 font-mono">৳{total.toLocaleString()}</span>
                   </div>
 
-                  {/* Points Earned Preview */}
                   <div className="pt-2 flex items-center justify-between text-[11px] bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
                     <span className="text-amber-300 flex items-center gap-1 font-semibold">
                       <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                      {currentCustomer
-                        ? 'Points You Will Earn:'
-                        : 'Sign in above to earn:'}
+                      {currentCustomer ? 'Points You Will Earn:' : 'Sign in above to earn:'}
                     </span>
                     <span className="font-mono font-extrabold text-amber-400">
                       +{currentCustomer ? pointsToEarn : potentialPointsIfSignedIn} pts
@@ -1505,22 +1572,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               </div>
 
-              {/* Out-of-Stock Blocking Alert */}
               {hasStockIssues && (
                 <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/40 text-xs text-red-300 space-y-1">
                   <div className="font-bold text-red-400 flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                     <span>Unavailable Color / Stock Alert</span>
                   </div>
-                  {activeStockIssues.map((issue, idx) => (
-                    <p key={idx} className="text-[11px] leading-relaxed">
-                      • {issue}
-                    </p>
-                  ))}
+                  <ul className="space-y-1 text-[11px] leading-relaxed list-disc pl-4">
+                    {activeStockIssues.map((issue, idx) => (
+                      <li key={idx}>{issue}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
 
-              {/* Action Buttons */}
               <div className="space-y-2.5">
                 <button
                   type="submit"
@@ -1556,7 +1621,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   {storeName || 'Dhakaiya Smoke'} Promise:
                 </div>
                 <p>
-                  Every pod, e-liquid bottle and disposable includes tamper-evident seal and verifiable scratch QR code.
+                  Every pod, e-liquid bottle and disposable includes tamper-evident seal and
+                  verifiable scratch QR code.
                 </p>
               </div>
             </div>
