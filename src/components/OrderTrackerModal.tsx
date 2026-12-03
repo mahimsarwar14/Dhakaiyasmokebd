@@ -356,4 +356,48 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
 
                 {/* Hotline help */}
                 <div className="p-3 rounded-xl bg-neutral-950/60 border border-neutral-800 flex items-center justify-between text-xs">
-                  <span className="
+                  <span className="text-neutral-400">
+                    Need urgent address change or dispatch update?
+                  </span>
+                  <a
+                    href={`https://wa.me/${whatsAppNumber}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-amber-400 hover:text-amber-300 font-bold"
+                  >
+                    <PhoneCall className="w-3.5 h-3.5" />
+                    WhatsApp
+                  </a>
+                </div>
+              </div>
+            ) : hasSearched ? (
+              <div className="text-center py-8 space-y-3">
+                <AlertCircle className="w-10 h-10 text-amber-500/60 mx-auto" />
+                <p className="text-sm font-bold text-neutral-200">
+                  No active orders found matching your search.
+                </p>
+                <p className="text-xs text-neutral-400 max-w-sm mx-auto">
+                  Please verify your Order ID or phone number. If you ordered directly via phone or
+                  WhatsApp, message our dispatch team directly!
+                </p>
+                <a
+                  href={`https://wa.me/${whatsAppNumber}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mt-2"
+                >
+                  Contact Dispatch Manager
+                </a>
+              </div>
+            ) : (
+              <div className="text-center py-6 text-xs text-neutral-500">
+                Enter your Order ID (from invoice/SMS) or the 11-digit mobile number you used during
+                checkout.
+              </div>
+            )}
+          </div>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
+};
