@@ -2,6 +2,12 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { supabase, BOOTSTRAPPED_ADMIN_EMAIL } from '../lib/supabase';
 import { CustomerAccount } from '../types';
 
+const AUTHORIZED_ADMIN_EMAIL = (
+  BOOTSTRAPPED_ADMIN_EMAIL || 'mahimsarwar14@gmail.com'
+)
+  .trim()
+  .toLowerCase();
+
 export interface AppAuthUser {
   uid: string;
   email: string | null;
@@ -13,6 +19,7 @@ interface FirebaseContextValue {
   user: AppAuthUser | null;
   cloudAccount: CustomerAccount | null;
   isAuthReady: boolean;
+  isAuthLoading: boolean;
   isFirebaseAdmin: boolean;
   getIdToken: () => Promise<string | null>;
   signInWithGoogle: () => Promise<{
@@ -27,17 +34,20 @@ const FirebaseContext = createContext<FirebaseContextValue>({
   user: null,
   cloudAccount: null,
   isAuthReady: false,
+  isAuthLoading: false,
   isFirebaseAdmin: false,
   getIdToken: async () => null,
   signInWithGoogle: async () => ({ user: null, isAdmin: false }),
   signOutFirebase: async () => {},
 });
 
-const mapSupabaseUser = (supaUser: {
-  id: string;
-  email?: string;
-  user_metadata?: Record<string, unknown>;
-} | null): AppAuthUser | null => {
+const mapSupabaseUser = (
+  supaUser: {
+    id: string;
+    email?: string;
+    user_metadata?: Record<string, unknown>;
+  } | null
+): AppAuthUser | null => {
   if (!supaUser) return null;
   return {
     uid: supaUser.id,
@@ -86,15 +96,21 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [user, setUser] = useState<AppAuthUser | null>(null);
   const [cloudAccount, setCloudAccount] = useState<CustomerAccount | null>(null);
   const [isAuthReady, setIsAuthReady] = useState<boolean>(false);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(false);
 
   const isFirebaseAdmin =
     !!user?.email &&
-    user.email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
+    !!AUTHORIZED_ADMIN_EMAIL &&
+    user.email.trim().toLowerCase() === AUTHORIZED_ADMIN_EMAIL;
 
   useEffect(() => {
     let mounted = true;
 
-    const handleSession = async (session: { user?: { id: string; email?: string; user_metadata?: Record<string, unknown> } } | null) => {
+    const handleSession = async (
+      session: {
+        user?: { id: string; email?: string; user_metadata?: Record<string, unknown> };
+      } | null
+    ) => {
       if (!mounted) return;
       const mapped = mapSupabaseUser(session?.user ?? null);
       setUser(mapped);
@@ -110,13 +126,13 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      handleSession(session);
+      void handleSession(session);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      handleSession(session);
+      void handleSession(session);
     });
 
     return () => {
@@ -126,21 +142,28 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const getIdToken = useCallback(async (): Promise<string | null> => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     return session?.access_token ?? null;
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: window.location.origin + window.location.pathname,
-      },
-    });
-    if (error) {
-      return { user: null, isAdmin: false, error: error.message };
+    setIsAuthLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + window.location.pathname + window.location.hash,
+        },
+      });
+      if (error) {
+        return { user: null, isAdmin: false, error: error.message };
+      }
+      return { user, isAdmin: isFirebaseAdmin };
+    } finally {
+      setIsAuthLoading(false);
     }
-    return { user, isAdmin: isFirebaseAdmin };
   }, [user, isFirebaseAdmin]);
 
   const signOutFirebase = useCallback(async () => {
@@ -155,6 +178,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         user,
         cloudAccount,
         isAuthReady,
+        isAuthLoading,
         isFirebaseAdmin,
         getIdToken,
         signInWithGoogle,
