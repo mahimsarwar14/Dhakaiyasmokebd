@@ -129,27 +129,29 @@ export const fetchPublicBootstrap = async (): Promise<PublicBootstrapResponse> =
 };
 
 export const trackOrderInCloud = async (orderId: string): Promise<SanitizedOrderTracking> => {
-  const { data, error } = await supabase
-    .from('orders')
-    .select('data')
-    .eq('order_id', orderId.trim())
-    .maybeSingle();
+  const { data, error } = await supabase.rpc('get_order_tracking', {
+    p_order_id: orderId.trim()
+  });
 
-  if (error || !data?.data) {
+  if (error || !data) {
     throw new Error('Order not found');
   }
 
-  const order = normalizeOrder(data.data as Order);
+  const tracked = data as Partial<SanitizedOrderTracking>;
+  if (!tracked.orderId) {
+    throw new Error('Order not found');
+  }
+
   return {
-    orderId: order.orderId,
-    status: order.status,
-    courier: order.courier,
-    trackingNumber: order.trackingNumber,
-    estimatedDelivery: order.estimatedDelivery,
-    createdAt: order.createdAt,
-    total: order.total,
-    paymentMethod: order.paymentMethod,
-    itemCount: order.items.reduce((sum, i) => sum + i.quantity, 0)
+    orderId: tracked.orderId,
+    status: (tracked.status || 'Pending') as Order['status'],
+    courier: tracked.courier,
+    trackingNumber: tracked.trackingNumber,
+    estimatedDelivery: tracked.estimatedDelivery || '',
+    createdAt: tracked.createdAt || '',
+    total: Number(tracked.total) || 0,
+    paymentMethod: (tracked.paymentMethod || 'cod') as Order['paymentMethod'],
+    itemCount: Number(tracked.itemCount) || 0
   };
 };
 
@@ -163,7 +165,7 @@ export const submitOrderToCloud = async (
   const userId = sessionData.session?.user?.id || order.customerAccountId || null;
   const normalizedOrder = normalizeOrder(order);
 
-  const { error } = await supabase.from('orders').upsert({
+  const { error } = await supabase.from('orders').insert({
     order_id: normalizedOrder.orderId,
     user_id: userId,
     data: normalizedOrder
@@ -177,7 +179,7 @@ export const submitReviewToCloud = async (
   review: CustomerReview,
   _token: string | null
 ): Promise<CustomerReview> => {
-  const { error } = await supabase.from('reviews').upsert({
+  const { error } = await supabase.from('reviews').insert({
     id: review.id,
     data: review
   });
