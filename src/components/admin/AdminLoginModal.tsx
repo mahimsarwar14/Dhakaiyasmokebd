@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { DhakaiyaLogo } from '../DhakaiyaLogo';
 import {
+  DEFAULT_OWNER_EMAIL,
   getLockoutRemainingSeconds,
   getOwnerEmail,
   isOwnerSetupComplete,
@@ -21,6 +22,8 @@ import {
   verifyOwnerLogin
 } from '../../utils/ownerAuth';
 import { useFirebase } from '../../contexts/FirebaseContext';
+
+const AUTHORIZED_OWNER_EMAILS = [DEFAULT_OWNER_EMAIL.toLowerCase()];
 
 interface AdminLoginModalProps {
   isOpen: boolean;
@@ -68,8 +71,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
       if (res.error) setErrorMessage(res.error);
       return;
     }
-    if (res.isAdmin) {
-      setOwnerSessionActive(true);
+
+    const signedInEmail = (res.user.email || '').trim().toLowerCase();
+    const isAuthorizedOwner =
+      Boolean(res.isAdmin) && AUTHORIZED_OWNER_EMAILS.includes(signedInEmail);
+
+    if (isAuthorizedOwner) {
+      setOwnerSessionActive(true, signedInEmail);
       handleCompleteSuccess();
     } else {
       await signOutFirebase();
