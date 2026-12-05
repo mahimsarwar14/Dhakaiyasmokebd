@@ -131,6 +131,13 @@ export async function setupOwnerCredentials(
   email: string,
   password: string
 ): Promise<{ ok: boolean; error?: string }> {
+  if (!isOwnerSessionActive()) {
+    return {
+      ok: false,
+      error: 'Unauthorized: Sign in with your authorized Owner Google account first.'
+    };
+  }
+
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanEmail || !cleanEmail.includes('@')) {
     return { ok: false, error: 'Please enter a valid owner email address.' };
@@ -172,7 +179,10 @@ export async function verifyOwnerLogin(
 
   const stored = loadStoredCredentials();
   if (!stored) {
-    return { ok: false, error: 'Owner account has not been set up yet.' };
+    return {
+      ok: false,
+      error: 'Local password is not set on this device. Please sign in with your Owner Google account.'
+    };
   }
 
   const cleanEmail = email.trim().toLowerCase();
@@ -200,6 +210,10 @@ export async function updateOwnerCredentials(
   newEmail: string,
   newPassword: string
 ): Promise<{ ok: boolean; error?: string }> {
+  if (!isOwnerSessionActive()) {
+    return { ok: false, error: 'Unauthorized: Sign in as Store Owner first.' };
+  }
+
   const stored = loadStoredCredentials();
   if (!stored) {
     return setupOwnerCredentials(newEmail, newPassword);
@@ -245,7 +259,7 @@ export function isOwnerSessionActive(): boolean {
     const raw = window.sessionStorage.getItem(OWNER_SESSION_KEY);
     if (!raw) return false;
     const parsed = JSON.parse(raw) as { active?: boolean };
-    return parsed?.active === true && isOwnerSetupComplete();
+    return parsed?.active === true;
   } catch {
     return false;
   }
