@@ -17,7 +17,11 @@ import {
   RotateCcw,
   HardDrive
 } from 'lucide-react';
-import { getOwnerEmail, updateOwnerCredentials } from '../../utils/ownerAuth';
+import {
+  getOwnerEmail,
+  isOwnerSetupComplete,
+  updateOwnerCredentials
+} from '../../utils/ownerAuth';
 import { safeCopyText, getLocalStorageUsage } from '../../utils/storage';
 
 export type ClearDataScope =
@@ -54,6 +58,7 @@ export const OwnerSecuritySettings: React.FC<OwnerSecuritySettingsProps> = ({
   onImportBackup,
   onLogout
 }) => {
+  const [hasLocalPassword, setHasLocalPassword] = useState<boolean>(() => isOwnerSetupComplete());
   const [ownerEmail, setOwnerEmail] = useState(getOwnerEmail());
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -88,6 +93,11 @@ export const OwnerSecuritySettings: React.FC<OwnerSecuritySettingsProps> = ({
     e.preventDefault();
     setStatusMsg(null);
 
+    if (!hasLocalPassword && newPassword.trim().length < 6) {
+      setStatusMsg({ type: 'error', text: 'Password must be at least 6 characters long.' });
+      return;
+    }
+
     if (newPassword && newPassword !== confirmNewPassword) {
       setStatusMsg({ type: 'error', text: 'New password and confirmation do not match.' });
       return;
@@ -97,9 +107,12 @@ export const OwnerSecuritySettings: React.FC<OwnerSecuritySettingsProps> = ({
     try {
       const result = await updateOwnerCredentials(currentPassword, ownerEmail, newPassword);
       if (result.ok) {
+        setHasLocalPassword(true);
         setStatusMsg({
           type: 'success',
-          text: 'Owner login email and password updated successfully.'
+          text: hasLocalPassword
+            ? 'Owner login email and password updated successfully.'
+            : 'Local backup password set for this device.'
         });
         setCurrentPassword('');
         setNewPassword('');
@@ -315,7 +328,7 @@ export const OwnerSecuritySettings: React.FC<OwnerSecuritySettingsProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmScope(null)}
-                  className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -340,7 +353,7 @@ export const OwnerSecuritySettings: React.FC<OwnerSecuritySettingsProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmScope(null)}
-                  className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -378,9 +391,15 @@ export const OwnerSecuritySettings: React.FC<OwnerSecuritySettingsProps> = ({
           <div className="flex items-center gap-2.5">
             <KeyRound className="w-5 h-5 text-amber-400" />
             <div>
-              <h3 className="text-sm font-black text-white">Change Owner Login Credentials</h3>
+              <h3 className="text-sm font-black text-white">
+                {hasLocalPassword
+                  ? 'Change Owner Login Credentials'
+                  : 'Set Local Backup Password (This Device)'}
+              </h3>
               <p className="text-xs text-neutral-400">
-                Your password is stored as a salted SHA-256 cryptographic hash — never in plain text.
+                {hasLocalPassword
+                  ? 'Your password is stored as a salted SHA-256 cryptographic hash — never in plain text.'
+                  : 'Optional: Save a local salted SHA-256 backup password on this trusted device in addition to Google Sign-In.'}
               </p>
             </div>
           </div>
@@ -410,29 +429,35 @@ export const OwnerSecuritySettings: React.FC<OwnerSecuritySettingsProps> = ({
               </div>
             </div>
 
-            <div>
-              <label className="text-neutral-400 font-semibold block mb-1">
-                Current Password *
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type={showPasswords ? 'text' : 'password'}
-                  required
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Enter current password"
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl pl-9 pr-3 py-2.5 text-white focus:outline-none focus:border-amber-500"
-                />
+            {hasLocalPassword && (
+              <div>
+                <label className="text-neutral-400 font-semibold block mb-1">
+                  Current Password *
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showPasswords ? 'text' : 'password'}
+                    required
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Enter current password"
+                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl pl-9 pr-3 py-2.5 text-white focus:outline-none focus:border-amber-500"
+                  />
+                </div>
               </div>
-            </div>
+            )}
 
             <div>
               <label className="text-neutral-400 font-semibold block mb-1">
-                New Password (leave blank to keep current)
+                {hasLocalPassword
+                  ? 'New Password (leave blank to keep current)'
+                  : 'Backup Password (min 6 characters) *'}
               </label>
               <input
                 type={showPasswords ? 'text' : 'password'}
+                required={!hasLocalPassword}
+                minLength={!hasLocalPassword ? 6 : undefined}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Min 6 characters"
@@ -442,13 +467,15 @@ export const OwnerSecuritySettings: React.FC<OwnerSecuritySettingsProps> = ({
 
             <div>
               <label className="text-neutral-400 font-semibold block mb-1">
-                Confirm New Password
+                {hasLocalPassword ? 'Confirm New Password' : 'Confirm Backup Password *'}
               </label>
               <input
                 type={showPasswords ? 'text' : 'password'}
+                required={!hasLocalPassword}
+                minLength={!hasLocalPassword ? 6 : undefined}
                 value={confirmNewPassword}
                 onChange={(e) => setConfirmNewPassword(e.target.value)}
-                placeholder="Re-enter new password"
+                placeholder="Re-enter password"
                 className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-amber-500"
               />
             </div>
@@ -476,7 +503,11 @@ export const OwnerSecuritySettings: React.FC<OwnerSecuritySettingsProps> = ({
             disabled={saving}
             className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black cursor-pointer disabled:opacity-50"
           >
-            {saving ? 'Updating...' : 'Save Login Settings'}
+            {saving
+              ? 'Saving...'
+              : hasLocalPassword
+              ? 'Save Login Settings'
+              : 'Set Device Backup Password'}
           </button>
         </form>
       </div>
