@@ -55,12 +55,15 @@ import { TrustBadges } from './components/TrustBadges';
 import { AmbientMotes, VariantSwapBadge } from './components/VibeEffects';
 import { NewOrderAlertBanner } from './components/admin/NewOrderAlertBanner';
 import { loadMerchantConfig } from './components/admin/DeliveryMerchantPanel';
+import { MobileBottomNav } from './components/MobileBottomNav';
+import { useDeviceMode } from './hooks/useDeviceMode';
 import {
   playNewOrderChime,
   showBrowserOrderNotification,
   dispatchOrderToMerchant
 } from './services/deliveryMerchantService';
 import './styles/vibeEffects.css';
+import './styles/deviceModes.css';
 import { DEFAULT_LAYOUT_CONFIG, SiteLayoutConfig } from './config/layoutConfig';
 import {
   loadLayoutConfig,
@@ -175,6 +178,7 @@ const isValidCustomerRecord = (v: unknown): v is CustomerRecord =>
   isRecord(v) && typeof v.id === 'string' && typeof v.fullName === 'string';
 
 export default function App() {
+  const { isMobile } = useDeviceMode();
   const [layoutConfig, setLayoutConfig] = useState<SiteLayoutConfig>(() => loadLayoutConfig());
   const [showSplash, setShowSplash] = useState<boolean>(() => !isOwnerAccessRoute());
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => isOwnerSessionActive());
@@ -1891,7 +1895,7 @@ export default function App() {
         />
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
         <div className="space-y-4 mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -2193,11 +2197,13 @@ export default function App() {
 
         {filteredProducts.length > 0 ? (
           <div
-            className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 ${
-              layoutConfig.productCatalog.gridColumnsDesktop === 3
-                ? 'lg:grid-cols-3'
-                : 'lg:grid-cols-4'
-            } gap-4 sm:gap-6`}
+            className={`grid ${
+              isMobile
+                ? 'grid-cols-2 gap-3'
+                : layoutConfig.productCatalog.gridColumnsDesktop === 3
+                ? 'grid-cols-3 gap-6'
+                : 'grid-cols-3 lg:grid-cols-4 gap-6'
+            }`}
           >
             {filteredProducts.map((product) => (
               <ProductCard
@@ -2331,7 +2337,11 @@ export default function App() {
       />
 
       {isAdminLoggedIn && (
-        <div className="vibe-detent fixed bottom-5 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl backdrop-blur-md">
+        <div
+          className={`vibe-detent fixed left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl backdrop-blur-md ${
+            isMobile ? 'bottom-20' : 'bottom-5'
+          }`}
+        >
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">
             Owner Preview
@@ -2351,6 +2361,23 @@ export default function App() {
             Lock
           </button>
         </div>
+      )}
+
+      {isMobile && (
+        <MobileBottomNav
+          activeCategory={activeCategory}
+          cartCount={cartTotalQuantity}
+          onGoHome={() => {
+            setActiveCategory('all');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenCart={() => setIsCartOpen(true)}
+          onOpenTracker={() => {
+            setTrackingOrderId('');
+            setIsTrackerOpen(true);
+          }}
+          onOpenAccount={() => setIsCustomerAccountOpen(true)}
+        />
       )}
 
       <FloatingWhatsApp
