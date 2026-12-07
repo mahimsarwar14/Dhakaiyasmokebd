@@ -109,6 +109,16 @@ import {
   syncAllStoreDataCloud
 } from './services/cloudApi';
 
+const LEGACY_CLOUD_MIRROR_KEYS = [
+  'dhakaiya_pos_products',
+  'dhakaiya_smoke_orders',
+  'dhakaiya_smoke_coupons',
+  'dhakaiya_pos_sales',
+  'dhakaiya_pos_movements',
+  'dhakaiya_smoke_customers',
+  'dhakaiya_smoke_reviews'
+];
+
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -219,18 +229,18 @@ export default function App() {
   };
 
   useEffect(() => {
+    LEGACY_CLOUD_MIRROR_KEYS.forEach((key) => safeRemoveStorageItem(key));
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
 
-  const [products, setProducts] = useState<Product[]>(() =>
-    safeReadJSONArray('dhakaiya_pos_products', getInitializedProducts(), isValidProduct)
-  );
-
-  const [orders, setOrders] = useState<Order[]>(() =>
-    safeReadJSONArray('dhakaiya_smoke_orders', INITIAL_ONLINE_ORDERS, isValidOrder)
-  );
+  // Cloud-backed store collections (kept in memory, persisted in Supabase)
+  const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
 
   const [latestNewOrder, setLatestNewOrder] = useState<Order | null>(null);
   const [unseenOrderCount, setUnseenOrderCount] = useState<number>(0);
@@ -243,7 +253,7 @@ export default function App() {
     return Notification.permission;
   });
 
-  const knownOrderIdsRef = useRef<Set<string>>(new Set(orders.map((o) => o.orderId)));
+  const knownOrderIdsRef = useRef<Set<string>>(new Set());
   const isFirstOrderMountRef = useRef<boolean>(true);
 
   const handleUpdateOrderStatus = (
@@ -330,21 +340,10 @@ export default function App() {
     }
   };
 
-  const [coupons, setCoupons] = useState<Coupon[]>(() =>
-    safeReadJSONArray('dhakaiya_smoke_coupons', INITIAL_COUPONS, isValidCoupon)
-  );
-
-  const [posSales, setPosSales] = useState<POSSale[]>(() =>
-    safeReadJSONArray('dhakaiya_pos_sales', INITIAL_POS_SALES, isValidPOSSale)
-  );
-
-  const [stockMovements, setStockMovements] = useState<StockMovement[]>(() =>
-    safeReadJSONArray('dhakaiya_pos_movements', INITIAL_STOCK_MOVEMENTS, isValidStockMovement)
-  );
-
-  const [customers, setCustomers] = useState<CustomerRecord[]>(() =>
-    safeReadJSONArray('dhakaiya_smoke_customers', [], isValidCustomerRecord)
-  );
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [posSales, setPosSales] = useState<POSSale[]>([]);
+  const [stockMovements, setStockMovements] = useState<StockMovement[]>([]);
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
 
   const [customerAccounts, setCustomerAccounts] = useState<CustomerAccount[]>(() =>
     loadCustomerAccounts()
@@ -373,46 +372,12 @@ export default function App() {
   const [compareDevices, setCompareDevices] = useState<Product[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState<boolean>(false);
 
-  const [reviews, setReviews] = useState<CustomerReview[]>(() =>
-    safeReadJSONArray('dhakaiya_smoke_reviews', INITIAL_REVIEWS, isValidReview)
-  );
+  const [reviews, setReviews] = useState<CustomerReview[]>([]);
 
-  useEffect(() => {
-    const ok = safeWriteJSON('dhakaiya_pos_products', products);
-    if (!ok) {
-      showToast(
-        'Browser storage is almost full! Compress or remove extra product images to save cleanly.'
-      );
-    }
-  }, [products]);
-
-  useEffect(() => {
-    safeWriteJSON('dhakaiya_pos_sales', posSales);
-  }, [posSales]);
-
-  useEffect(() => {
-    safeWriteJSON('dhakaiya_pos_movements', stockMovements);
-  }, [stockMovements]);
-
+  // Only keep lightweight device-specific data in localStorage
   useEffect(() => {
     safeWriteJSON('dhakaiya_smoke_cart', cartItems);
   }, [cartItems]);
-
-  useEffect(() => {
-    safeWriteJSON('dhakaiya_smoke_reviews', reviews);
-  }, [reviews]);
-
-  useEffect(() => {
-    safeWriteJSON('dhakaiya_smoke_orders', orders);
-  }, [orders]);
-
-  useEffect(() => {
-    safeWriteJSON('dhakaiya_smoke_coupons', coupons);
-  }, [coupons]);
-
-  useEffect(() => {
-    safeWriteJSON('dhakaiya_smoke_customers', customers);
-  }, [customers]);
 
   useEffect(() => {
     saveCustomerAccounts(customerAccounts);
@@ -436,7 +401,7 @@ export default function App() {
           setCoupons(data.coupons);
         }
       } catch {
-        // Fall back to local cache
+        // Keep current in-memory state if offline
       }
     };
 
@@ -478,12 +443,13 @@ export default function App() {
         try {
           const { orders: myCloudOrders } = await fetchMyOrdersFromCloud(token);
           if (!active || myCloudOrders.length === 0) return;
+          myCloudOrders.forEach((o) => knownOrderIdsRef.current.add(o.orderId));
           setOrders((prev) => {
             const cloudIds = new Set(myCloudOrders.map((o) => o.orderId));
             return [...myCloudOrders, ...prev.filter((o) => !cloudIds.has(o.orderId))];
           });
         } catch {
-          // Keep local order cache
+          // Keep current in-memory orders
         }
       });
     }
@@ -503,6 +469,7 @@ export default function App() {
         const bundle = await fetchAdminBundleFromCloud(token);
         if (!active || !bundle.hasCloudData) return;
         if (bundle.layoutConfig) setLayoutConfig(bundle.layoutConfig);
+        bundle.orders.forEach((o) => knownOrderIdsRef.current.add(o.orderId));
         setProducts(bundle.products);
         setOrders(bundle.orders);
         setCoupons(bundle.coupons);
@@ -517,7 +484,7 @@ export default function App() {
           });
         }
       } catch {
-        // Keep local cache
+        // Keep current in-memory state
       }
     });
 
@@ -1383,34 +1350,27 @@ export default function App() {
       setProducts([]);
       setCartItems([]);
       setCompareDevices([]);
-      safeWriteJSON('dhakaiya_pos_products', []);
       safeWriteJSON('dhakaiya_smoke_cart', []);
     }
     if (scope === 'all' || scope === 'orders') {
       setOrders([]);
-      safeWriteJSON('dhakaiya_smoke_orders', []);
     }
     if (scope === 'all' || scope === 'customers') {
       setCustomers([]);
       setCustomerAccounts([]);
       setActiveCustomerId(null);
       setActiveCustomerSessionId(null);
-      safeWriteJSON('dhakaiya_smoke_customers', []);
       saveCustomerAccounts([]);
     }
     if (scope === 'all' || scope === 'pos') {
       setPosSales([]);
       setStockMovements([]);
-      safeWriteJSON('dhakaiya_pos_sales', []);
-      safeWriteJSON('dhakaiya_pos_movements', []);
     }
     if (scope === 'all' || scope === 'coupons') {
       setCoupons([]);
-      safeWriteJSON('dhakaiya_smoke_coupons', []);
     }
     if (scope === 'all' || scope === 'reviews') {
       setReviews([]);
-      safeWriteJSON('dhakaiya_smoke_reviews', []);
     }
 
     runAdminCloudOp((token) => clearDataScopeCloud(scope, token));
@@ -1424,6 +1384,7 @@ export default function App() {
 
   const handleRestoreSampleData = () => {
     const sampleProducts = getInitializedProducts();
+    INITIAL_ONLINE_ORDERS.forEach((o) => knownOrderIdsRef.current.add(o.orderId));
     setProducts(sampleProducts);
     setOrders(INITIAL_ONLINE_ORDERS);
     setCoupons(INITIAL_COUPONS);
@@ -1474,6 +1435,7 @@ export default function App() {
       }
       if (Array.isArray(parsed.orders)) {
         nextOrders = parsed.orders.filter(isValidOrder);
+        nextOrders.forEach((o) => knownOrderIdsRef.current.add(o.orderId));
         setOrders(nextOrders);
       }
       if (Array.isArray(parsed.customers)) {
