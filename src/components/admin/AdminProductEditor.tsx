@@ -43,6 +43,36 @@ const FLAVOR_PROFILES: FlavorProfile[] = [
   'Candy & Sweet'
 ];
 
+const QUICK_COMPATIBLE_POD_SERIES = [
+  'Caliburn G3 / GPP Pod',
+  'Caliburn GPP/ALPHA Pod',
+  'Caliburn G / G2 Coil',
+  'Caliburn A2 / A3 Pod',
+  'Vaporesso XROS Series Pod',
+  'Vaporesso GTX Coil',
+  'OXVA Xlim V2 / V3 / EZ Pod',
+  'Voopoo Argus Top-Fill Pod',
+  'Voopoo PnP / PnP-X Coil',
+  'Voopoo ITO Coil',
+  'Geekvape Q Pod',
+  'Geekvape B-Series Coil',
+  'Lost Vape Ursa V2 Pod',
+  'Smok Novo / Novo 2X Pod',
+  'Smok RPM / LP1 Coil'
+];
+
+const QUICK_COMPATIBLE_DEVICES = [
+  'Uwell Caliburn G3 / G3 Lite / G3 Pro',
+  'Uwell Caliburn G / G2 / GK2',
+  'Vaporesso XROS 3 / XROS 4 / XROS Pro',
+  'OXVA Xlim Pro / Pro 2 / SQ Pro / Go',
+  'Voopoo Argus G2 / P2 / A / Z',
+  'Voopoo Drag S / Drag X / Drag S2',
+  'Geekvape Sonder Q / Wenax Q / Q2',
+  'Lost Vape Ursa Nano / Nano Pro / Baby',
+  'Smok Novo 2 / Novo 2X / Novo Master'
+];
+
 const DEFAULT_PLACEHOLDER_IMAGE =
   'https://images.unsplash.com/photo-1527661591475-527312dd65f5?auto=format&fit=crop&w=800&q=80';
 
@@ -254,6 +284,22 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       )
     );
 
+  const toggleCommaListItem = (
+    currentText: string,
+    setText: React.Dispatch<React.SetStateAction<string>>,
+    item: string
+  ) => {
+    const currentItems = parseCommaList(currentText);
+    const exists = currentItems.some((v) => v.toLowerCase() === item.toLowerCase());
+    const nextItems = exists
+      ? currentItems.filter((v) => v.toLowerCase() !== item.toLowerCase())
+      : [...currentItems, item];
+    setText(nextItems.join(', '));
+  };
+
+  const selectedCompatibleSeries = parseCommaList(compatibleSeriesText);
+  const selectedCompatibleDevices = parseCommaList(compatibleDevicesText);
+
   const handleColorOptionsChange = (nextText: string) => {
     setColorOptionsText(nextText);
     const activeSet = new Set(parseCommaList(nextText));
@@ -291,10 +337,13 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         maxHeight: 900,
         quality: 0.8
       });
-      const approxKB = Math.max(1, Math.round((compressed.length * 0.75) / 1024));
       setMainImage(compressed);
-      setImageUrlInput('');
-      setPhotoStatus(`Photo ready (${approxKB} KB) — will save to local storage with this product.`);
+      setImageUrlInput(compressed.startsWith('data:') ? '' : compressed);
+      setPhotoStatus(
+        compressed.startsWith('http')
+          ? 'Photo uploaded to Supabase Storage!'
+          : `Photo ready (${Math.max(1, Math.round((compressed.length * 0.75) / 1024))} KB).`
+      );
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload photo.');
     } finally {
@@ -318,7 +367,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         uploaded.push(compressed);
       }
       setGalleryImages((prev) => [...prev, ...uploaded].slice(0, 8));
-      setPhotoStatus(`Added ${uploaded.length} gallery photo(s) — saved to local storage when you save.`);
+      setPhotoStatus(`Added ${uploaded.length} gallery photo(s).`);
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload gallery photos.');
     } finally {
@@ -575,7 +624,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
                 <ImageIcon className="w-4 h-4" />
-                Product Image Upload (Saved in Local Storage)
+                Product Image Upload (Supabase Storage)
               </h4>
               <div className="flex items-center gap-2 text-[11px] text-neutral-400 font-mono">
                 <HardDrive className="w-3.5 h-3.5 text-amber-400" />
@@ -1328,9 +1377,54 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     type="text"
                     value={compatibleSeriesText}
                     onChange={(e) => setCompatibleSeriesText(e.target.value)}
-                    placeholder="e.g. Caliburn G3 Pods, XROS Series Pods"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    placeholder="e.g. Caliburn G3 / GPP Pod, Vaporesso XROS Series Pod"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+
+                  <div className="mt-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                        Quick Select Compatible Pods / Coils
+                      </span>
+                      {selectedCompatibleSeries.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setCompatibleSeriesText('')}
+                          className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {QUICK_COMPATIBLE_POD_SERIES.map((series) => {
+                        const isSelected = selectedCompatibleSeries.some(
+                          (item) => item.toLowerCase() === series.toLowerCase()
+                        );
+                        return (
+                          <button
+                            key={series}
+                            type="button"
+                            onClick={() =>
+                              toggleCommaListItem(
+                                compatibleSeriesText,
+                                setCompatibleSeriesText,
+                                series
+                              )
+                            }
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+                                : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-neutral-700 hover:text-white'
+                            }`}
+                          >
+                            {isSelected ? '✓ ' : '+ '}
+                            {series}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -1439,8 +1533,53 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     value={compatibleDevicesText}
                     onChange={(e) => setCompatibleDevicesText(e.target.value)}
                     placeholder="e.g. Vaporesso XROS 3, XROS 4, XROS Pro"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+
+                  <div className="mt-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                        Quick Select Compatible Devices
+                      </span>
+                      {selectedCompatibleDevices.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setCompatibleDevicesText('')}
+                          className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {QUICK_COMPATIBLE_DEVICES.map((device) => {
+                        const isSelected = selectedCompatibleDevices.some(
+                          (item) => item.toLowerCase() === device.toLowerCase()
+                        );
+                        return (
+                          <button
+                            key={device}
+                            type="button"
+                            onClick={() =>
+                              toggleCommaListItem(
+                                compatibleDevicesText,
+                                setCompatibleDevicesText,
+                                device
+                              )
+                            }
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+                                : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-neutral-700 hover:text-white'
+                            }`}
+                          >
+                            {isSelected ? '✓ ' : '+ '}
+                            {device}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
