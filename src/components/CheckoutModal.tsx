@@ -1130,7 +1130,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         Send Money to bKash ({payments.bkashAccountType}):
                       </span>
                       <div className="flex items-center gap-2 bg-neutral-900 px-2.5 py-1 rounded-lg border border-neutral-800">
-                        <span className="font-mono text-xs font-bold text-amber-400">
+                        <span className="font-mono text-xs font-bold text-amber-400 allow-select">
                           {payments.bkashNumber}
                         </span>
                         <button
@@ -1206,16 +1206,18 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] bg-neutral-900/90 p-3 rounded-xl border border-neutral-800">
                       <div>
                         <span className="text-neutral-500 block">Bank Name</span>
-                        <span className="text-white font-bold">{payments.bankName}</span>
+                        <span className="text-white font-bold allow-select">{payments.bankName}</span>
                       </div>
                       <div>
                         <span className="text-neutral-500 block">Account Name</span>
-                        <span className="text-white font-bold">{payments.bankAccountName}</span>
+                        <span className="text-white font-bold allow-select">
+                          {payments.bankAccountName}
+                        </span>
                       </div>
                       <div>
                         <span className="text-neutral-500 block">Account Number</span>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-amber-400 font-mono font-bold">
+                          <span className="text-amber-400 font-mono font-bold allow-select">
                             {payments.bankAccountNumber}
                           </span>
                           <button
@@ -1235,9 +1237,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       <div>
                         <span className="text-neutral-500 block">Branch & Routing</span>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-neutral-200">{payments.bankBranch}</span>
+                          <span className="text-neutral-200 allow-select">
+                            {payments.bankBranch}
+                          </span>
                           {payments.bankRoutingNumber && (
-                            <span className="font-mono text-sky-300">
+                            <span className="font-mono text-sky-300 allow-select">
                               (#{payments.bankRoutingNumber})
                             </span>
                           )}
@@ -1415,7 +1419,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                   {appliedCoupon && (
                     <div className="flex items-center justify-between text-xs text-emerald-400 mt-1.5">
-                      <span>✓ Coupon &apos;{appliedCoupon}&apos; applied!</span>
+                      <span>
+                        ✓ Coupon &apos;<span className="allow-select">{appliedCoupon}</span>&apos;
+                        applied!
+                      </span>
                       <button
                         type="button"
                         onClick={() => setAppliedCoupon(null)}
