@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   X,
   Upload,
@@ -15,7 +15,9 @@ import {
   Tag,
   HardDrive,
   RotateCcw,
-  Wand2
+  Wand2,
+  FileClock,
+  Trash2
 } from 'lucide-react';
 import { Product, NicotineStrength, FlavorProfile } from '../../types';
 import { compressImageFileToDataUrl, isValidImageSource } from '../../utils/imageUpload';
@@ -26,6 +28,53 @@ export interface AdminProductEditorProps {
   product: Product | null;
   onClose: () => void;
   onSave: (product: Product, isNew: boolean) => void;
+}
+
+interface ProductEditorDraft {
+  savedAt: string;
+  name: string;
+  brand: string;
+  category: Product['category'];
+  sku: string;
+  price: number;
+  originalPrice: string;
+  costPrice: number;
+  stockCount: number;
+  minStockAlert: number;
+  inStock: boolean;
+  isBestSeller: boolean;
+  isNewArrival: boolean;
+  rating: number;
+  reviewCount: number;
+  mainImage: string;
+  imageUrlInput: string;
+  galleryImages: string[];
+  description: string;
+  features: string[];
+  strengthOptions: NicotineStrength[];
+  bottleSize: string;
+  vgPgRatio: string;
+  flavorProfile: FlavorProfile;
+  flavorNotesText: string;
+  deviceType: NonNullable<Product['deviceType']>;
+  batteryCapacity: string;
+  maxWattage: string;
+  screenDisplay: string;
+  chargingPort: string;
+  colorOptionsText: string;
+  colorImagesMap: Record<string, string>;
+  colorStockMap: Record<string, number>;
+  compatibleSeriesText: string;
+  puffCount: string;
+  eLiquidCapacity: string;
+  coilType: string;
+  nicotinePercentage: string;
+  resistanceText: string;
+  packSize: string;
+  compatibleDevicesText: string;
+  cottonType: string;
+  wickingSpeed: string;
+  heatResistance: string;
 }
 
 const ALL_STRENGTHS: NicotineStrength[] = [
@@ -77,6 +126,9 @@ const QUICK_COMPATIBLE_DEVICES = [
 const DEFAULT_PLACEHOLDER_IMAGE =
   'https://images.unsplash.com/photo-1527661591475-527312dd65f5?auto=format&fit=crop&w=800&q=80';
 
+const getDraftStorageKey = (product: Product | null) =>
+  product?.id ? `dhakaiya_product_draft_${product.id}` : 'dhakaiya_product_draft_new';
+
 export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   isOpen,
   product,
@@ -84,8 +136,10 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   onSave
 }) => {
   const isNew = !product;
+  const draftKey = getDraftStorageKey(product);
   const mainFileInputRef = useRef<HTMLInputElement>(null);
   const galleryFileInputRef = useRef<HTMLInputElement>(null);
+  const isHydratingRef = useRef<boolean>(true);
 
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
@@ -150,69 +204,65 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [heatResistance, setHeatResistance] = useState('High Temperature');
 
   const [formError, setFormError] = useState<string | null>(null);
+  const [restoredDraftTime, setRestoredDraftTime] = useState<string | null>(null);
+  const [lastDraftSavedAt, setLastDraftSavedAt] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setFormError(null);
-    setPhotoError(null);
-    setPhotoStatus(null);
-    setStorageInfo(getLocalStorageUsage());
+  const loadBaseFields = useCallback((sourceProduct: Product | null) => {
+    if (sourceProduct) {
+      setName(sourceProduct.name || '');
+      setBrand(sourceProduct.brand || '');
+      setCategory(sourceProduct.category || 'nicsalts');
+      setSku(sourceProduct.sku || '');
+      setPrice(sourceProduct.price ?? 0);
+      setOriginalPrice(sourceProduct.originalPrice ? String(sourceProduct.originalPrice) : '');
+      setCostPrice(sourceProduct.costPrice ?? Math.round((sourceProduct.price || 0) * 0.68));
+      setStockCount(sourceProduct.stockCount ?? (sourceProduct.inStock ? 20 : 0));
+      setMinStockAlert(sourceProduct.minStockAlert ?? 8);
+      setInStock(sourceProduct.inStock ?? true);
+      setIsBestSeller(Boolean(sourceProduct.isBestSeller));
+      setIsNewArrival(Boolean(sourceProduct.isNewArrival));
+      setRating(sourceProduct.rating ?? 4.9);
+      setReviewCount(sourceProduct.reviewCount ?? 1);
 
-    if (product) {
-      setName(product.name || '');
-      setBrand(product.brand || '');
-      setCategory(product.category || 'nicsalts');
-      setSku(product.sku || '');
-      setPrice(product.price ?? 0);
-      setOriginalPrice(product.originalPrice ? String(product.originalPrice) : '');
-      setCostPrice(product.costPrice ?? Math.round((product.price || 0) * 0.68));
-      setStockCount(product.stockCount ?? (product.inStock ? 20 : 0));
-      setMinStockAlert(product.minStockAlert ?? 8);
-      setInStock(product.inStock ?? true);
-      setIsBestSeller(Boolean(product.isBestSeller));
-      setIsNewArrival(Boolean(product.isNewArrival));
-      setRating(product.rating ?? 4.9);
-      setReviewCount(product.reviewCount ?? 1);
-
-      const primaryImg = product.image || DEFAULT_PLACEHOLDER_IMAGE;
+      const primaryImg = sourceProduct.image || DEFAULT_PLACEHOLDER_IMAGE;
       setMainImage(primaryImg);
       setImageUrlInput(primaryImg.startsWith('data:') ? '' : primaryImg);
-      const extras = (product.images || []).filter((img) => img && img !== primaryImg);
+      const extras = (sourceProduct.images || []).filter((img) => img && img !== primaryImg);
       setGalleryImages(extras);
       setGalleryUrlInput('');
 
-      setDescription(product.description || '');
-      setFeatures(Array.isArray(product.features) ? [...product.features] : []);
+      setDescription(sourceProduct.description || '');
+      setFeatures(Array.isArray(sourceProduct.features) ? [...sourceProduct.features] : []);
       setNewFeature('');
 
-      setStrengthOptions(product.strengthOptions || []);
-      setBottleSize(product.bottleSize || '');
-      setVgPgRatio(product.vgPgRatio || '');
-      setFlavorProfile(product.flavorProfile || 'Icy Fruit');
-      setFlavorNotesText((product.flavorNotes || []).join(', '));
+      setStrengthOptions(sourceProduct.strengthOptions || []);
+      setBottleSize(sourceProduct.bottleSize || '');
+      setVgPgRatio(sourceProduct.vgPgRatio || '');
+      setFlavorProfile(sourceProduct.flavorProfile || 'Icy Fruit');
+      setFlavorNotesText((sourceProduct.flavorNotes || []).join(', '));
 
-      setDeviceType(product.deviceType || 'Pod System');
-      setBatteryCapacity(product.batteryCapacity || '');
-      setMaxWattage(product.maxWattage || '');
-      setScreenDisplay(product.screenDisplay || '');
-      setChargingPort(product.chargingPort || '');
-      setColorOptionsText((product.colorOptions || []).join(', '));
-      setColorImagesMap(product.colorImages ? { ...product.colorImages } : {});
-      setColorStockMap(product.colorStock ? { ...product.colorStock } : {});
-      setCompatibleSeriesText((product.compatibleSeries || []).join(', '));
+      setDeviceType(sourceProduct.deviceType || 'Pod System');
+      setBatteryCapacity(sourceProduct.batteryCapacity || '');
+      setMaxWattage(sourceProduct.maxWattage || '');
+      setScreenDisplay(sourceProduct.screenDisplay || '');
+      setChargingPort(sourceProduct.chargingPort || '');
+      setColorOptionsText((sourceProduct.colorOptions || []).join(', '));
+      setColorImagesMap(sourceProduct.colorImages ? { ...sourceProduct.colorImages } : {});
+      setColorStockMap(sourceProduct.colorStock ? { ...sourceProduct.colorStock } : {});
+      setCompatibleSeriesText((sourceProduct.compatibleSeries || []).join(', '));
 
-      setPuffCount(product.puffCount ? String(product.puffCount) : '');
-      setELiquidCapacity(product.eLiquidCapacity || '');
-      setCoilType(product.coilType || '');
-      setNicotinePercentage(product.nicotinePercentage || '');
+      setPuffCount(sourceProduct.puffCount ? String(sourceProduct.puffCount) : '');
+      setELiquidCapacity(sourceProduct.eLiquidCapacity || '');
+      setCoilType(sourceProduct.coilType || '');
+      setNicotinePercentage(sourceProduct.nicotinePercentage || '');
 
-      setResistanceText((product.resistanceOptions || []).join(', '));
-      setPackSize(product.packSize || '');
-      setCompatibleDevicesText((product.compatibleDevices || []).join(', '));
+      setResistanceText((sourceProduct.resistanceOptions || []).join(', '));
+      setPackSize(sourceProduct.packSize || '');
+      setCompatibleDevicesText((sourceProduct.compatibleDevices || []).join(', '));
 
-      setCottonType(product.cottonType || '');
-      setWickingSpeed(product.wickingSpeed || '');
-      setHeatResistance(product.heatResistance || '');
+      setCottonType(sourceProduct.cottonType || '');
+      setWickingSpeed(sourceProduct.wickingSpeed || '');
+      setHeatResistance(sourceProduct.heatResistance || '');
     } else {
       setName('');
       setBrand('');
@@ -271,7 +321,240 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setWickingSpeed('Ultra Fast');
       setHeatResistance('High Temperature');
     }
-  }, [isOpen, product]);
+  }, []);
+
+  const clearDraft = useCallback(() => {
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {
+      // Ignore storage errors
+    }
+    setRestoredDraftTime(null);
+    setLastDraftSavedAt(null);
+  }, [draftKey]);
+
+  const handleDiscardDraft = () => {
+    isHydratingRef.current = true;
+    clearDraft();
+    loadBaseFields(product);
+    setTimeout(() => {
+      isHydratingRef.current = false;
+    }, 50);
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    isHydratingRef.current = true;
+    setFormError(null);
+    setPhotoError(null);
+    setPhotoStatus(null);
+    setRestoredDraftTime(null);
+    setLastDraftSavedAt(null);
+    setStorageInfo(getLocalStorageUsage());
+
+    loadBaseFields(product);
+
+    try {
+      const rawDraft = localStorage.getItem(draftKey);
+      if (rawDraft) {
+        const draft = JSON.parse(rawDraft) as Partial<ProductEditorDraft>;
+        if (draft && typeof draft === 'object') {
+          if (typeof draft.name === 'string') setName(draft.name);
+          if (typeof draft.brand === 'string') setBrand(draft.brand);
+          if (draft.category) setCategory(draft.category);
+          if (typeof draft.sku === 'string') setSku(draft.sku);
+          if (typeof draft.price === 'number') setPrice(draft.price);
+          if (typeof draft.originalPrice === 'string') setOriginalPrice(draft.originalPrice);
+          if (typeof draft.costPrice === 'number') setCostPrice(draft.costPrice);
+          if (typeof draft.stockCount === 'number') setStockCount(draft.stockCount);
+          if (typeof draft.minStockAlert === 'number') setMinStockAlert(draft.minStockAlert);
+          if (typeof draft.inStock === 'boolean') setInStock(draft.inStock);
+          if (typeof draft.isBestSeller === 'boolean') setIsBestSeller(draft.isBestSeller);
+          if (typeof draft.isNewArrival === 'boolean') setIsNewArrival(draft.isNewArrival);
+          if (typeof draft.rating === 'number') setRating(draft.rating);
+          if (typeof draft.reviewCount === 'number') setReviewCount(draft.reviewCount);
+          if (typeof draft.mainImage === 'string' && draft.mainImage) setMainImage(draft.mainImage);
+          if (typeof draft.imageUrlInput === 'string') setImageUrlInput(draft.imageUrlInput);
+          if (Array.isArray(draft.galleryImages)) setGalleryImages(draft.galleryImages);
+          if (typeof draft.description === 'string') setDescription(draft.description);
+          if (Array.isArray(draft.features)) setFeatures(draft.features);
+          if (Array.isArray(draft.strengthOptions)) setStrengthOptions(draft.strengthOptions);
+          if (typeof draft.bottleSize === 'string') setBottleSize(draft.bottleSize);
+          if (typeof draft.vgPgRatio === 'string') setVgPgRatio(draft.vgPgRatio);
+          if (draft.flavorProfile) setFlavorProfile(draft.flavorProfile);
+          if (typeof draft.flavorNotesText === 'string') setFlavorNotesText(draft.flavorNotesText);
+          if (draft.deviceType) setDeviceType(draft.deviceType);
+          if (typeof draft.batteryCapacity === 'string') setBatteryCapacity(draft.batteryCapacity);
+          if (typeof draft.maxWattage === 'string') setMaxWattage(draft.maxWattage);
+          if (typeof draft.screenDisplay === 'string') setScreenDisplay(draft.screenDisplay);
+          if (typeof draft.chargingPort === 'string') setChargingPort(draft.chargingPort);
+          if (typeof draft.colorOptionsText === 'string') setColorOptionsText(draft.colorOptionsText);
+          if (draft.colorImagesMap && typeof draft.colorImagesMap === 'object') {
+            setColorImagesMap(draft.colorImagesMap);
+          }
+          if (draft.colorStockMap && typeof draft.colorStockMap === 'object') {
+            setColorStockMap(draft.colorStockMap);
+          }
+          if (typeof draft.compatibleSeriesText === 'string') {
+            setCompatibleSeriesText(draft.compatibleSeriesText);
+          }
+          if (typeof draft.puffCount === 'string') setPuffCount(draft.puffCount);
+          if (typeof draft.eLiquidCapacity === 'string') setELiquidCapacity(draft.eLiquidCapacity);
+          if (typeof draft.coilType === 'string') setCoilType(draft.coilType);
+          if (typeof draft.nicotinePercentage === 'string') {
+            setNicotinePercentage(draft.nicotinePercentage);
+          }
+          if (typeof draft.resistanceText === 'string') setResistanceText(draft.resistanceText);
+          if (typeof draft.packSize === 'string') setPackSize(draft.packSize);
+          if (typeof draft.compatibleDevicesText === 'string') {
+            setCompatibleDevicesText(draft.compatibleDevicesText);
+          }
+          if (typeof draft.cottonType === 'string') setCottonType(draft.cottonType);
+          if (typeof draft.wickingSpeed === 'string') setWickingSpeed(draft.wickingSpeed);
+          if (typeof draft.heatResistance === 'string') setHeatResistance(draft.heatResistance);
+
+          const formattedTime = draft.savedAt
+            ? new Date(draft.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : 'earlier';
+          setRestoredDraftTime(formattedTime);
+          setLastDraftSavedAt(formattedTime);
+        }
+      }
+    } catch {
+      // Ignore corrupt draft
+    }
+
+    const timer = window.setTimeout(() => {
+      isHydratingRef.current = false;
+    }, 100);
+
+    return () => window.clearTimeout(timer);
+  }, [isOpen, product, draftKey, loadBaseFields]);
+
+  // Auto-save draft whenever any field changes
+  useEffect(() => {
+    if (!isOpen || isHydratingRef.current) return;
+
+    // Avoid creating an empty draft for a brand new product before anything is typed
+    const hasMeaningfulInput =
+      !isNew ||
+      name.trim().length > 0 ||
+      brand.trim().length > 0 ||
+      description.trim().length > 0 ||
+      mainImage !== DEFAULT_PLACEHOLDER_IMAGE ||
+      galleryImages.length > 0 ||
+      Object.keys(colorImagesMap).length > 0;
+
+    if (!hasMeaningfulInput) return;
+
+    const timer = window.setTimeout(() => {
+      const now = new Date();
+      const draftPayload: ProductEditorDraft = {
+        savedAt: now.toISOString(),
+        name,
+        brand,
+        category,
+        sku,
+        price,
+        originalPrice,
+        costPrice,
+        stockCount,
+        minStockAlert,
+        inStock,
+        isBestSeller,
+        isNewArrival,
+        rating,
+        reviewCount,
+        mainImage,
+        imageUrlInput,
+        galleryImages,
+        description,
+        features,
+        strengthOptions,
+        bottleSize,
+        vgPgRatio,
+        flavorProfile,
+        flavorNotesText,
+        deviceType,
+        batteryCapacity,
+        maxWattage,
+        screenDisplay,
+        chargingPort,
+        colorOptionsText,
+        colorImagesMap,
+        colorStockMap,
+        compatibleSeriesText,
+        puffCount,
+        eLiquidCapacity,
+        coilType,
+        nicotinePercentage,
+        resistanceText,
+        packSize,
+        compatibleDevicesText,
+        cottonType,
+        wickingSpeed,
+        heatResistance
+      };
+
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(draftPayload));
+        setLastDraftSavedAt(
+          now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        );
+      } catch {
+        // Ignore if browser storage quota is exceeded
+      }
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    isOpen,
+    isNew,
+    draftKey,
+    name,
+    brand,
+    category,
+    sku,
+    price,
+    originalPrice,
+    costPrice,
+    stockCount,
+    minStockAlert,
+    inStock,
+    isBestSeller,
+    isNewArrival,
+    rating,
+    reviewCount,
+    mainImage,
+    imageUrlInput,
+    galleryImages,
+    description,
+    features,
+    strengthOptions,
+    bottleSize,
+    vgPgRatio,
+    flavorProfile,
+    flavorNotesText,
+    deviceType,
+    batteryCapacity,
+    maxWattage,
+    screenDisplay,
+    chargingPort,
+    colorOptionsText,
+    colorImagesMap,
+    colorStockMap,
+    compatibleSeriesText,
+    puffCount,
+    eLiquidCapacity,
+    coilType,
+    nicotinePercentage,
+    resistanceText,
+    packSize,
+    compatibleDevicesText,
+    cottonType,
+    wickingSpeed,
+    heatResistance
+  ]);
 
   if (!isOpen) return null;
 
@@ -667,6 +950,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       heatResistance: category === 'cotton' ? heatResistance.trim() || undefined : undefined
     };
 
+    clearDraft();
     onSave(builtProduct, isNew);
     onClose();
   };
@@ -690,8 +974,13 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               <Package className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black text-white">
-                {isNew ? 'Add New Product & Photos' : `Edit Product: ${product?.name}`}
+              <h3 className="text-base font-black text-white flex items-center gap-2">
+                <span>{isNew ? 'Add New Product & Photos' : `Edit Product: ${product?.name}`}</span>
+                {lastDraftSavedAt && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold">
+                    Draft saved {lastDraftSavedAt}
+                  </span>
+                )}
               </h3>
               <p className="text-[11px] text-neutral-400">
                 Upload product photos, color stock & photos, pricing, stock & specs
@@ -708,6 +997,26 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
+          {restoredDraftTime && (
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200">
+              <div className="flex items-center gap-2">
+                <FileClock className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                <span>
+                  <strong>Draft restored</strong> from {restoredDraftTime} — continue right where
+                  you left off.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleDiscardDraft}
+                className="px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-red-500/20 border border-neutral-700 hover:border-red-500/40 text-red-300 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 className="w-3 h-3" />
+                Discard Draft
+              </button>
+            </div>
+          )}
+
           {formError && (
             <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-semibold">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
