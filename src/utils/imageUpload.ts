@@ -11,6 +11,25 @@ export interface CompressImageOptions {
   quality?: number;
 }
 
+/**
+ * Validates whether a string is a usable image URL, relative path, blob URL, or data URI.
+ */
+export const isValidImageSource = (src?: string | null): boolean => {
+  if (typeof src !== 'string') return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+
+  return (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('blob:') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('./') ||
+    trimmed.startsWith('../')
+  );
+};
+
 const blobToDataUrl = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
