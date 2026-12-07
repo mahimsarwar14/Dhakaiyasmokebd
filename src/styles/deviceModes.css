@@ -47,3 +47,34 @@ html[data-device='desktop'] ::-webkit-scrollbar-thumb {
 html[data-device='desktop'] ::-webkit-scrollbar-thumb:hover {
   background: #f59e0b;
 }
+
+/* ==================== TEXT SELECTION & IMAGE PROTECTION ==================== */
+/* Disable text selection & mobile long-press menu across the site */
+body,
+body * {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Keep form fields & explicitly marked copyable items (bKash/Nagad, Order ID, Promo Code) selectable */
+input,
+textarea,
+select,
+[contenteditable='true'],
+.allow-select,
+.allow-select * {
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+
+/* Prevent dragging/saving product images */
+img {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
