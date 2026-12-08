@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  X, 
-  Star, 
-  ShoppingBag, 
-  MessageCircle, 
-  ShieldCheck, 
-  Truck, 
-  Check, 
+import {
+  X,
+  Star,
+  ShoppingBag,
+  MessageCircle,
+  ShieldCheck,
+  Truck,
+  Check,
   CheckCircle2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -64,6 +64,16 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   const closeTimerRef = useRef<number | null>(null);
 
   const allImages = getProductGalleryImages(product);
+
+  // Lock background page scroll while modal is open (prevents mobile double-scroll)
+  useEffect(() => {
+    if (!product) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [product]);
 
   useEffect(() => {
     if (closeTimerRef.current !== null) {
@@ -143,7 +153,8 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   };
 
   const handleWhatsAppOrder = () => {
-    let msg = `*${storeName} - Quick Order Inquiry*\n\n` +
+    let msg =
+      `*${storeName} - Quick Order Inquiry*\n\n` +
       `Product: ${product.name}\n` +
       `Category: ${(product.category || 'product').toUpperCase()}\n` +
       `Price: ৳${product.price} x ${quantity} = ৳${product.price * quantity}\n`;
@@ -159,65 +170,55 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div 
+      <div
         id="quick-view-backdrop"
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto"
+        className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-black/85 backdrop-blur-md"
         onClick={onClose}
       >
         <motion.div
           id="quick-view-modal"
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, y: 24, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 24, scale: 0.98 }}
           transition={{ duration: 0.2 }}
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-3xl my-8 bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden text-neutral-100"
+          className="relative w-full max-w-4xl h-[92dvh] md:h-auto md:max-h-[90vh] bg-neutral-900 border-t md:border border-neutral-800 rounded-t-2xl md:rounded-2xl shadow-2xl overflow-hidden text-neutral-100 flex flex-col"
         >
-          {/* Close button */}
+          {/* Mobile Top Bar (fixed, never scrolls off-screen) */}
+          <div className="md:hidden flex items-center justify-between px-4 py-3 bg-neutral-950 border-b border-neutral-800 flex-shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-black flex-shrink-0">
+                {product.brand}
+              </span>
+              <span className="text-xs font-bold text-white truncate">{product.name}</span>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close product details"
+              className="p-1.5 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700 cursor-pointer flex-shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Desktop Close Button */}
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 z-10 p-2 rounded-full bg-neutral-800/80 hover:bg-neutral-700 text-neutral-400 hover:text-white border border-neutral-700 transition-colors cursor-pointer"
+            aria-label="Close product details"
+            className="hidden md:flex absolute top-4 right-4 z-10 p-2 rounded-full bg-neutral-800/80 hover:bg-neutral-700 text-neutral-400 hover:text-white border border-neutral-700 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <div className="grid grid-cols-1 md:grid-cols-2">
+          {/* Main Content: single smooth scroll on Mobile, split 2-column on PC */}
+          <div className="flex-1 overflow-y-auto overscroll-contain md:overflow-hidden grid grid-cols-1 md:grid-cols-2">
             {/* Left Image Column */}
-            <div className="relative bg-neutral-950 flex flex-col items-center justify-center p-6 border-b md:border-b-0 md:border-r border-neutral-800 gap-3">
-              <div className="w-full aspect-square flex items-center justify-center">
-                <img
-                  src={currentImg}
-                  alt={selectedColor ? `${product.name} - ${selectedColor}` : product.name}
-                  onError={handleImageFallback}
-                  className="w-full h-full max-h-80 object-contain rounded-xl"
-                />
-              </div>
-              {allImages.length > 1 && (
-                <div className="flex items-center gap-2 overflow-x-auto max-w-full py-1">
-                  {allImages.map((imgSrc, idx) => (
-                    <button
-                      key={`${idx}-${imgSrc.slice(0, 20)}`}
-                      type="button"
-                      onClick={() => setActiveImageIndex(idx)}
-                      className={`w-12 h-12 rounded-lg overflow-hidden border-2 flex-shrink-0 cursor-pointer transition-all ${
-                        activeImageIndex === idx
-                          ? 'border-amber-400 scale-105'
-                          : 'border-neutral-800 opacity-70 hover:opacity-100'
-                      }`}
-                    >
-                      <img
-                        src={imgSrc || FALLBACK_PRODUCT_IMAGE}
-                        alt={`${product.name} view ${idx + 1}`}
-                        onError={handleImageFallback}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="absolute top-4 left-4 flex flex-col gap-1">
-                <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500 text-black">
+            <div className="relative bg-neutral-950 flex flex-col items-center justify-center p-4 sm:p-6 border-b md:border-b-0 md:border-r border-neutral-800 gap-3">
+              {/* Desktop Brand & Stock Badges */}
+              <div className="hidden md:flex absolute top-4 left-4 z-10 flex-col gap-1">
+                <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500 text-black w-fit">
                   {product.brand}
                 </span>
                 {!product.inStock ? (
@@ -235,10 +236,68 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                   </span>
                 )}
               </div>
+
+              {/* Bounded Image Container: never crops tall devices */}
+              <div className="w-full h-64 sm:h-72 md:h-80 rounded-xl bg-white/95 p-3 flex items-center justify-center overflow-hidden">
+                <img
+                  src={currentImg}
+                  alt={selectedColor ? `${product.name} - ${selectedColor}` : product.name}
+                  onError={handleImageFallback}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+
+              {/* Mobile Stock Status Pill */}
+              <div className="md:hidden w-full flex items-center justify-between">
+                {!product.inStock ? (
+                  <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
+                    Restocking Soon
+                  </span>
+                ) : isSelectedColorOutOfStock ? (
+                  <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
+                    Color Out of Stock
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" />
+                    In Stock in Dhaka
+                  </span>
+                )}
+                {allImages.length > 1 && (
+                  <span className="text-[11px] text-neutral-500 font-mono">
+                    {activeImageIndex + 1} / {allImages.length}
+                  </span>
+                )}
+              </div>
+
+              {/* Gallery Thumbnails */}
+              {allImages.length > 1 && (
+                <div className="flex items-center gap-2 overflow-x-auto max-w-full py-1">
+                  {allImages.map((imgSrc, idx) => (
+                    <button
+                      key={`${idx}-${imgSrc.slice(0, 20)}`}
+                      type="button"
+                      onClick={() => setActiveImageIndex(idx)}
+                      className={`w-12 h-12 rounded-lg overflow-hidden border-2 flex-shrink-0 bg-white/95 p-0.5 cursor-pointer transition-all ${
+                        activeImageIndex === idx
+                          ? 'border-amber-400 scale-105'
+                          : 'border-neutral-800 opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      <img
+                        src={imgSrc || FALLBACK_PRODUCT_IMAGE}
+                        alt={`${product.name} view ${idx + 1}`}
+                        onError={handleImageFallback}
+                        className="w-full h-full object-contain"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Right Details Column */}
-            <div className="p-6 sm:p-7 flex flex-col justify-between space-y-5 max-h-[80vh] overflow-y-auto">
+            <div className="p-4 sm:p-6 md:p-7 flex flex-col justify-between space-y-5 md:max-h-[88vh] md:overflow-y-auto">
               <div className="space-y-4">
                 {/* Header */}
                 <div>
@@ -248,7 +307,9 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                     <div className="flex items-center gap-1 text-amber-400">
                       <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                       <span>{product.rating}</span>
-                      <span className="text-neutral-500 font-normal">({product.reviewCount} reviews)</span>
+                      <span className="text-neutral-500 font-normal">
+                        ({product.reviewCount} reviews)
+                      </span>
                     </div>
                   </div>
                   <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug">
@@ -274,7 +335,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 </div>
 
                 {/* Description */}
-                <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed whitespace-pre-line">
                   {product.description}
                 </p>
 
@@ -296,14 +357,17 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 )}
 
                 {/* Flavor Notes */}
-                {product.flavorNotes && (
+                {product.flavorNotes && product.flavorNotes.length > 0 && (
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold uppercase text-neutral-400">
                       Flavor Notes:
                     </label>
                     <div className="flex flex-wrap gap-1.5">
                       {product.flavorNotes.map((note) => (
-                        <span key={note} className="px-2.5 py-1 rounded-lg text-xs bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                        <span
+                          key={note}
+                          className="px-2.5 py-1 rounded-lg text-xs bg-amber-500/10 text-amber-300 border border-amber-500/20"
+                        >
                           {note}
                         </span>
                       ))}
@@ -355,7 +419,9 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                           }`}
                         >
                           <span>{res}</span>
-                          {selectedResistance === res && <Check className="w-4 h-4 text-amber-400" />}
+                          {selectedResistance === res && (
+                            <Check className="w-4 h-4 text-amber-400" />
+                          )}
                         </button>
                       ))}
                     </div>
@@ -367,7 +433,9 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                   <div className="space-y-2">
                     <label className="text-xs font-bold uppercase text-neutral-300">
                       Color Edition:{' '}
-                      <span className={isSelectedColorOutOfStock ? 'text-red-400' : 'text-amber-400'}>
+                      <span
+                        className={isSelectedColorOutOfStock ? 'text-red-400' : 'text-amber-400'}
+                      >
                         {selectedColor}
                       </span>
                       {selectedColorStock !== undefined && selectedColorStock > 0 && (
@@ -389,7 +457,13 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                             key={color}
                             type="button"
                             onClick={() => handleSelectColor(color)}
-                            title={colorOut ? `${color} — Out of Stock` : colorQty !== undefined ? `${color} (${colorQty} left)` : color}
+                            title={
+                              colorOut
+                                ? `${color} — Out of Stock`
+                                : colorQty !== undefined
+                                ? `${color} (${colorQty} left)`
+                                : color
+                            }
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all cursor-pointer ${
                               selectedColor === color
                                 ? colorOut
@@ -423,14 +497,17 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 )}
 
                 {/* Device Compatibility List */}
-                {product.compatibleDevices && (
+                {product.compatibleDevices && product.compatibleDevices.length > 0 && (
                   <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800">
                     <span className="text-[11px] font-bold uppercase text-amber-400 block mb-1">
                       Guaranteed Compatible With:
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {product.compatibleDevices.map((d) => (
-                        <span key={d} className="px-2 py-0.5 text-[11px] bg-neutral-800 text-neutral-300 rounded">
+                        <span
+                          key={d}
+                          className="px-2 py-0.5 text-[11px] bg-neutral-800 text-neutral-300 rounded"
+                        >
                           {d}
                         </span>
                       ))}
@@ -468,13 +545,16 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                     </button>
                   </div>
                   <span className="text-xs text-neutral-400">
-                    Total: <strong className="text-white">৳{(product.price * quantity).toLocaleString()}</strong>
+                    Total:{' '}
+                    <strong className="text-white">
+                      ৳{(product.price * quantity).toLocaleString()}
+                    </strong>
                   </span>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-4 border-t border-neutral-800 space-y-2.5">
+              <div className="pt-4 pb-2 md:pb-0 border-t border-neutral-800 space-y-2.5">
                 <button
                   type="button"
                   id="modal-add-to-cart-btn"
