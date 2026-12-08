@@ -760,6 +760,11 @@ export default function App() {
     return availableBrandsWithCounts.map((b) => b.brand);
   }, [availableBrandsWithCounts]);
 
+  const allDeviceProducts = useMemo(
+    () => products.filter((p) => p.category === 'device'),
+    [products]
+  );
+
   const cartSubtotal = useMemo(() => {
     return cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   }, [cartItems]);
@@ -1986,18 +1991,21 @@ export default function App() {
                       onChange={(e) => setSelectedStrength(e.target.value)}
                       className="bg-transparent text-amber-300 font-semibold focus:outline-none cursor-pointer"
                     >
-                    <option value="all" className="bg-neutral-900 text-white">
-  All Strengths
-</option>
-<option value="3mg" className="bg-neutral-900 text-white">
-  3mg (Freebase)
-</option>
-<option value="6mg" className="bg-neutral-900 text-white">
-  6mg (Freebase)
-</option>
-<option value="12mg" className="bg-neutral-900 text-white">
-  12mg (Freebase)
-</option>
+                      <option value="all" className="bg-neutral-900 text-white">
+                        All Strengths
+                      </option>
+                      <option value="0mg" className="bg-neutral-900 text-white">
+                        0mg (Zero Nic)
+                      </option>
+                      <option value="3mg" className="bg-neutral-900 text-white">
+                        3mg (Freebase)
+                      </option>
+                      <option value="6mg" className="bg-neutral-900 text-white">
+                        6mg (Freebase)
+                      </option>
+                      <option value="12mg" className="bg-neutral-900 text-white">
+                        12mg (Freebase)
+                      </option>
                       <option value="20mg" className="bg-neutral-900 text-white">
                         20mg (Salt)
                       </option>
@@ -2032,11 +2040,11 @@ export default function App() {
                       <option value="all" className="bg-neutral-900 text-white">
                         All Profiles
                       </option>
-                       <option value="Icy Fruit" className="bg-neutral-900 text-white">
-                      Icy Fruit
+                      <option value="Icy Fruit" className="bg-neutral-900 text-white">
+                        Icy Fruit
                       </option>
-                       <option value="Fruit (Non-Ice)" className="bg-neutral-900 text-white">
-                      Fruit (Non-Ice)
+                      <option value="Fruit (Non-Ice)" className="bg-neutral-900 text-white">
+                        Fruit (Non-Ice)
                       </option>
                       <option value="Classic Tobacco" className="bg-neutral-900 text-white">
                         Classic Tobacco
@@ -2047,11 +2055,20 @@ export default function App() {
                       <option value="Dessert & Bakery" className="bg-neutral-900 text-white">
                         Dessert & Bakery
                       </option>
+                      <option value="Cream & Custard" className="bg-neutral-900 text-white">
+                        Cream & Custard
+                      </option>
+                      <option value="Beverage & Energy" className="bg-neutral-900 text-white">
+                        Beverage & Energy
+                      </option>
                       <option value="Tropical" className="bg-neutral-900 text-white">
                         Tropical
                       </option>
                       <option value="Berry Blend" className="bg-neutral-900 text-white">
                         Berry Blend
+                      </option>
+                      <option value="Candy & Sweet" className="bg-neutral-900 text-white">
+                        Candy & Sweet
                       </option>
                     </select>
                   </div>
@@ -2137,9 +2154,10 @@ export default function App() {
                       className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-xs text-white"
                     >
                       <option value="all">All Strengths</option>
-<option value="3mg">3mg (Freebase)</option>
-<option value="6mg">6mg (Freebase)</option>
-<option value="12mg">12mg (Freebase)</option>
+                      <option value="0mg">0mg (Zero Nic)</option>
+                      <option value="3mg">3mg (Freebase)</option>
+                      <option value="6mg">6mg (Freebase)</option>
+                      <option value="12mg">12mg (Freebase)</option>
                       <option value="20mg">20mg (Salt)</option>
                       <option value="25mg">25mg (Salt)</option>
                       <option value="30mg">30mg (Salt)</option>
@@ -2165,8 +2183,11 @@ export default function App() {
                       <option value="Classic Tobacco">Classic Tobacco</option>
                       <option value="Mint & Menthol">Mint & Menthol</option>
                       <option value="Dessert & Bakery">Dessert & Bakery</option>
+                      <option value="Cream & Custard">Cream & Custard</option>
+                      <option value="Beverage & Energy">Beverage & Energy</option>
                       <option value="Tropical">Tropical</option>
                       <option value="Berry Blend">Berry Blend</option>
+                      <option value="Candy & Sweet">Candy & Sweet</option>
                     </select>
                   </div>
                 )}
@@ -2497,6 +2518,8 @@ export default function App() {
         isOpen={isCompareOpen}
         onClose={() => setIsCompareOpen(false)}
         devices={compareDevices}
+        allDevices={allDeviceProducts}
+        onToggleDevice={handleToggleCompare}
         onRemoveDevice={(id) => setCompareDevices((prev) => prev.filter((d) => d.id !== id))}
         onClearCompare={() => setCompareDevices([])}
         onAddToCart={handleAddToCart}
