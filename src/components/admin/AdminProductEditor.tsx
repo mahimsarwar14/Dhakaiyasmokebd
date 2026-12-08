@@ -84,6 +84,7 @@ const ALL_STRENGTHS: NicotineStrength[] = [
 
 const FLAVOR_PROFILES: FlavorProfile[] = [
   'Icy Fruit',
+  'Fruit (Non-Ice)',
   'Classic Tobacco',
   'Dessert & Bakery',
   'Cream & Custard',
