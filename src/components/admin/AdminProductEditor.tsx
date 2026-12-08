@@ -17,7 +17,8 @@ import {
   RotateCcw,
   Wand2,
   FileClock,
-  Trash2
+  Trash2,
+  Search
 } from 'lucide-react';
 import { Product, NicotineStrength, FlavorProfile } from '../../types';
 import { compressImageFileToDataUrl, isValidImageSource } from '../../utils/imageUpload';
@@ -93,6 +94,81 @@ const FLAVOR_PROFILES: FlavorProfile[] = [
   'Candy & Sweet'
 ];
 
+const QUICK_ELIQUID_BRANDS_BD = [
+  "King's Crest",
+  'VGOD',
+  'Skwezed',
+  'Juice Head',
+  'Monster Vape Labs',
+  'Jam Monster',
+  'Fruit Monster',
+  'Custard Monster',
+  'Tobacco Monster',
+  'The Milk',
+  'Tokyo',
+  'BLVK',
+  'Pod Juice',
+  'Dr. Vapes',
+  'Bar Juice',
+  'Dinner Lady',
+  'Nasty Juice',
+  'Ripe Vapes',
+  'Cloud Nurdz',
+  '7 Daze',
+  'Reds Apple',
+  'Glas BSX',
+  'Naked 100',
+  'Ruthless',
+  'Mad Hatter',
+  'Halo',
+  "Nitro's Cold Brew",
+  'Barista Brew',
+  'Pachamama',
+  'Yeti',
+  'Gold Leaf',
+  'Just Juice',
+  'Element',
+  'Twist E-Liquids',
+  'Coastal Clouds',
+  'Sadboy',
+  'The One',
+  'Vapetasia',
+  'Loaded',
+  'Keep It 100',
+  'Bad Drip',
+  'Candy King',
+  'Five Pawns',
+  'Phillip Rocke',
+  'Cream Team',
+  'Anarchist',
+  'One Up',
+  'Drip Daddy',
+  'Harvest Heaven',
+  'Raw Blend',
+  'Holy Cow',
+  'Elixir',
+  'Core',
+  'Pod Salt',
+  'Perfect Vape',
+  'Juicy Spa',
+  'Kyotto',
+  'Will Well',
+  'IVG',
+  'Riot Squad',
+  'Doozy Vape',
+  'Vampire Vape',
+  'Humble Juice Co.',
+  'Air Factory',
+  'Black Note',
+  'Four Seasons'
+];
+
+const FREEBASE_BOTTLE_SIZES = ['60ml', '100ml', '120ml'];
+const NICSALT_BOTTLE_SIZES = ['10ml', '15ml', '30ml', '60ml'];
+
+const FREEBASE_VG_PG_RATIOS = ['70/30', '80/20', '60/40', '50/50'];
+const NICSALT_VG_PG_RATIOS = ['50/50', '60/40', '70/30'];
+
 const QUICK_COMPATIBLE_POD_SERIES = [
   'Caliburn G3 / GPP Pod',
   'Caliburn GPP/ALPHA Pod',
@@ -143,6 +219,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
+  const [brandSearch, setBrandSearch] = useState('');
   const [category, setCategory] = useState<Product['category']>('nicsalts');
   const [sku, setSku] = useState('');
   const [price, setPrice] = useState<number>(1500);
@@ -208,6 +285,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [lastDraftSavedAt, setLastDraftSavedAt] = useState<string | null>(null);
 
   const loadBaseFields = useCallback((sourceProduct: Product | null) => {
+    setBrandSearch('');
     if (sourceProduct) {
       setName(sourceProduct.name || '');
       setBrand(sourceProduct.brand || '');
@@ -435,7 +513,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   useEffect(() => {
     if (!isOpen || isHydratingRef.current) return;
 
-    // Avoid creating an empty draft for a brand new product before anything is typed
     const hasMeaningfulInput =
       !isNew ||
       name.trim().length > 0 ||
@@ -580,6 +657,37 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       : [...currentItems, item];
     setText(nextItems.join(', '));
   };
+
+  const handleCategoryChange = (nextCat: Product['category']) => {
+    setCategory(nextCat);
+    if (!isNew) return;
+
+    if (nextCat === 'freebase') {
+      if (bottleSize === '30ml' || !bottleSize) setBottleSize('100ml');
+      if (vgPgRatio === '50/50' || !vgPgRatio) setVgPgRatio('70/30');
+      const isDefaultSaltStrength =
+        strengthOptions.length === 2 &&
+        strengthOptions.includes('35mg') &&
+        strengthOptions.includes('50mg');
+      if (isDefaultSaltStrength || strengthOptions.length === 0) {
+        setStrengthOptions(['3mg', '6mg']);
+      }
+    } else if (nextCat === 'nicsalts') {
+      if (bottleSize === '100ml' || bottleSize === '120ml' || !bottleSize) setBottleSize('30ml');
+      if (vgPgRatio === '70/30' || vgPgRatio === '80/20' || !vgPgRatio) setVgPgRatio('50/50');
+      const isDefaultFreebaseStrength =
+        strengthOptions.length === 2 &&
+        strengthOptions.includes('3mg') &&
+        strengthOptions.includes('6mg');
+      if (isDefaultFreebaseStrength || strengthOptions.length === 0) {
+        setStrengthOptions(['35mg', '50mg']);
+      }
+    }
+  };
+
+  const filteredQuickBrands = QUICK_ELIQUID_BRANDS_BD.filter((b) =>
+    brandSearch.trim() ? b.toLowerCase().includes(brandSearch.trim().toLowerCase()) : true
+  );
 
   const selectedCompatibleSeries = parseCommaList(compatibleSeriesText);
   const selectedCompatibleDevices = parseCommaList(compatibleDevicesText);
@@ -959,6 +1067,11 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     price > 0 ? (((price - costPrice) / price) * 100).toFixed(1) : '0.0';
   const netProfitPerUnit = price - costPrice;
 
+  const activeBottleSizes =
+    category === 'freebase' ? FREEBASE_BOTTLE_SIZES : NICSALT_BOTTLE_SIZES;
+  const activeVgPgRatios =
+    category === 'freebase' ? FREEBASE_VG_PG_RATIOS : NICSALT_VG_PG_RATIOS;
+
   return (
     <div
       onClick={onClose}
@@ -1268,7 +1381,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Tokyo Crazy Fruits - Iced Watermelon Salt 30ml"
+                  placeholder="e.g. King's Crest Don Juan Tabaco Dulce 120ml"
                   className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                 />
               </div>
@@ -1280,7 +1393,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                   required
                   value={brand}
                   onChange={(e) => setBrand(e.target.value)}
-                  placeholder="e.g. Tokyo, VGOD, Uwell, Vaporesso, Geek Bar"
+                  placeholder="e.g. King's Crest, Tokyo, VGOD, Skwezed, Juice Head"
                   className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                 />
               </div>
@@ -1290,7 +1403,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                   <label className="text-neutral-400 font-semibold block mb-1">Category *</label>
                   <select
                     value={category}
-                    onChange={(e) => setCategory(e.target.value as Product['category'])}
+                    onChange={(e) => handleCategoryChange(e.target.value as Product['category'])}
                     className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-amber-500"
                   >
                     <option value="nicsalts">Nic Salts</option>
@@ -1313,6 +1426,61 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                   />
                 </div>
               </div>
+
+              {(category === 'freebase' || category === 'nicsalts') && (
+                <div className="md:col-span-2 p-3 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                      Quick Select E-Liquid Brands (Bangladesh • {QUICK_ELIQUID_BRANDS_BD.length})
+                    </span>
+                    <div className="relative w-full sm:w-52">
+                      <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={brandSearch}
+                        onChange={(e) => setBrandSearch(e.target.value)}
+                        placeholder="Filter brand..."
+                        className="w-full bg-neutral-950 border border-neutral-800 rounded-lg pl-8 pr-7 py-1 text-[11px] text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                      />
+                      {brandSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setBrandSearch('')}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="max-h-32 overflow-y-auto pr-1 flex flex-wrap gap-1.5">
+                    {filteredQuickBrands.map((b) => {
+                      const isSelected = brand.trim().toLowerCase() === b.toLowerCase();
+                      return (
+                        <button
+                          key={b}
+                          type="button"
+                          onClick={() => setBrand(b)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-amber-500 text-black border-amber-400 font-bold'
+                              : 'bg-neutral-950 text-neutral-300 border-neutral-800 hover:border-amber-500/40 hover:text-white'
+                          }`}
+                        >
+                          {isSelected ? '✓ ' : ''}
+                          {b}
+                        </button>
+                      );
+                    })}
+                    {filteredQuickBrands.length === 0 && (
+                      <span className="text-[11px] text-neutral-500 py-1">
+                        No matching preset brand — type any custom brand in the Brand field above.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -1525,11 +1693,41 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
             </h4>
 
             {(category === 'nicsalts' || category === 'freebase') && (
-              <div className="space-y-3.5">
+              <div className="space-y-4">
                 <div>
-                  <label className="text-neutral-400 font-semibold block mb-1.5">
-                    Available Nicotine Strengths
-                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label className="text-neutral-400 font-semibold">
+                      Available Nicotine Strengths
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      {category === 'freebase' ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setStrengthOptions(['3mg', '6mg'])}
+                            className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
+                          >
+                            Preset: 3mg & 6mg
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStrengthOptions(['0mg', '3mg', '6mg'])}
+                            className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
+                          >
+                            Preset: 0 / 3 / 6mg
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setStrengthOptions(['25mg', '35mg', '50mg'])}
+                          className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
+                        >
+                          Preset: 25 / 35 / 50mg
+                        </button>
+                      )}
+                    </div>
+                  </div>
                   <div className="flex flex-wrap gap-1.5">
                     {ALL_STRENGTHS.map((s) => {
                       const active = strengthOptions.includes(s);
@@ -1558,26 +1756,68 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                       type="text"
                       value={bottleSize}
                       onChange={(e) => setBottleSize(e.target.value)}
-                      placeholder="e.g. 30ml / 60ml"
-                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                      placeholder={
+                        category === 'freebase' ? 'e.g. 60ml / 100ml / 120ml' : 'e.g. 30ml'
+                      }
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                     />
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {activeBottleSizes.map((size) => {
+                        const isSelected = bottleSize.trim().toLowerCase() === size.toLowerCase();
+                        return (
+                          <button
+                            key={size}
+                            type="button"
+                            onClick={() => setBottleSize(size)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-amber-500 text-black border-amber-400'
+                                : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-amber-500/40 hover:text-white'
+                            }`}
+                          >
+                            {size}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
+
                   <div>
                     <label className="text-neutral-400 font-semibold block mb-1">VG / PG Ratio</label>
                     <input
                       type="text"
                       value={vgPgRatio}
                       onChange={(e) => setVgPgRatio(e.target.value)}
-                      placeholder="e.g. 50/50 or 70/30"
-                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                      placeholder={category === 'freebase' ? 'e.g. 70/30 or 80/20' : 'e.g. 50/50'}
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                     />
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {activeVgPgRatios.map((ratio) => {
+                        const isSelected = vgPgRatio.trim() === ratio;
+                        return (
+                          <button
+                            key={ratio}
+                            type="button"
+                            onClick={() => setVgPgRatio(ratio)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-amber-500 text-black border-amber-400'
+                                : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-amber-500/40 hover:text-white'
+                            }`}
+                          >
+                            {ratio}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
+
                   <div>
                     <label className="text-neutral-400 font-semibold block mb-1">Flavor Profile</label>
                     <select
                       value={flavorProfile}
                       onChange={(e) => setFlavorProfile(e.target.value as FlavorProfile)}
-                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                     >
                       {FLAVOR_PROFILES.map((fp) => (
                         <option key={fp} value={fp}>
@@ -1596,8 +1836,8 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     type="text"
                     value={flavorNotesText}
                     onChange={(e) => setFlavorNotesText(e.target.value)}
-                    placeholder="e.g. Sweet Mango, Cool Menthol"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    placeholder="e.g. Sweet Tobacco, Vanilla Custard, Cool Menthol"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
                 </div>
               </div>
