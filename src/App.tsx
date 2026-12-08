@@ -1986,15 +1986,18 @@ export default function App() {
                       onChange={(e) => setSelectedStrength(e.target.value)}
                       className="bg-transparent text-amber-300 font-semibold focus:outline-none cursor-pointer"
                     >
-                      <option value="all" className="bg-neutral-900 text-white">
-                        All Strengths
-                      </option>
-                      <option value="3mg" className="bg-neutral-900 text-white">
-                        3mg (Freebase)
-                      </option>
-                      <option value="6mg" className="bg-neutral-900 text-white">
-                        6mg (Freebase)
-                      </option>
+                    <option value="all" className="bg-neutral-900 text-white">
+  All Strengths
+</option>
+<option value="3mg" className="bg-neutral-900 text-white">
+  3mg (Freebase)
+</option>
+<option value="6mg" className="bg-neutral-900 text-white">
+  6mg (Freebase)
+</option>
+<option value="12mg" className="bg-neutral-900 text-white">
+  12mg (Freebase)
+</option>
                       <option value="20mg" className="bg-neutral-900 text-white">
                         20mg (Salt)
                       </option>
@@ -2134,8 +2137,9 @@ export default function App() {
                       className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-xs text-white"
                     >
                       <option value="all">All Strengths</option>
-                      <option value="3mg">3mg (Freebase)</option>
-                      <option value="6mg">6mg (Freebase)</option>
+<option value="3mg">3mg (Freebase)</option>
+<option value="6mg">6mg (Freebase)</option>
+<option value="12mg">12mg (Freebase)</option>
                       <option value="20mg">20mg (Salt)</option>
                       <option value="25mg">25mg (Salt)</option>
                       <option value="30mg">30mg (Salt)</option>
