@@ -78,6 +78,14 @@ interface ProductEditorDraft {
   heatResistance: string;
 }
 
+interface QuickModelPreset {
+  name: string;
+  brand: string;
+  puffs?: string;
+  cottonType?: string;
+  packSize?: string;
+}
+
 const ALL_STRENGTHS: NicotineStrength[] = [
   '0mg', '3mg', '6mg', '12mg', '18mg', '20mg', '25mg', '30mg', '35mg', '50mg'
 ];
@@ -95,109 +103,764 @@ const FLAVOR_PROFILES: FlavorProfile[] = [
   'Candy & Sweet'
 ];
 
-const QUICK_ELIQUID_BRANDS_BD = [
-  "King's Crest",
-  'VGOD',
-  'Skwezed',
-  'Juice Head',
-  'Monster Vape Labs',
-  'Jam Monster',
-  'Fruit Monster',
-  'Custard Monster',
-  'Tobacco Monster',
-  'The Milk',
-  'Tokyo',
-  'BLVK',
-  'Pod Juice',
-  'Dr. Vapes',
-  'Bar Juice',
-  'Dinner Lady',
-  'Nasty Juice',
-  'Ripe Vapes',
-  'Cloud Nurdz',
-  '7 Daze',
-  'Reds Apple',
-  'Glas BSX',
-  'Naked 100',
-  'Ruthless',
-  'Mad Hatter',
-  'Halo',
-  "Nitro's Cold Brew",
-  'Barista Brew',
-  'Pachamama',
-  'Yeti',
-  'Gold Leaf',
-  'Just Juice',
-  'Element',
-  'Twist E-Liquids',
-  'Coastal Clouds',
-  'Sadboy',
-  'The One',
-  'Vapetasia',
-  'Loaded',
-  'Keep It 100',
-  'Bad Drip',
-  'Candy King',
-  'Five Pawns',
-  'Phillip Rocke',
-  'Cream Team',
-  'Anarchist',
-  'One Up',
-  'Drip Daddy',
-  'Harvest Heaven',
-  'Raw Blend',
-  'Holy Cow',
-  'Elixir',
-  'Core',
-  'Pod Salt',
-  'Perfect Vape',
-  'Juicy Spa',
-  'Kyotto',
-  'Will Well',
-  'IVG',
-  'Riot Squad',
-  'Doozy Vape',
-  'Vampire Vape',
-  'Humble Juice Co.',
-  'Air Factory',
-  'Black Note',
-  'Four Seasons'
+const QUICK_FLAVOR_NOTES = [
+  'Mango',
+  'Watermelon',
+  'Grape',
+  'Strawberry',
+  'Blue Razz',
+  'Green Apple',
+  'Red Apple',
+  'Peach',
+  'Lychee',
+  'Pineapple',
+  'Guava',
+  'Banana',
+  'Kiwi',
+  'Mixed Berries',
+  'Lemonade',
+  'Cola',
+  'Cool Menthol',
+  'Spearmint',
+  'Sweet Tobacco',
+  'Classic Tobacco',
+  'Vanilla Custard',
+  'Caramel',
+  'Butterscotch',
+  'Coffee',
+  'Chocolate',
+  'Cheesecake',
+  'Bubblegum',
+  'Ice Cream'
 ];
 
-const FREEBASE_BOTTLE_SIZES = ['60ml', '100ml', '120ml'];
-const NICSALT_BOTTLE_SIZES = ['10ml', '15ml', '30ml', '60ml'];
+// ==================== BRANDS AVAILABLE IN BANGLADESH BY CATEGORY ====================
+const QUICK_BRANDS_BY_CATEGORY: Record<Product['category'], string[]> = {
+  nicsalts: [
+    'Tokyo',
+    'VGOD',
+    'BLVK',
+    "King's Crest",
+    'Skwezed',
+    'Juice Head',
+    'Pod Juice',
+    'Bar Juice',
+    'Monster Vape Labs',
+    'Jam Monster',
+    'Fruit Monster',
+    'Custard Monster',
+    'Tobacco Monster',
+    'The Milk',
+    'Dr. Vapes',
+    'Dinner Lady',
+    'Nasty Juice',
+    'Ripe Vapes',
+    'Cloud Nurdz',
+    '7 Daze',
+    'Reds Apple',
+    'Glas BSX',
+    'Naked 100',
+    'Ruthless',
+    'Mad Hatter',
+    'Halo',
+    "Nitro's Cold Brew",
+    'Barista Brew',
+    'Pachamama',
+    'Yeti',
+    'Gold Leaf',
+    'Just Juice',
+    'Element',
+    'Twist E-Liquids',
+    'Coastal Clouds',
+    'Sadboy',
+    'The One',
+    'Vapetasia',
+    'Loaded',
+    'Keep It 100',
+    'Bad Drip',
+    'Candy King',
+    'Five Pawns',
+    'Phillip Rocke',
+    'Cream Team',
+    'Anarchist',
+    'One Up',
+    'Drip Daddy',
+    'Harvest Heaven',
+    'Raw Blend',
+    'Holy Cow',
+    'Elixir',
+    'Core',
+    'Pod Salt',
+    'Black Line',
+    'Perfect Vape',
+    'Juicy Spa',
+    'Kyotto',
+    'Will Well',
+    'IVG',
+    'Riot Squad',
+    'Doozy Vape',
+    'Vampire Vape',
+    'Humble Juice Co.',
+    'Air Factory',
+    'Black Note',
+    'Four Seasons',
+    'ElfLiq',
+    'MaryLiq'
+  ],
+  freebase: [
+    "King's Crest",
+    'VGOD',
+    'Skwezed',
+    'Juice Head',
+    'Monster Vape Labs',
+    'Jam Monster',
+    'Fruit Monster',
+    'Custard Monster',
+    'Tobacco Monster',
+    'The Milk',
+    'Tokyo',
+    'BLVK',
+    'Pod Juice',
+    'Dr. Vapes',
+    'Bar Juice',
+    'Dinner Lady',
+    'Nasty Juice',
+    'Ripe Vapes',
+    'Cloud Nurdz',
+    '7 Daze',
+    'Reds Apple',
+    'Glas BSX',
+    'Naked 100',
+    'Ruthless',
+    'Mad Hatter',
+    'Halo',
+    "Nitro's Cold Brew",
+    'Barista Brew',
+    'Pachamama',
+    'Yeti',
+    'Gold Leaf',
+    'Just Juice',
+    'Element',
+    'Twist E-Liquids',
+    'Coastal Clouds',
+    'Sadboy',
+    'The One',
+    'Vapetasia',
+    'Loaded',
+    'Keep It 100',
+    'Bad Drip',
+    'Candy King',
+    'Five Pawns',
+    'Phillip Rocke',
+    'Cream Team',
+    'Anarchist',
+    'One Up',
+    'Drip Daddy',
+    'Harvest Heaven',
+    'Raw Blend',
+    'Holy Cow',
+    'Elixir',
+    'Core',
+    'Perfect Vape',
+    'Juicy Spa',
+    'Kyotto',
+    'Will Well',
+    'IVG',
+    'Riot Squad',
+    'Doozy Vape',
+    'Vampire Vape',
+    'Humble Juice Co.',
+    'Air Factory',
+    'Black Note',
+    'Four Seasons'
+  ],
+  device: [
+    'Uwell',
+    'Vaporesso',
+    'OXVA',
+    'Voopoo',
+    'Geekvape',
+    'Lost Vape',
+    'Smok',
+    'Rincoe',
+    'Kumiho',
+    'Vandy Vape',
+    'Aspire',
+    'Nevoks',
+    'Freemax',
+    'Innokin',
+    'Wotofo',
+    'Hellvape',
+    'BP Mods',
+    'Smoant',
+    'Dovpo',
+    'Dotmod',
+    'Vaperz Cloud',
+    'ThunderHead Creations',
+    'Augvape',
+    'Suorin',
+    'ATVS'
+  ],
+  disposable: [
+    'Elf Bar',
+    'Lost Mary',
+    'Geek Bar',
+    'Voltbar',
+    'D-Breath',
+    'Bang',
+    'Bang Box',
+    'Bang King',
+    'Bang Blaze',
+    'Tugboat',
+    'Ignite',
+    'WAKA',
+    'Nasty Bar',
+    'Vozol',
+    'OXBAR',
+    'Flyto',
+    'Cyber Case',
+    'Ozibar',
+    'Aroma King',
+    'RandM',
+    'KadoBar',
+    'IEET',
+    'Kiligbar',
+    'FIFI',
+    'That That',
+    'V-Play',
+    'SNP',
+    'Vanther',
+    'IPLAY',
+    'HQD',
+    'Yuoto',
+    'Vapengin',
+    'Maskking',
+    'Flum',
+    'Raz',
+    'Al Fakher',
+    'Snoopy Smoke',
+    'Pillow Talk',
+    'Rifbar',
+    'Priv Bar',
+    'Orion Bar'
+  ],
+  'coils-cartridge': [
+    'Uwell',
+    'Vaporesso',
+    'OXVA',
+    'Voopoo',
+    'Geekvape',
+    'Lost Vape',
+    'Smok',
+    'Rincoe',
+    'Kumiho',
+    'Vandy Vape',
+    'Aspire',
+    'Nevoks',
+    'Freemax',
+    'Innokin',
+    'Wotofo',
+    'Hellvape',
+    'Voltbar',
+    'D-Breath',
+    'IEET',
+    'Flyto',
+    'Cyber Case'
+  ],
+  cotton: [
+    "Wick 'N' Vape",
+    'Muji',
+    'Geekvape',
+    'BP Mods',
+    'Vapefly',
+    'Wotofo',
+    'Kendo',
+    'Cloud 9',
+    'Hellvape',
+    'Vandy Vape',
+    'Flash Wicks',
+    'Demon Killer',
+    'Coil Master',
+    'Fumytech',
+    'Advken'
+  ]
+};
 
-const FREEBASE_VG_PG_RATIOS = ['70/30', '80/20', '60/40', '50/50'];
-const NICSALT_VG_PG_RATIOS = ['50/50', '60/40', '70/30'];
+// ==================== MODELS AVAILABLE IN BANGLADESH BY CATEGORY ====================
+const QUICK_MODELS_BY_CATEGORY: Partial<Record<Product['category'], QuickModelPreset[]>> = {
+  device: [
+    { name: 'Caliburn G5 Vision', brand: 'Uwell' },
+    { name: 'Caliburn G5', brand: 'Uwell' },
+    { name: 'Caliburn G5 Lite', brand: 'Uwell' },
+    { name: 'Caliburn G5 Lite SE', brand: 'Uwell' },
+    { name: 'Caliburn G5 KOKO', brand: 'Uwell' },
+    { name: 'Caliburn G5 Lite KOKO', brand: 'Uwell' },
+    { name: 'Caliburn G4 Pro', brand: 'Uwell' },
+    { name: 'Caliburn G4 Pro KOKO', brand: 'Uwell' },
+    { name: 'Caliburn G4', brand: 'Uwell' },
+    { name: 'Caliburn G4 Mini', brand: 'Uwell' },
+    { name: 'Caliburn G3 Pro', brand: 'Uwell' },
+    { name: 'Caliburn G3 Pro KOKO', brand: 'Uwell' },
+    { name: 'Caliburn G3', brand: 'Uwell' },
+    { name: 'Caliburn G3 Lite', brand: 'Uwell' },
+    { name: 'Caliburn G3 Lite KOKO', brand: 'Uwell' },
+    { name: 'Caliburn G3 Eco', brand: 'Uwell' },
+    { name: 'Caliburn Air 25W', brand: 'Uwell' },
+    { name: 'Caliburn A3 / A3S', brand: 'Uwell' },
+    { name: 'Caliburn AZ3 Grace', brand: 'Uwell' },
+    { name: 'Caliburn Explorer', brand: 'Uwell' },
+    { name: 'Caliburn GZ2 Cyber', brand: 'Uwell' },
+    { name: 'Caliburn Tenet KOKO', brand: 'Uwell' },
+    { name: 'Havok R Pod Kit', brand: 'Uwell' },
+    { name: 'XROS 6', brand: 'Vaporesso' },
+    { name: 'XROS 6 Mini', brand: 'Vaporesso' },
+    { name: 'XROS 5', brand: 'Vaporesso' },
+    { name: 'XROS 5 Mini', brand: 'Vaporesso' },
+    { name: 'XROS 5 Nano', brand: 'Vaporesso' },
+    { name: 'XROS Pro 2', brand: 'Vaporesso' },
+    { name: 'XROS Pro', brand: 'Vaporesso' },
+    { name: 'XROS 4', brand: 'Vaporesso' },
+    { name: 'XROS 4 Mini', brand: 'Vaporesso' },
+    { name: 'XROS 4 Nano', brand: 'Vaporesso' },
+    { name: 'XROS 3', brand: 'Vaporesso' },
+    { name: 'XROS 3 Mini', brand: 'Vaporesso' },
+    { name: 'XROS Cube', brand: 'Vaporesso' },
+    { name: 'ECO Nano Pro', brand: 'Vaporesso' },
+    { name: 'ECO Nano 2', brand: 'Vaporesso' },
+    { name: 'Luxe XR Max', brand: 'Vaporesso' },
+    { name: 'Luxe X2', brand: 'Vaporesso' },
+    { name: 'Armour G', brand: 'Vaporesso' },
+    { name: 'Gen Max Kit', brand: 'Vaporesso' },
+    { name: 'Xlim Pro 2', brand: 'OXVA' },
+    { name: 'Xlim Pro', brand: 'OXVA' },
+    { name: 'Xlim Go', brand: 'OXVA' },
+    { name: 'Xlim SQ Pro', brand: 'OXVA' },
+    { name: 'Xlim SE 2', brand: 'OXVA' },
+    { name: 'Xlim Classic Edition', brand: 'OXVA' },
+    { name: 'NeXLIM Pod Kit', brand: 'OXVA' },
+    { name: 'VPrime Pod Kit', brand: 'OXVA' },
+    { name: 'Oneo Pod Kit', brand: 'OXVA' },
+    { name: 'Argus G3', brand: 'Voopoo' },
+    { name: 'Argus G2', brand: 'Voopoo' },
+    { name: 'Argus G2 Mini', brand: 'Voopoo' },
+    { name: 'Argus P2', brand: 'Voopoo' },
+    { name: 'Argus A', brand: 'Voopoo' },
+    { name: 'Argus Z', brand: 'Voopoo' },
+    { name: 'Argus Pro 2', brand: 'Voopoo' },
+    { name: 'Drag S2', brand: 'Voopoo' },
+    { name: 'Drag X2', brand: 'Voopoo' },
+    { name: 'Drag 5 Kit', brand: 'Voopoo' },
+    { name: 'Vinci Spark', brand: 'Voopoo' },
+    { name: 'Doric Q', brand: 'Voopoo' },
+    { name: 'Wenax Q Pro', brand: 'Geekvape' },
+    { name: 'Wenax Q', brand: 'Geekvape' },
+    { name: 'Wenax Q Mini', brand: 'Geekvape' },
+    { name: 'Sonder Q2', brand: 'Geekvape' },
+    { name: 'Sonder Q', brand: 'Geekvape' },
+    { name: 'Digi Q', brand: 'Geekvape' },
+    { name: 'Aegis Hero Q', brand: 'Geekvape' },
+    { name: 'Aegis Boost 3', brand: 'Geekvape' },
+    { name: 'Aegis Solo 3', brand: 'Geekvape' },
+    { name: 'Aegis Legend 3', brand: 'Geekvape' },
+    { name: 'Ursa Nano 3', brand: 'Lost Vape' },
+    { name: 'Ursa Nano Pro 2', brand: 'Lost Vape' },
+    { name: 'Ursa Baby 3', brand: 'Lost Vape' },
+    { name: 'Ursa Pocket', brand: 'Lost Vape' },
+    { name: 'Thelema Elite 40', brand: 'Lost Vape' },
+    { name: 'Thelema Nexus', brand: 'Lost Vape' },
+    { name: 'Centaurus B60 AIO', brand: 'Lost Vape' },
+    { name: 'Centaurus M200', brand: 'Lost Vape' },
+    { name: 'Novo Pro', brand: 'Smok' },
+    { name: 'Novo Master', brand: 'Smok' },
+    { name: 'Novo 5', brand: 'Smok' },
+    { name: 'Novo 2X', brand: 'Smok' },
+    { name: 'Nord 5', brand: 'Smok' },
+    { name: 'RPM 5', brand: 'Smok' },
+    { name: 'Jellybox Z', brand: 'Rincoe' },
+    { name: 'Jellybox Nano 4', brand: 'Rincoe' },
+    { name: 'Jellybox V3', brand: 'Rincoe' },
+    { name: 'Thoth G Lite', brand: 'Kumiho' },
+    { name: 'Thoth T Pod Kit', brand: 'Kumiho' },
+    { name: 'Thoth S Pod Kit', brand: 'Kumiho' },
+    { name: 'Nova AIO Kit', brand: 'Vandy Vape' },
+    { name: 'Flexus Q', brand: 'Aspire' },
+    { name: 'Gotek X / Pro', brand: 'Aspire' },
+    { name: 'Feelin A1', brand: 'Nevoks' }
+  ],
+  disposable: [
+    { name: 'Elf Bar Ice King Pro 45000', brand: 'Elf Bar', puffs: '45000' },
+    { name: 'Elf Bar Ice King 30000', brand: 'Elf Bar', puffs: '30000' },
+    { name: 'Elf Bar Raya D3 25000', brand: 'Elf Bar', puffs: '25000' },
+    { name: 'Elf Bar GH23000', brand: 'Elf Bar', puffs: '23000' },
+    { name: 'Elf Bar Planet 25000', brand: 'Elf Bar', puffs: '25000' },
+    { name: 'Elf Bar Raya D1 13000', brand: 'Elf Bar', puffs: '13000' },
+    { name: 'Elf Bar BC10000', brand: 'Elf Bar', puffs: '10000' },
+    { name: 'Elf Bar BC5000', brand: 'Elf Bar', puffs: '5000' },
+    { name: 'Voltbar Turbo 25000 Full Kit', brand: 'Voltbar', puffs: '25000' },
+    { name: 'Voltbar Switch 12000', brand: 'Voltbar', puffs: '12000' },
+    { name: 'Voltbar 6000', brand: 'Voltbar', puffs: '6000' },
+    { name: 'D-Breath Prefilled Pod Kit 32000', brand: 'D-Breath', puffs: '32000' },
+    { name: 'D-Breath Switch Pro 30000', brand: 'D-Breath', puffs: '30000' },
+    { name: 'D-Breath X Pro 15000', brand: 'D-Breath', puffs: '15000' },
+    { name: 'D-Breath 13000 Full Kit', brand: 'D-Breath', puffs: '13000' },
+    { name: 'D-Breath 10000 Full Kit', brand: 'D-Breath', puffs: '10000' },
+    { name: 'Geek Bar Pulse X 25000', brand: 'Geek Bar', puffs: '25000' },
+    { name: 'Geek Bar Skyview 25000', brand: 'Geek Bar', puffs: '25000' },
+    { name: 'Geek Bar Pulse 15000', brand: 'Geek Bar', puffs: '15000' },
+    { name: 'Lost Mary MO20000 Pro', brand: 'Lost Mary', puffs: '20000' },
+    { name: 'Lost Mary MT15000 Turbo', brand: 'Lost Mary', puffs: '15000' },
+    { name: 'Lost Mary OS5000', brand: 'Lost Mary', puffs: '5000' },
+    { name: 'Bang Blaze 40000 Dual Flavor', brand: 'Bang Blaze', puffs: '40000' },
+    { name: 'Bang King Switch Duo 35000', brand: 'Bang King', puffs: '35000' },
+    { name: 'Bang King 25000', brand: 'Bang King', puffs: '25000' },
+    { name: 'Bang King 12000', brand: 'Bang King', puffs: '12000' },
+    { name: 'Bang Box 20000', brand: 'Bang Box', puffs: '20000' },
+    { name: 'Bang Box 12000', brand: 'Bang Box', puffs: '12000' },
+    { name: 'Bang Box BC5000', brand: 'Bang Box', puffs: '5000' },
+    { name: 'Ignite V250 25000', brand: 'Ignite', puffs: '25000' },
+    { name: 'Ignite V150 15000', brand: 'Ignite', puffs: '15000' },
+    { name: 'Ignite V80 8000', brand: 'Ignite', puffs: '8000' },
+    { name: 'Tugboat T12000', brand: 'Tugboat', puffs: '12000' },
+    { name: 'Tugboat Super 12000', brand: 'Tugboat', puffs: '12000' },
+    { name: 'Tugboat Ultra 6000', brand: 'Tugboat', puffs: '6000' },
+    { name: 'Cyber Case 30000 Full Kit', brand: 'Cyber Case', puffs: '30000' },
+    { name: 'Flyto Switch Pro 10000', brand: 'Flyto', puffs: '10000' },
+    { name: 'Ozibar 18000', brand: 'Ozibar', puffs: '18000' },
+    { name: 'Vozol Gear Power 20000', brand: 'Vozol', puffs: '20000' },
+    { name: 'Vozol Star 20000', brand: 'Vozol', puffs: '20000' },
+    { name: 'Vozol Vista 20000', brand: 'Vozol', puffs: '20000' },
+    { name: 'WAKA soPro PA10000', brand: 'WAKA', puffs: '10000' },
+    { name: 'Nasty Bar 20000', brand: 'Nasty Bar', puffs: '20000' },
+    { name: 'Nasty Bar 10000', brand: 'Nasty Bar', puffs: '10000' },
+    { name: 'OXBAR Magic Maze 2.0 30000', brand: 'OXBAR', puffs: '30000' },
+    { name: 'OXBAR Astro Maze 50000', brand: 'OXBAR', puffs: '50000' },
+    { name: 'RandM Tornado 15000', brand: 'RandM', puffs: '15000' },
+    { name: 'RandM Tornado 9000', brand: 'RandM', puffs: '9000' },
+    { name: 'KadoBar KB10000', brand: 'KadoBar', puffs: '10000' },
+    { name: 'Aroma King 7000', brand: 'Aroma King', puffs: '7000' },
+    { name: 'Kiligbar 6000', brand: 'Kiligbar', puffs: '6000' },
+    { name: 'V-Play X1 20000', brand: 'V-Play', puffs: '20000' },
+    { name: 'SNP Level Up II 40000', brand: 'SNP', puffs: '40000' },
+    { name: 'Vanther 30000', brand: 'Vanther', puffs: '30000' },
+    { name: 'Al Fakher Crown Bar 15000', brand: 'Al Fakher', puffs: '15000' },
+    { name: 'Orion Bar 7500', brand: 'Orion Bar', puffs: '7500' }
+  ],
+  'coils-cartridge': [
+    { name: 'Caliburn GPP Alpha Cartridge', brand: 'Uwell', packSize: 'Pack of 3 Pods' },
+    { name: 'Caliburn G3 / GPP Cartridge', brand: 'Uwell', packSize: 'Pack of 4 Pods' },
+    { name: 'Caliburn G / G2 Replacement Coil', brand: 'Uwell', packSize: 'Pack of 4 Coils' },
+    { name: 'Caliburn A3 / AK3 Pod Cartridge', brand: 'Uwell', packSize: 'Pack of 4 Pods' },
+    { name: 'Caliburn A2 / A2S Pod Cartridge', brand: 'Uwell', packSize: 'Pack of 4 Pods' },
+    { name: 'XROS Series Pod Cartridge (COREX 3.0)', brand: 'Vaporesso', packSize: 'Pack of 4 Pods' },
+    { name: 'XROS Series Pod Cartridge (COREX 2.0)', brand: 'Vaporesso', packSize: 'Pack of 4 Pods' },
+    { name: 'Vaporesso GTX Replacement Coil', brand: 'Vaporesso', packSize: 'Pack of 5 Coils' },
+    { name: 'Vaporesso ECO Nano Pod Cartridge', brand: 'Vaporesso', packSize: 'Pack of 2 Pods' },
+    { name: 'Vaporesso Luxe X Pod Cartridge', brand: 'Vaporesso', packSize: 'Pack of 2 Pods' },
+    { name: 'OXVA Xlim V3 Top-Fill Pod', brand: 'OXVA', packSize: 'Pack of 3 Pods' },
+    { name: 'OXVA Xlim EZ Cartridge', brand: 'OXVA', packSize: 'Pack of 3 Pods' },
+    { name: 'OXVA NeXLIM Pod Cartridge', brand: 'OXVA', packSize: 'Pack of 3 Pods' },
+    { name: 'Voopoo Argus Top-Fill Pod V2', brand: 'Voopoo', packSize: 'Pack of 3 Pods' },
+    { name: 'Voopoo PnP-X Replacement Coil', brand: 'Voopoo', packSize: 'Pack of 5 Coils' },
+    { name: 'Voopoo PnP Replacement Coil', brand: 'Voopoo', packSize: 'Pack of 5 Coils' },
+    { name: 'Voopoo ITO Pod / Coil', brand: 'Voopoo', packSize: 'Pack of 5 Coils' },
+    { name: 'Geekvape Q Pod Cartridge', brand: 'Geekvape', packSize: 'Pack of 3 Pods' },
+    { name: 'Geekvape U Pod Cartridge', brand: 'Geekvape', packSize: 'Pack of 3 Pods' },
+    { name: 'Geekvape B-Series Coil', brand: 'Geekvape', packSize: 'Pack of 5 Coils' },
+    { name: 'Geekvape Z-Series Mesh Coil', brand: 'Geekvape', packSize: 'Pack of 5 Coils' },
+    { name: 'Lost Vape Ursa V2 Pod Cartridge', brand: 'Lost Vape', packSize: 'Pack of 3 Pods' },
+    { name: 'Lost Vape UB Ultra / UB Mini Coil', brand: 'Lost Vape', packSize: 'Pack of 5 Coils' },
+    { name: 'Smok Novo / Novo 2X Pod', brand: 'Smok', packSize: 'Pack of 3 Pods' },
+    { name: 'Smok RPM / RPM 2 / RPM 3 Coil', brand: 'Smok', packSize: 'Pack of 5 Coils' },
+    { name: 'Smok LP1 / LP2 Replacement Coil', brand: 'Smok', packSize: 'Pack of 5 Coils' },
+    { name: 'Rincoe Jellybox V1/V2/V3 Pod', brand: 'Rincoe', packSize: 'Pack of 3 Pods' },
+    { name: 'Rincoe Jellybox F/Z Mesh Coil', brand: 'Rincoe', packSize: 'Pack of 5 Coils' },
+    { name: 'Kumiho Thoth Pod Cartridge', brand: 'Kumiho', packSize: 'Pack of 3 Pods' },
+    { name: 'Kumiho Model V Pod Cartridge', brand: 'Kumiho', packSize: 'Pack of 2 Pods' },
+    { name: 'Vandy Vape VVC Replacement Coil', brand: 'Vandy Vape', packSize: 'Pack of 4 Coils' },
+    { name: 'Voltbar Turbo Replacement Cartridge 25K', brand: 'Voltbar', packSize: 'Single Piece (1pc)' },
+    { name: 'D-Breath 30K / 32K Replacement Cartridge', brand: 'D-Breath', packSize: 'Single Piece (1pc)' },
+    { name: 'Cyber Case 30K Replacement Cartridge', brand: 'Cyber Case', packSize: 'Single Piece (1pc)' },
+    { name: 'IEET 10K Replacement Cartridge', brand: 'IEET', packSize: 'Single Piece (1pc)' }
+  ],
+  cotton: [
+    { name: 'Cotton Bacon Prime', brand: "Wick 'N' Vape", cottonType: '100% Organic Cotton (Dual Fiber)' },
+    { name: 'Cotton Bacon V2', brand: "Wick 'N' Vape", cottonType: '100% US Organic Cotton' },
+    { name: 'Cotton Bacon Bits', brand: "Wick 'N' Vape", cottonType: 'Travel-Pack Organic Cotton' },
+    { name: 'Muji Japanese Organic Cotton Pads', brand: 'Muji', cottonType: 'Unbleached Japanese Organic Cotton' },
+    { name: 'Geekvape Feather Cotton', brand: 'Geekvape', cottonType: 'Agleted / Shoelace Organic Cotton' },
+    { name: 'BP Mods Pro Vape Cotton (2.5mm / 3.0mm)', brand: 'BP Mods', cottonType: 'Pre-Sized Organic Cotton Rope' },
+    { name: 'Vapefly Firebolt Cotton', brand: 'Vapefly', cottonType: 'Agleted / Shoelace Organic Cotton' },
+    { name: 'Wotofo Xfiber Agleted Cotton (3mm / 6mm)', brand: 'Wotofo', cottonType: 'Agleted Long-Fiber Cotton' },
+    { name: 'Kendo Vape Cotton Gold Edition', brand: 'Kendo', cottonType: '100% Japanese Heat-Resistant Cotton' },
+    { name: 'Cloud 9 Organic Vape Cotton', brand: 'Cloud 9', cottonType: 'Australian Organic Long-Fiber Cotton' },
+    { name: 'Hellvape Shoelace Organic Cotton', brand: 'Hellvape', cottonType: 'Agleted / Shoelace Organic Cotton' },
+    { name: 'Flash Wicks Organic Cotton', brand: 'Flash Wicks', cottonType: '100% Organic Cotton' },
+    { name: 'Vandy Vape Organic Cotton', brand: 'Vandy Vape', cottonType: 'Agleted Organic Cotton' }
+  ]
+};
+
+// ==================== COLORS AVAILABLE IN BANGLADESH DEVICES ====================
+const QUICK_DEVICE_COLORS = [
+  'Black',
+  'Space Black',
+  'Matte Black',
+  'Midnight Black',
+  'Carbon Black',
+  'Obsidian Black',
+  'Cyber Black',
+  'Black Leather',
+  'Gunmetal',
+  'Basalt Grey',
+  'Space Grey',
+  'Shadow Grey',
+  'Silver',
+  'Titanium Silver',
+  'Platinum Silver',
+  'White',
+  'Pearl White',
+  'Snow White',
+  'Gold',
+  'Champagne Gold',
+  'Rose Gold',
+  'Carbon Gold',
+  'Copper',
+  'Bronze',
+  'Brown Leather',
+  'Wood Grain',
+  'Red',
+  'Chili Red',
+  'Crimson Red',
+  'Wine Red',
+  'Blue',
+  'Navy Blue',
+  'Ocean Blue',
+  'Ice Blue',
+  'Sky Blue',
+  'Aurora Blue',
+  'Glacier Blue',
+  'Green',
+  'Forest Green',
+  'Mint Green',
+  'Jungle Green',
+  'Emerald Green',
+  'Olive Green',
+  'Teal',
+  'Cyan',
+  'Purple',
+  'Lilac Purple',
+  'Violet',
+  'Pink',
+  'Pastel Pink',
+  'Sakura Pink',
+  'Coral',
+  'Orange',
+  'Orange Leather',
+  'Yellow',
+  'Rainbow',
+  'Prism',
+  'Carbon Fiber',
+  'Transparent / Clear'
+];
+
+// ==================== CATEGORY SPEC PRESETS ====================
+const ELIQUID_BOTTLE_SIZES_NICSALT = ['10ml', '15ml', '30ml', '60ml', '100ml', '120ml'];
+const ELIQUID_BOTTLE_SIZES_FREEBASE = ['30ml', '60ml', '100ml', '120ml'];
+const ELIQUID_VG_PG_RATIOS = ['50/50', '60/40', '70/30', '80/20'];
+
+const QUICK_BATTERY_CAPACITIES = [
+  '500mAh',
+  '750mAh',
+  '800mAh',
+  '900mAh',
+  '1000mAh',
+  '1100mAh',
+  '1200mAh',
+  '1300mAh',
+  '1350mAh',
+  '1500mAh',
+  '1600mAh',
+  '2000mAh',
+  '2500mAh',
+  '3000mAh',
+  'Single 18650',
+  'Dual 18650',
+  'Single 21700'
+];
+
+const QUICK_MAX_WATTAGES = [
+  '15W',
+  '17W',
+  '20W',
+  '25W',
+  '30W',
+  '35W',
+  '40W',
+  '45W',
+  '60W',
+  '80W',
+  '100W',
+  '200W'
+];
+
+const QUICK_CHARGING_PORTS = [
+  'Type-C Fast Charge',
+  'Type-C 5V/2A',
+  'Type-C 5V/1A',
+  'Type-C 5V/3A Super Charge'
+];
+
+const QUICK_SCREEN_DISPLAYS = [
+  'None / LED Indicator',
+  '0.42" OLED',
+  '0.54" OLED',
+  '0.69" OLED',
+  '0.96" TFT Color',
+  'HD Color Screen',
+  'Curved Color Display',
+  'Smart Touchscreen'
+];
 
 const QUICK_COMPATIBLE_POD_SERIES = [
   'Caliburn G3 / GPP Pod',
-  'Caliburn GPP/ALPHA Pod',
+  'Caliburn GPP / ALPHA Pod',
   'Caliburn G / G2 Coil',
   'Caliburn A2 / A3 Pod',
-  'Vaporesso XROS Series Pod',
+  'Vaporesso XROS Series Pod (COREX 2.0/3.0)',
   'Vaporesso GTX Coil',
+  'Vaporesso ECO Nano Pod',
+  'Vaporesso Luxe X / XR Pod',
   'OXVA Xlim V2 / V3 / EZ Pod',
+  'OXVA NeXLIM Pod',
   'Voopoo Argus Top-Fill Pod',
   'Voopoo PnP / PnP-X Coil',
   'Voopoo ITO Coil',
   'Geekvape Q Pod',
-  'Geekvape B-Series Coil',
+  'Geekvape U Pod',
+  'Geekvape B-Series / Z-Series Coil',
   'Lost Vape Ursa V2 Pod',
+  'Lost Vape UB Mini / Ultra Coil',
   'Smok Novo / Novo 2X Pod',
-  'Smok RPM / LP1 Coil'
+  'Smok RPM / LP1 / LP2 Coil',
+  'Rincoe Jellybox V / F / Z Pod & Coil',
+  'Kumiho Thoth Pod',
+  'Vandy Vape VVC Coil'
+];
+
+const QUICK_PUFF_COUNTS = [
+  '3000',
+  '5000',
+  '6000',
+  '7000',
+  '8000',
+  '9000',
+  '10000',
+  '12000',
+  '13000',
+  '15000',
+  '18000',
+  '20000',
+  '25000',
+  '30000',
+  '32000',
+  '35000',
+  '40000',
+  '45000',
+  '50000'
+];
+
+const QUICK_DISPOSABLE_CAPACITIES = [
+  '10ml',
+  '12ml',
+  '14ml',
+  '16ml',
+  '18ml',
+  '20ml',
+  '22ml',
+  '25ml',
+  '28ml',
+  '30ml'
+];
+
+const QUICK_DISPOSABLE_COIL_TYPES = [
+  'Mesh Coil',
+  'Dual Mesh Coil',
+  'Triple Mesh Coil',
+  'Quad Mesh Coil',
+  'QUAQ Mesh Coil',
+  'Nexcore Mesh Coil',
+  'Ceramic Coil'
+];
+
+const QUICK_DISPOSABLE_NIC_PERCENT = [
+  '0% (0mg)',
+  '2% (20mg)',
+  '3% (30mg)',
+  '5% (50mg)'
+];
+
+const QUICK_RESISTANCES = [
+  '0.15Ω',
+  '0.2Ω',
+  '0.3Ω',
+  '0.4Ω',
+  '0.6Ω',
+  '0.7Ω',
+  '0.8Ω',
+  '0.9Ω',
+  '1.0Ω',
+  '1.2Ω'
+];
+
+const QUICK_PACK_SIZES = [
+  'Single Piece (1pc)',
+  'Pack of 2 Pods',
+  'Pack of 3 Pods',
+  'Pack of 4 Pods',
+  'Pack of 3 Coils',
+  'Pack of 4 Coils',
+  'Pack of 5 Coils'
 ];
 
 const QUICK_COMPATIBLE_DEVICES = [
-  'Uwell Caliburn G3 / G3 Lite / G3 Pro',
-  'Uwell Caliburn G / G2 / GK2',
-  'Vaporesso XROS 3 / XROS 4 / XROS Pro',
-  'OXVA Xlim Pro / Pro 2 / SQ Pro / Go',
-  'Voopoo Argus G2 / P2 / A / Z',
-  'Voopoo Drag S / Drag X / Drag S2',
-  'Geekvape Sonder Q / Wenax Q / Q2',
-  'Lost Vape Ursa Nano / Nano Pro / Baby',
-  'Smok Novo 2 / Novo 2X / Novo Master'
+  'Uwell Caliburn G5 / G5 Vision / G5 Lite / G5 KOKO',
+  'Uwell Caliburn G4 / G4 Mini / G4 Pro',
+  'Uwell Caliburn G3 / G3 Lite / G3 Pro / G3 KOKO',
+  'Uwell Caliburn G / G2 / GK2 / Tenet',
+  'Uwell Caliburn A2 / A2S / A3 / A3S / AK3',
+  'Vaporesso XROS 6 / 5 / 4 / 3 / Pro / Pro 2 / Mini / Nano',
+  'Vaporesso ECO Nano / ECO Nano 2 / Pro',
+  'Vaporesso Luxe XR Max / Luxe X2',
+  'OXVA Xlim Pro / Pro 2 / SQ Pro / Go / SE 2',
+  'OXVA NeXLIM',
+  'Voopoo Argus G3 / G2 / G2 Mini / P2 / A / Z',
+  'Voopoo Drag S / Drag X / Drag S2 / Drag X2',
+  'Geekvape Sonder Q / Q2 / Wenax Q / Q Pro / Digi Q',
+  'Lost Vape Ursa Nano / Nano 3 / Pro 2 / Baby 3',
+  'Smok Novo 2 / Novo 2X / Novo 5 / Novo Pro / Master',
+  'Rincoe Jellybox Z / Nano / V1 / V2 / V3',
+  'Kumiho Thoth G Lite / Thoth T / Thoth S'
+];
+
+const QUICK_COTTON_TYPES = [
+  '100% Organic Cotton',
+  'Unbleached Japanese Organic Cotton',
+  'Agleted / Shoelace Organic Cotton',
+  'Medical-Grade Organic Cotton',
+  'Heat-Resistant Blended Cotton'
+];
+
+const QUICK_WICKING_SPEEDS = [
+  'Ultra Fast',
+  '33% Faster Absorption',
+  'Instant Wicking',
+  'High Saturation'
+];
+
+const QUICK_HEAT_RESISTANCES = [
+  'High Temperature',
+  'Dry-Hit Resistant',
+  'Zero Break-In Taste',
+  'Long-Lasting Flavor Purity'
 ];
 
 const DEFAULT_PLACEHOLDER_IMAGE =
@@ -221,6 +884,8 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
   const [brandSearch, setBrandSearch] = useState('');
+  const [modelSearch, setModelSearch] = useState('');
+  const [colorSearch, setColorSearch] = useState('');
   const [category, setCategory] = useState<Product['category']>('nicsalts');
   const [sku, setSku] = useState('');
   const [price, setPrice] = useState<number>(1500);
@@ -268,7 +933,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [colorStockMap, setColorStockMap] = useState<Record<string, number>>({});
   const [compatibleSeriesText, setCompatibleSeriesText] = useState('');
 
-  const [puffCount, setPuffCount] = useState<string>('10000');
+  const [puffCount, setPuffCount] = useState<string>('15000');
   const [eLiquidCapacity, setELiquidCapacity] = useState('');
   const [coilType, setCoilType] = useState('Dual Mesh Coil');
   const [nicotinePercentage, setNicotinePercentage] = useState('5% (50mg)');
@@ -287,6 +952,8 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
   const loadBaseFields = useCallback((sourceProduct: Product | null) => {
     setBrandSearch('');
+    setModelSearch('');
+    setColorSearch('');
     if (sourceProduct) {
       setName(sourceProduct.name || '');
       setBrand(sourceProduct.brand || '');
@@ -380,9 +1047,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setDeviceType('Pod System');
       setBatteryCapacity('1000mAh');
       setMaxWattage('30W');
-      setScreenDisplay('OLED Display');
+      setScreenDisplay('0.42" OLED');
       setChargingPort('Type-C Fast Charge');
-      setColorOptionsText('Midnight Black, Silver, Gold');
+      setColorOptionsText('Space Black, Silver');
       setColorImagesMap({});
       setColorStockMap({});
       setCompatibleSeriesText('');
@@ -661,6 +1328,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
   const handleCategoryChange = (nextCat: Product['category']) => {
     setCategory(nextCat);
+    setBrandSearch('');
+    setModelSearch('');
+    setColorSearch('');
     if (!isNew) return;
 
     if (nextCat === 'freebase') {
@@ -686,10 +1356,77 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     }
   };
 
-  const filteredQuickBrands = QUICK_ELIQUID_BRANDS_BD.filter((b) =>
+  const handleSelectQuickModel = (preset: QuickModelPreset) => {
+    setName(preset.name);
+    setBrand(preset.brand);
+    if (preset.puffs) setPuffCount(preset.puffs);
+    if (preset.cottonType) setCottonType(preset.cottonType);
+    if (preset.packSize) setPackSize(preset.packSize);
+  };
+
+  const handleColorOptionsChange = (nextText: string) => {
+    setColorOptionsText(nextText);
+    const activeSet = new Set(parseCommaList(nextText));
+
+    setColorImagesMap((prev) => {
+      const filtered: Record<string, string> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (activeSet.has(k)) filtered[k] = v;
+      }
+      return filtered;
+    });
+
+    setColorStockMap((prev) => {
+      const filtered: Record<string, number> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (activeSet.has(k)) filtered[k] = v;
+      }
+      const values = Object.values(filtered);
+      if (values.length > 0) {
+        const total = values.reduce((sum, n) => sum + Math.max(0, Number(n) || 0), 0);
+        setStockCount(total);
+        setInStock(total > 0);
+      }
+      return filtered;
+    });
+  };
+
+  const toggleQuickColor = (color: string) => {
+    const currentColors = parseCommaList(colorOptionsText);
+    const exists = currentColors.some((c) => c.toLowerCase() === color.toLowerCase());
+    const nextColors = exists
+      ? currentColors.filter((c) => c.toLowerCase() !== color.toLowerCase())
+      : [...currentColors, color];
+    handleColorOptionsChange(nextColors.join(', '));
+  };
+
+  const categoryQuickBrands = QUICK_BRANDS_BY_CATEGORY[category] || [];
+  const filteredQuickBrands = categoryQuickBrands.filter((b) =>
     brandSearch.trim() ? b.toLowerCase().includes(brandSearch.trim().toLowerCase()) : true
   );
 
+  const categoryQuickModels = QUICK_MODELS_BY_CATEGORY[category] || [];
+  const filteredQuickModels = categoryQuickModels.filter((m) => {
+    const matchesSearch = modelSearch.trim()
+      ? m.name.toLowerCase().includes(modelSearch.trim().toLowerCase()) ||
+        m.brand.toLowerCase().includes(modelSearch.trim().toLowerCase())
+      : true;
+    const matchesSelectedBrand =
+      brand.trim() && !modelSearch.trim()
+        ? categoryQuickModels.some((item) => item.brand.toLowerCase() === brand.trim().toLowerCase())
+          ? m.brand.toLowerCase() === brand.trim().toLowerCase()
+          : true
+        : true;
+    return matchesSearch && matchesSelectedBrand;
+  });
+
+  const selectedColors = parseCommaList(colorOptionsText);
+  const filteredQuickColors = QUICK_DEVICE_COLORS.filter((c) =>
+    colorSearch.trim() ? c.toLowerCase().includes(colorSearch.trim().toLowerCase()) : true
+  );
+
+  const selectedFlavorNotes = parseCommaList(flavorNotesText);
+  const selectedResistances = parseCommaList(resistanceText);
   const selectedCompatibleSeries = parseCommaList(compatibleSeriesText);
   const selectedCompatibleDevices = parseCommaList(compatibleDevicesText);
 
@@ -726,7 +1463,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         batteryCapacity.trim() ? `a ${batteryCapacity.trim()} battery` : '',
         maxWattage.trim() ? `up to ${maxWattage.trim()} output` : '',
         chargingPort.trim() ? chargingPort.trim() : '',
-        screenDisplay.trim() && !/^(no|non|none|n\/a)$/i.test(screenDisplay.trim())
+        screenDisplay.trim() && !/^(no|non|none|none \/ led indicator|n\/a)$/i.test(screenDisplay.trim())
           ? `a ${screenDisplay.trim()}`
           : ''
       ].filter(Boolean);
@@ -785,33 +1522,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
     const closing = `Order your authentic ${title} from Dhakaiya Smoke today for same-day delivery in Dhaka and fast nationwide shipping across Bangladesh.`;
     setDescription(`${body}\n\n${closing}`);
-  };
-
-  const handleColorOptionsChange = (nextText: string) => {
-    setColorOptionsText(nextText);
-    const activeSet = new Set(parseCommaList(nextText));
-
-    setColorImagesMap((prev) => {
-      const filtered: Record<string, string> = {};
-      for (const [k, v] of Object.entries(prev)) {
-        if (activeSet.has(k)) filtered[k] = v;
-      }
-      return filtered;
-    });
-
-    setColorStockMap((prev) => {
-      const filtered: Record<string, number> = {};
-      for (const [k, v] of Object.entries(prev)) {
-        if (activeSet.has(k)) filtered[k] = v;
-      }
-      const values = Object.values(filtered);
-      if (values.length > 0) {
-        const total = values.reduce((sum, n) => sum + Math.max(0, Number(n) || 0), 0);
-        setStockCount(total);
-        setInStock(total > 0);
-      }
-      return filtered;
-    });
   };
 
   const handleMainPhotoUpload = async (file: File) => {
@@ -1069,9 +1779,16 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const netProfitPerUnit = price - costPrice;
 
   const activeBottleSizes =
-    category === 'freebase' ? FREEBASE_BOTTLE_SIZES : NICSALT_BOTTLE_SIZES;
-  const activeVgPgRatios =
-    category === 'freebase' ? FREEBASE_VG_PG_RATIOS : NICSALT_VG_PG_RATIOS;
+    category === 'freebase' ? ELIQUID_BOTTLE_SIZES_FREEBASE : ELIQUID_BOTTLE_SIZES_NICSALT;
+
+  const categoryLabelMap: Record<Product['category'], string> = {
+    nicsalts: 'Nic Salts',
+    freebase: 'Freebase',
+    device: 'Devices',
+    disposable: 'Disposables',
+    'coils-cartridge': 'Coils & Cartridges',
+    cotton: 'Cotton'
+  };
 
   return (
     <div
@@ -1138,6 +1855,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
             </div>
           )}
 
+          {/* ==================== PHOTO UPLOAD ==================== */}
           <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
@@ -1366,6 +2084,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
             </div>
           </div>
 
+          {/* ==================== INFO, PRICING & INVENTORY ==================== */}
           <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
             <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
               <Tag className="w-4 h-4" />
@@ -1373,33 +2092,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
             </h4>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div className="md:col-span-2">
-                <label className="text-neutral-400 font-semibold block mb-1">
-                  Product / Flavor Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. King's Crest Don Juan Tabaco Dulce 120ml"
-                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="text-neutral-400 font-semibold block mb-1">Brand *</label>
-                <input
-                  type="text"
-                  required
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  placeholder="e.g. King's Crest, Tokyo, VGOD, Skwezed, Juice Head"
-                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 md:col-span-2">
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Category *</label>
                   <select
@@ -1428,19 +2121,55 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                 </div>
               </div>
 
-              {(category === 'freebase' || category === 'nicsalts') && (
-                <div className="md:col-span-2 p-3 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-                      Quick Select E-Liquid Brands (Bangladesh • {QUICK_ELIQUID_BRANDS_BD.length})
-                    </span>
-                    <div className="relative w-full sm:w-52">
+              <div>
+                <label className="text-neutral-400 font-semibold block mb-1">Brand *</label>
+                <input
+                  type="text"
+                  required
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  placeholder={`Select or type ${categoryLabelMap[category]} brand...`}
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-neutral-400 font-semibold block mb-1">
+                  Product / Model / Flavor Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Caliburn G5 Vision / Don Juan Tabaco Dulce"
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              {/* Universal Brand Quick Select (All Categories) */}
+              <div className="md:col-span-2 p-3 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                    Quick Select {categoryLabelMap[category]} Brands (BD • {categoryQuickBrands.length})
+                  </span>
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                    {brand && (
+                      <button
+                        type="button"
+                        onClick={() => setBrand('')}
+                        className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer whitespace-nowrap"
+                      >
+                        Clear
+                      </button>
+                    )}
+                    <div className="relative flex-1 sm:w-52">
                       <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={brandSearch}
                         onChange={(e) => setBrandSearch(e.target.value)}
-                        placeholder="Filter brand..."
+                        placeholder="Search brand..."
                         className="w-full bg-neutral-950 border border-neutral-800 rounded-lg pl-8 pr-7 py-1 text-[11px] text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                       />
                       {brandSearch && (
@@ -1454,29 +2183,92 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                       )}
                     </div>
                   </div>
+                </div>
+
+                <div className="max-h-28 overflow-y-auto pr-1 flex flex-wrap gap-1.5">
+                  {filteredQuickBrands.map((b) => {
+                    const isSelected = brand.trim().toLowerCase() === b.toLowerCase();
+                    return (
+                      <button
+                        key={b}
+                        type="button"
+                        onClick={() => setBrand(b)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-500 text-black border-amber-400 font-bold'
+                            : 'bg-neutral-950 text-neutral-300 border-neutral-800 hover:border-amber-500/40 hover:text-white'
+                        }`}
+                      >
+                        {isSelected ? '✓ ' : ''}
+                        {b}
+                      </button>
+                    );
+                  })}
+                  {filteredQuickBrands.length === 0 && (
+                    <span className="text-[11px] text-neutral-500 py-1">
+                      No matching brand — type any custom brand in the Brand field above.
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Quick Select Models (Devices, Disposables, Coils & Cartridges, Cotton) */}
+              {categoryQuickModels.length > 0 && (
+                <div className="md:col-span-2 p-3 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-400">
+                      Quick Select Popular {categoryLabelMap[category]} Models (Auto-fills Name & Brand)
+                    </span>
+                    <div className="relative w-full sm:w-56">
+                      <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={modelSearch}
+                        onChange={(e) => setModelSearch(e.target.value)}
+                        placeholder="Search model..."
+                        className="w-full bg-neutral-950 border border-neutral-800 rounded-lg pl-8 pr-7 py-1 text-[11px] text-white placeholder-neutral-500 focus:outline-none focus:border-cyan-500"
+                      />
+                      {modelSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setModelSearch('')}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
 
                   <div className="max-h-32 overflow-y-auto pr-1 flex flex-wrap gap-1.5">
-                    {filteredQuickBrands.map((b) => {
-                      const isSelected = brand.trim().toLowerCase() === b.toLowerCase();
+                    {filteredQuickModels.map((preset) => {
+                      const isSelected = name.trim().toLowerCase() === preset.name.toLowerCase();
                       return (
                         <button
-                          key={b}
+                          key={`${preset.brand}-${preset.name}`}
                           type="button"
-                          onClick={() => setBrand(b)}
+                          onClick={() => handleSelectQuickModel(preset)}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
                             isSelected
-                              ? 'bg-amber-500 text-black border-amber-400 font-bold'
-                              : 'bg-neutral-950 text-neutral-300 border-neutral-800 hover:border-amber-500/40 hover:text-white'
+                              ? 'bg-cyan-500 text-black border-cyan-400 font-bold'
+                              : 'bg-neutral-950 text-neutral-300 border-neutral-800 hover:border-cyan-500/40 hover:text-white'
                           }`}
                         >
                           {isSelected ? '✓ ' : ''}
-                          {b}
+                          {preset.name}
+                          <span
+                            className={`ml-1.5 text-[10px] ${
+                              isSelected ? 'text-black/70' : 'text-neutral-500'
+                            }`}
+                          >
+                            ({preset.brand})
+                          </span>
                         </button>
                       );
                     })}
-                    {filteredQuickBrands.length === 0 && (
+                    {filteredQuickModels.length === 0 && (
                       <span className="text-[11px] text-neutral-500 py-1">
-                        No matching preset brand — type any custom brand in the Brand field above.
+                        No matching model — type any custom name above.
                       </span>
                     )}
                   </div>
@@ -1609,6 +2401,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
             </div>
           </div>
 
+          {/* ==================== DESCRIPTION & HIGHLIGHTS ==================== */}
           <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
             <h4 className="text-xs font-black uppercase tracking-wider text-amber-400">
               Description & Product Highlights
@@ -1687,12 +2480,14 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
             </div>
           </div>
 
+          {/* ==================== CATEGORY SPECIFICATIONS ==================== */}
           <div className="bg-neutral-950/70 border border-neutral-800 rounded-2xl p-4 space-y-4">
             <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
               <Layers className="w-4 h-4" />
-              Category Specifications ({category})
+              Category Specifications ({categoryLabelMap[category]})
             </h4>
 
+            {/* ---------- NIC SALTS & FREEBASE ---------- */}
             {(category === 'nicsalts' || category === 'freebase') && (
               <div className="space-y-4">
                 <div>
@@ -1700,7 +2495,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     <label className="text-neutral-400 font-semibold">
                       Available Nicotine Strengths
                     </label>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {category === 'freebase' ? (
                         <>
                           <button
@@ -1708,24 +2503,54 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                             onClick={() => setStrengthOptions(['3mg', '6mg'])}
                             className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
                           >
-                            Preset: 3mg & 6mg
+                            3 / 6mg
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStrengthOptions(['3mg', '6mg', '12mg'])}
+                            className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
+                          >
+                            3 / 6 / 12mg
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStrengthOptions(['6mg', '12mg'])}
+                            className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
+                          >
+                            6 / 12mg
                           </button>
                           <button
                             type="button"
                             onClick={() => setStrengthOptions(['0mg', '3mg', '6mg'])}
                             className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
                           >
-                            Preset: 0 / 3 / 6mg
+                            0 / 3 / 6mg
                           </button>
                         </>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => setStrengthOptions(['25mg', '35mg', '50mg'])}
-                          className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
-                        >
-                          Preset: 25 / 35 / 50mg
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setStrengthOptions(['35mg', '50mg'])}
+                            className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
+                          >
+                            35 / 50mg
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStrengthOptions(['25mg', '35mg', '50mg'])}
+                            className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
+                          >
+                            25 / 35 / 50mg
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStrengthOptions(['20mg', '30mg', '50mg'])}
+                            className="px-2 py-0.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[10px] font-semibold text-amber-300 cursor-pointer"
+                          >
+                            20 / 30 / 50mg
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -1757,9 +2582,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                       type="text"
                       value={bottleSize}
                       onChange={(e) => setBottleSize(e.target.value)}
-                      placeholder={
-                        category === 'freebase' ? 'e.g. 60ml / 100ml / 120ml' : 'e.g. 30ml'
-                      }
+                      placeholder="e.g. 30ml / 100ml / 120ml"
                       className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                     />
                     <div className="flex flex-wrap gap-1.5 mt-2">
@@ -1789,11 +2612,11 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                       type="text"
                       value={vgPgRatio}
                       onChange={(e) => setVgPgRatio(e.target.value)}
-                      placeholder={category === 'freebase' ? 'e.g. 70/30 or 80/20' : 'e.g. 50/50'}
+                      placeholder="e.g. 50/50, 60/40, 70/30, 80/20"
                       className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                     />
                     <div className="flex flex-wrap gap-1.5 mt-2">
-                      {activeVgPgRatios.map((ratio) => {
+                      {ELIQUID_VG_PG_RATIOS.map((ratio) => {
                         const isSelected = vgPgRatio.trim() === ratio;
                         return (
                           <button
@@ -1829,23 +2652,59 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-neutral-400 font-semibold block mb-1">
-                    Flavor Notes (comma-separated)
-                  </label>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-neutral-400 font-semibold">
+                      Flavor Notes (comma-separated)
+                    </label>
+                    {selectedFlavorNotes.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setFlavorNotesText('')}
+                        className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
+                      >
+                        Clear Notes
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="text"
                     value={flavorNotesText}
                     onChange={(e) => setFlavorNotesText(e.target.value)}
-                    placeholder="e.g. Sweet Tobacco, Vanilla Custard, Cool Menthol"
+                    placeholder="e.g. Sweet Mango, Cool Menthol, Vanilla Custard"
                     className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_FLAVOR_NOTES.map((note) => {
+                      const isSelected = selectedFlavorNotes.some(
+                        (item) => item.toLowerCase() === note.toLowerCase()
+                      );
+                      return (
+                        <button
+                          key={note}
+                          type="button"
+                          onClick={() =>
+                            toggleCommaListItem(flavorNotesText, setFlavorNotesText, note)
+                          }
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {isSelected ? '✓ ' : '+ '}
+                          {note}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
 
+            {/* ---------- DEVICES ---------- */}
             {category === 'device' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Device Type</label>
                   <select
@@ -1853,7 +2712,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     onChange={(e) =>
                       setDeviceType(e.target.value as NonNullable<Product['deviceType']>)
                     }
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   >
                     <option value="Pod System">Pod System</option>
                     <option value="Pod Mod">Pod Mod</option>
@@ -1861,16 +2720,37 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     <option value="Starter Kit">Starter Kit</option>
                   </select>
                 </div>
+
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Battery Capacity</label>
                   <input
                     type="text"
                     value={batteryCapacity}
                     onChange={(e) => setBatteryCapacity(e.target.value)}
-                    placeholder="e.g. 1000mAh"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    placeholder="e.g. 1200mAh"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_BATTERY_CAPACITIES.map((bat) => {
+                      const active = batteryCapacity.trim().toLowerCase() === bat.toLowerCase();
+                      return (
+                        <button
+                          key={bat}
+                          type="button"
+                          onClick={() => setBatteryCapacity(bat)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {bat}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Max Wattage</label>
                   <input
@@ -1878,49 +2758,170 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     value={maxWattage}
                     onChange={(e) => setMaxWattage(e.target.value)}
                     placeholder="e.g. 30W"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_MAX_WATTAGES.map((watt) => {
+                      const active = maxWattage.trim().toLowerCase() === watt.toLowerCase();
+                      return (
+                        <button
+                          key={watt}
+                          type="button"
+                          onClick={() => setMaxWattage(watt)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {watt}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Charging Port</label>
                   <input
                     type="text"
                     value={chargingPort}
                     onChange={(e) => setChargingPort(e.target.value)}
-                    placeholder="e.g. Type-C 2A Fast Charge"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    placeholder="e.g. Type-C 5V/2A"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_CHARGING_PORTS.map((port) => {
+                      const active = chargingPort.trim().toLowerCase() === port.toLowerCase();
+                      return (
+                        <button
+                          key={port}
+                          type="button"
+                          onClick={() => setChargingPort(port)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {port}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div>
+
+                <div className="sm:col-span-2">
                   <label className="text-neutral-400 font-semibold block mb-1">Screen Display</label>
                   <input
                     type="text"
                     value={screenDisplay}
                     onChange={(e) => setScreenDisplay(e.target.value)}
-                    placeholder="e.g. 0.42 inch OLED"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    placeholder="e.g. 0.42 inch OLED or None / LED Indicator"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1.5 mt-1.5">
+                    {QUICK_SCREEN_DISPLAYS.map((disp) => {
+                      const active = screenDisplay.trim().toLowerCase() === disp.toLowerCase();
+                      return (
+                        <button
+                          key={disp}
+                          type="button"
+                          onClick={() => setScreenDisplay(disp)}
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {disp}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div>
-                  <label className="text-neutral-400 font-semibold block mb-1">
-                    Color Options (comma-separated)
-                  </label>
+
+                {/* Color Options + Quick Select Colors */}
+                <div className="sm:col-span-2 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-neutral-400 font-semibold">
+                      Color Options (comma-separated)
+                    </label>
+                    {selectedColors.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleColorOptionsChange('')}
+                        className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
+                      >
+                        Clear Colors
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="text"
                     value={colorOptionsText}
                     onChange={(e) => handleColorOptionsChange(e.target.value)}
-                    placeholder="e.g. Black, Silver, Carbon Gold"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    placeholder="e.g. Space Black, Chili Red, Basalt Grey, Ice Blue"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+
+                  <div className="p-3 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                        Quick Select Device Colors ({QUICK_DEVICE_COLORS.length})
+                      </span>
+                      <div className="relative w-full sm:w-48">
+                        <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={colorSearch}
+                          onChange={(e) => setColorSearch(e.target.value)}
+                          placeholder="Search color..."
+                          className="w-full bg-neutral-950 border border-neutral-800 rounded-lg pl-8 pr-7 py-1 text-[11px] text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+                        />
+                        {colorSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setColorSearch('')}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="max-h-28 overflow-y-auto pr-1 flex flex-wrap gap-1.5">
+                      {filteredQuickColors.map((col) => {
+                        const isSelected = selectedColors.some(
+                          (c) => c.toLowerCase() === col.toLowerCase()
+                        );
+                        return (
+                          <button
+                            key={col}
+                            type="button"
+                            onClick={() => toggleQuickColor(col)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+                                : 'bg-neutral-950 text-neutral-300 border-neutral-800 hover:border-neutral-700 hover:text-white'
+                            }`}
+                          >
+                            {isSelected ? '✓ ' : '+ '}
+                            {col}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
 
-                {parseCommaList(colorOptionsText).length > 0 && (
+                {selectedColors.length > 0 && (
                   <div className="sm:col-span-2 p-3 rounded-xl bg-neutral-900/90 border border-neutral-800 space-y-2.5">
                     <label className="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">
                       Color Stock & Photos (Enter 0 in Stock for out-of-stock colors)
                     </label>
                     <div className="space-y-2">
-                      {parseCommaList(colorOptionsText).map((color) => {
+                      {selectedColors.map((color) => {
                         const currentColorImg = colorImagesMap[color] || '';
                         const currentStock = colorStockMap[color];
                         return (
@@ -2084,18 +3085,39 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               </div>
             )}
 
+            {/* ---------- DISPOSABLES ---------- */}
             {category === 'disposable' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Puff Count</label>
                   <input
                     type="number"
                     value={puffCount}
                     onChange={(e) => setPuffCount(e.target.value)}
-                    placeholder="e.g. 15000"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono"
+                    placeholder="e.g. 25000"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_PUFF_COUNTS.map((p) => {
+                      const active = puffCount.trim() === p;
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setPuffCount(p)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {Number(p) >= 1000 ? `${Number(p) / 1000}K` : p}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">E-Liquid Capacity</label>
                   <input
@@ -2103,9 +3125,29 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     value={eLiquidCapacity}
                     onChange={(e) => setELiquidCapacity(e.target.value)}
                     placeholder="e.g. 18ml"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_DISPOSABLE_CAPACITIES.map((cap) => {
+                      const active = eLiquidCapacity.trim().toLowerCase() === cap.toLowerCase();
+                      return (
+                        <button
+                          key={cap}
+                          type="button"
+                          onClick={() => setELiquidCapacity(cap)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {cap}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Coil Type</label>
                   <input
@@ -2113,9 +3155,29 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     value={coilType}
                     onChange={(e) => setCoilType(e.target.value)}
                     placeholder="e.g. Dual Mesh Coil"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_DISPOSABLE_COIL_TYPES.map((ct) => {
+                      const active = coilType.trim().toLowerCase() === ct.toLowerCase();
+                      return (
+                        <button
+                          key={ct}
+                          type="button"
+                          onClick={() => setCoilType(ct)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {ct}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Nicotine Percentage</label>
                   <input
@@ -2123,15 +3185,35 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     value={nicotinePercentage}
                     onChange={(e) => setNicotinePercentage(e.target.value)}
                     placeholder="e.g. 5% (50mg)"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_DISPOSABLE_NIC_PERCENT.map((nic) => {
+                      const active = nicotinePercentage.trim().toLowerCase() === nic.toLowerCase();
+                      return (
+                        <button
+                          key={nic}
+                          type="button"
+                          onClick={() => setNicotinePercentage(nic)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {nic}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Flavor Profile</label>
                   <select
                     value={flavorProfile}
                     onChange={(e) => setFlavorProfile(e.target.value as FlavorProfile)}
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   >
                     {FLAVOR_PROFILES.map((fp) => (
                       <option key={fp} value={fp}>
@@ -2140,35 +3222,107 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label className="text-neutral-400 font-semibold block mb-1">
-                    Flavor Notes (comma-separated)
-                  </label>
+
+                <div className="sm:col-span-2 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-neutral-400 font-semibold">
+                      Flavor Notes (comma-separated)
+                    </label>
+                    {selectedFlavorNotes.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setFlavorNotesText('')}
+                        className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
+                      >
+                        Clear Notes
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="text"
                     value={flavorNotesText}
                     onChange={(e) => setFlavorNotesText(e.target.value)}
-                    placeholder="e.g. Blue Razz, Ice"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    placeholder="e.g. Blue Razz, Cool Menthol"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_FLAVOR_NOTES.map((note) => {
+                      const isSelected = selectedFlavorNotes.some(
+                        (item) => item.toLowerCase() === note.toLowerCase()
+                      );
+                      return (
+                        <button
+                          key={note}
+                          type="button"
+                          onClick={() =>
+                            toggleCommaListItem(flavorNotesText, setFlavorNotesText, note)
+                          }
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {isSelected ? '✓ ' : '+ '}
+                          {note}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
 
+            {/* ---------- COILS & CARTRIDGES ---------- */}
             {category === 'coils-cartridge' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-neutral-400 font-semibold block mb-1">
-                    Resistance Options (comma-separated)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-neutral-400 font-semibold">
+                      Resistance Options (comma-separated)
+                    </label>
+                    {selectedResistances.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setResistanceText('')}
+                        className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="text"
                     value={resistanceText}
                     onChange={(e) => setResistanceText(e.target.value)}
                     placeholder="e.g. 0.4Ω, 0.6Ω, 0.8Ω, 1.2Ω"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_RESISTANCES.map((res) => {
+                      const isSelected = selectedResistances.some(
+                        (r) => r.toLowerCase() === res.toLowerCase()
+                      );
+                      return (
+                        <button
+                          key={res}
+                          type="button"
+                          onClick={() =>
+                            toggleCommaListItem(resistanceText, setResistanceText, res)
+                          }
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border cursor-pointer ${
+                            isSelected
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {res}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Pack Size</label>
                   <input
@@ -2176,9 +3330,29 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     value={packSize}
                     onChange={(e) => setPackSize(e.target.value)}
                     placeholder="e.g. Pack of 4 Pods"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_PACK_SIZES.map((ps) => {
+                      const active = packSize.trim().toLowerCase() === ps.toLowerCase();
+                      return (
+                        <button
+                          key={ps}
+                          type="button"
+                          onClick={() => setPackSize(ps)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {ps}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
                 <div className="sm:col-span-2">
                   <label className="text-neutral-400 font-semibold block mb-1">
                     Compatible Devices (comma-separated)
@@ -2187,7 +3361,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                     type="text"
                     value={compatibleDevicesText}
                     onChange={(e) => setCompatibleDevicesText(e.target.value)}
-                    placeholder="e.g. Vaporesso XROS 3, XROS 4, XROS Pro"
+                    placeholder="e.g. Vaporesso XROS 3, XROS 4, XROS 5, XROS Pro"
                     className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
 
@@ -2239,37 +3413,97 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               </div>
             )}
 
+            {/* ---------- COTTON ---------- */}
             {category === 'cotton' && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Cotton Type</label>
                   <input
                     type="text"
                     value={cottonType}
                     onChange={(e) => setCottonType(e.target.value)}
-                    placeholder="e.g. Organic Cotton Bacon Prime"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    placeholder="e.g. 100% Organic Cotton"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_COTTON_TYPES.map((ct) => {
+                      const active = cottonType.trim().toLowerCase() === ct.toLowerCase();
+                      return (
+                        <button
+                          key={ct}
+                          type="button"
+                          onClick={() => setCottonType(ct)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {ct}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Wicking Speed</label>
                   <input
                     type="text"
                     value={wickingSpeed}
                     onChange={(e) => setWickingSpeed(e.target.value)}
-                    placeholder="e.g. 33% Faster Absorption"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    placeholder="e.g. Ultra Fast"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_WICKING_SPEEDS.map((ws) => {
+                      const active = wickingSpeed.trim().toLowerCase() === ws.toLowerCase();
+                      return (
+                        <button
+                          key={ws}
+                          type="button"
+                          onClick={() => setWickingSpeed(ws)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {ws}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
                 <div>
                   <label className="text-neutral-400 font-semibold block mb-1">Heat Resistance</label>
                   <input
                     type="text"
                     value={heatResistance}
                     onChange={(e) => setHeatResistance(e.target.value)}
-                    placeholder="e.g. Dry-hit resistant"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    placeholder="e.g. Dry-Hit Resistant"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {QUICK_HEAT_RESISTANCES.map((hr) => {
+                      const active = heatResistance.trim().toLowerCase() === hr.toLowerCase();
+                      return (
+                        <button
+                          key={hr}
+                          type="button"
+                          onClick={() => setHeatResistance(hr)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-black border-amber-400'
+                              : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                          }`}
+                        >
+                          {hr}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
