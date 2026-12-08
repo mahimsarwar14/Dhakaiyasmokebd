@@ -12,14 +12,15 @@ export type ProductCategory =
 
 export type NicotineStrength = '0mg' | '3mg' | '6mg' | '12mg' | '18mg' | '20mg' | '25mg' | '30mg' | '35mg' | '50mg';
 
-export type FlavorProfile = 
-  | 'Icy Fruit' 
-  | 'Classic Tobacco' 
-  | 'Dessert & Bakery' 
-  | 'Cream & Custard' 
-  | 'Mint & Menthol' 
-  | 'Beverage & Energy' 
-  | 'Berry Blend' 
+export type FlavorProfile =
+  | 'Icy Fruit'
+  | 'Fruit (Non-Ice)'
+  | 'Classic Tobacco'
+  | 'Dessert & Bakery'
+  | 'Cream & Custard'
+  | 'Mint & Menthol'
+  | 'Beverage & Energy'
+  | 'Berry Blend'
   | 'Tropical'
   | 'Candy & Sweet';
 
