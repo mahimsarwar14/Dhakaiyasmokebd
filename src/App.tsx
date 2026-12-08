@@ -2029,8 +2029,11 @@ export default function App() {
                       <option value="all" className="bg-neutral-900 text-white">
                         All Profiles
                       </option>
-                      <option value="Icy Fruit" className="bg-neutral-900 text-white">
-                        Icy Fruit
+                       <option value="Icy Fruit" className="bg-neutral-900 text-white">
+                      Icy Fruit
+                      </option>
+                       <option value="Fruit (Non-Ice)" className="bg-neutral-900 text-white">
+                      Fruit (Non-Ice)
                       </option>
                       <option value="Classic Tobacco" className="bg-neutral-900 text-white">
                         Classic Tobacco
@@ -2154,6 +2157,7 @@ export default function App() {
                     >
                       <option value="all">All Profiles</option>
                       <option value="Icy Fruit">Icy Fruit</option>
+                      <option value="Fruit (Non-Ice)">Fruit (Non-Ice)</option>
                       <option value="Classic Tobacco">Classic Tobacco</option>
                       <option value="Mint & Menthol">Mint & Menthol</option>
                       <option value="Dessert & Bakery">Dessert & Bakery</option>
