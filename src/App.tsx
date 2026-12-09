@@ -2473,6 +2473,7 @@ export default function App() {
         config={layoutConfig.floatingWhatsApp}
         phone={layoutConfig.store.whatsAppNumber}
       />
+      <VapeAIChatbot products={products} storeName={layoutConfig.store.name} />
 
       <CartDrawer
         isOpen={isCartOpen}
