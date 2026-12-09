@@ -16,7 +16,8 @@ import {
   LogOut,
   Users,
   Cloud,
-  UploadCloud
+  UploadCloud,
+  Sparkles
 } from 'lucide-react';
 import { DhakaiyaLogo } from '../DhakaiyaLogo';
 import {
@@ -41,6 +42,7 @@ import { CouponManager } from '../admin/CouponManager';
 import { ReviewModerator } from '../admin/ReviewModerator';
 import { LayoutEditor } from '../admin/LayoutEditor';
 import { OwnerSecuritySettings, ClearDataScope } from '../admin/OwnerSecuritySettings';
+import { AdminAIAssistant } from '../admin/AdminAIAssistant';
 import { SiteLayoutConfig } from '../../config/layoutConfig';
 
 interface AdminPOSProps {
@@ -95,6 +97,7 @@ export type POSTab =
   | 'profit-ledger'
   | 'analytics'
   | 'reviews'
+  | 'ai-studio'
   | 'security';
 
 export const AdminPOS: React.FC<AdminPOSProps> = ({
@@ -192,6 +195,12 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
     { id: 'profit-ledger', label: 'Profit Ledger', icon: DollarSign, badge: `${sales.length}` },
     { id: 'analytics', label: 'Analytics', icon: TrendingUp },
     { id: 'reviews', label: 'Reviews', icon: MessageSquare, badge: `${reviews.length}` },
+    {
+      id: 'ai-studio',
+      label: 'AI Studio',
+      icon: Sparkles,
+      badge: 'AI'
+    },
     { id: 'security', label: 'Owner Login & Clean Start', icon: ShieldCheck }
   ];
 
@@ -468,6 +477,10 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
             onToggleVerified={onToggleReviewVerified}
             onDeleteReview={onDeleteReview}
           />
+        )}
+
+        {activeTab === 'ai-studio' && (
+          <AdminAIAssistant products={products} storeName={layoutConfig.store.name} />
         )}
 
         {activeTab === 'security' && (
