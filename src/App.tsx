@@ -112,6 +112,72 @@ import {
   syncAllStoreDataCloud
 } from './services/cloudApi';
 
+export const FLAVOR_PROFILES = [
+  {
+    value: 'Fruity (Non-Ice)',
+    description:
+      'Single fruits (mango, grape, apple), tropical blends, mixed berries, citrus, melons.'
+  },
+  {
+    value: 'Fruity Ice',
+    description:
+      'Any fruit profile paired with a cooling agent (e.g., Lush Ice/Watermelon Ice, Mango Ice, Blue Razz Ice, Grape Ice).'
+  },
+  {
+    value: 'Mint & Menthol',
+    description:
+      'Pure menthol, spearmint, peppermint, wintergreen, sweet mint, extreme/polar ice.'
+  },
+  {
+    value: 'Tobacco (Non-Ice)',
+    description:
+      'Classic/Virginia, bold/cigar, fire-cured, and sweet tobacco (RY4, caramel, vanilla, honey, or nutty tobacco).'
+  },
+  {
+    value: 'Menthol Tobacco',
+    description:
+      'Traditional or sweet tobacco blended with a cooling mint or menthol finish.'
+  },
+  {
+    value: 'Dessert & Bakery',
+    description:
+      'Custards, cakes, pies, cookies, donuts, pastries, waffles, pancakes, and crumbles.'
+  },
+  {
+    value: 'Creamy & Milky',
+    description:
+      'Vanilla cream, fruit milks (strawberry milk), cereal & milk, yogurt, and ice cream (available with or without a light cooling finish).'
+  },
+  {
+    value: 'Candy & Confectionery (Ice & Non-Ice)',
+    description:
+      'Gummies, sour belts, bubblegum, cotton candy, hard candies, and lollipops.'
+  },
+  {
+    value: 'Beverages (Ice & Non-Ice)',
+    description:
+      'Coffee/espresso, teas (iced tea, peach tea, matcha), sodas/colas, lemonades, energy drinks, smoothies, milkshakes, and cocktails (mojito, piña colada).'
+  },
+  {
+    value: 'Nutty & Spiced',
+    description:
+      'Hazelnut, peanut butter, almond, pistachio, cinnamon, clove, and chai spice.'
+  }
+] as const;
+
+export type FlavorProfileValue = (typeof FLAVOR_PROFILES)[number]['value'];
+
+const LEGACY_FLAVOR_MAP: Record<string, string> = {
+  'Icy Fruit': 'Fruity Ice',
+  'Fruit (Non-Ice)': 'Fruity (Non-Ice)',
+  Tropical: 'Fruity (Non-Ice)',
+  'Berry Blend': 'Fruity (Non-Ice)',
+  'Classic Tobacco': 'Tobacco (Non-Ice)',
+  'Cream & Custard': 'Creamy & Milky',
+  'Beverage & Energy': 'Beverages (Ice & Non-Ice)',
+  'Candy & Sweet': 'Candy & Confectionery (Ice & Non-Ice)'
+};
+
 const LEGACY_CLOUD_MIRROR_KEYS = [
   'dhakaiya_pos_products',
   'dhakaiya_smoke_orders',
@@ -497,7 +563,7 @@ export default function App() {
     };
   }, [isAuthReady, isFirebaseAdmin, getIdToken]);
 
-const openPrivateOwnerEntrance = () => {
+  const openPrivateOwnerEntrance = () => {
     setShowSplash(false);
     if (isAdminLoggedIn) {
       setActiveCategory('admin-pos');
@@ -523,40 +589,6 @@ const openPrivateOwnerEntrance = () => {
       const isAltOwnerShortcut = e.altKey && e.shiftKey && e.key.toLowerCase() === 'o';
 
       if (isCtrlShortcut || isAltOwnerShortcut) {
-        e.preventDefault();
-        setShowSplash(false);
-        if (isOwnerSessionActive()) {
-          setIsAdminLoggedIn(true);
-          setActiveCategory('admin-pos');
-        } else {
-          setAdminLoginOpen(true);
-        }
-      }
-    };
-
-    const handleHashChange = () => {
-      if (isOwnerAccessRoute()) {
-        setShowSplash(false);
-        if (isOwnerSessionActive()) {
-          setIsAdminLoggedIn(true);
-          setActiveCategory('admin-pos');
-        } else {
-          setAdminLoginOpen(true);
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('hashchange', handleHashChange);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('hashchange', handleHashChange);
-    };
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && (e.shiftKey || e.altKey) && (e.key === 'a' || e.key === 'A')) {
         e.preventDefault();
         setShowSplash(false);
         if (isOwnerSessionActive()) {
@@ -936,7 +968,7 @@ const openPrivateOwnerEntrance = () => {
     setCompareDevices((prev) => {
       const exists = prev.find((d) => d.id === product.id);
       if (exists) {
-        return prev.filter((d) => d.id === product.id);
+        return prev.filter((d) => d.id !== product.id);
       }
       if (prev.length >= 3) {
         showToast('You can compare up to 3 devices at a time.');
@@ -1659,8 +1691,13 @@ const openPrivateOwnerEntrance = () => {
           return false;
         }
 
-        if (selectedFlavor !== 'all' && p.flavorProfile !== selectedFlavor) {
-          return false;
+        if (selectedFlavor !== 'all') {
+          const normalizedFlavor = p.flavorProfile
+            ? LEGACY_FLAVOR_MAP[p.flavorProfile] || p.flavorProfile
+            : '';
+          if (normalizedFlavor !== selectedFlavor) {
+            return false;
+          }
         }
 
         if (showInStockOnly && !p.inStock) {
@@ -1900,7 +1937,6 @@ const openPrivateOwnerEntrance = () => {
         onOpenCart={() => setIsCartOpen(true)}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
-        onSearchChange={setSearchQuery}
         onOpenTracker={() => {
           setTrackingOrderId('');
           setIsTrackerOpen(true);
@@ -2089,36 +2125,16 @@ const openPrivateOwnerEntrance = () => {
                       <option value="all" className="bg-neutral-900 text-white">
                         All Profiles
                       </option>
-                      <option value="Icy Fruit" className="bg-neutral-900 text-white">
-                        Icy Fruit
-                      </option>
-                      <option value="Fruit (Non-Ice)" className="bg-neutral-900 text-white">
-                        Fruit (Non-Ice)
-                      </option>
-                      <option value="Classic Tobacco" className="bg-neutral-900 text-white">
-                        Classic Tobacco
-                      </option>
-                      <option value="Mint & Menthol" className="bg-neutral-900 text-white">
-                        Mint & Menthol
-                      </option>
-                      <option value="Dessert & Bakery" className="bg-neutral-900 text-white">
-                        Dessert & Bakery
-                      </option>
-                      <option value="Cream & Custard" className="bg-neutral-900 text-white">
-                        Cream & Custard
-                      </option>
-                      <option value="Beverage & Energy" className="bg-neutral-900 text-white">
-                        Beverage & Energy
-                      </option>
-                      <option value="Tropical" className="bg-neutral-900 text-white">
-                        Tropical
-                      </option>
-                      <option value="Berry Blend" className="bg-neutral-900 text-white">
-                        Berry Blend
-                      </option>
-                      <option value="Candy & Sweet" className="bg-neutral-900 text-white">
-                        Candy & Sweet
-                      </option>
+                      {FLAVOR_PROFILES.map((profile) => (
+                        <option
+                          key={profile.value}
+                          value={profile.value}
+                          title={profile.description}
+                          className="bg-neutral-900 text-white"
+                        >
+                          {profile.value}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 )}
@@ -2227,16 +2243,11 @@ const openPrivateOwnerEntrance = () => {
                       className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-xs text-white"
                     >
                       <option value="all">All Profiles</option>
-                      <option value="Icy Fruit">Icy Fruit</option>
-                      <option value="Fruit (Non-Ice)">Fruit (Non-Ice)</option>
-                      <option value="Classic Tobacco">Classic Tobacco</option>
-                      <option value="Mint & Menthol">Mint & Menthol</option>
-                      <option value="Dessert & Bakery">Dessert & Bakery</option>
-                      <option value="Cream & Custard">Cream & Custard</option>
-                      <option value="Beverage & Energy">Beverage & Energy</option>
-                      <option value="Tropical">Tropical</option>
-                      <option value="Berry Blend">Berry Blend</option>
-                      <option value="Candy & Sweet">Candy & Sweet</option>
+                      {FLAVOR_PROFILES.map((profile) => (
+                        <option key={profile.value} value={profile.value}>
+                          {profile.value}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 )}
