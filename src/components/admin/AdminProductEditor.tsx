@@ -125,17 +125,33 @@ const ALL_STRENGTHS: NicotineStrength[] = [
 ];
 
 const FLAVOR_PROFILES: FlavorProfile[] = [
-  'Icy Fruit',
-  'Fruit (Non-Ice)',
-  'Classic Tobacco',
-  'Dessert & Bakery',
-  'Cream & Custard',
+  'Fruity (Non-Ice)',
+  'Fruity Ice',
   'Mint & Menthol',
-  'Beverage & Energy',
-  'Berry Blend',
-  'Tropical',
-  'Candy & Sweet'
+  'Tobacco (Non-Ice)',
+  'Menthol Tobacco',
+  'Dessert & Bakery',
+  'Creamy & Milky',
+  'Candy & Confectionery (Ice & Non-Ice)',
+  'Beverages (Ice & Non-Ice)',
+  'Nutty & Spiced'
 ];
+
+const LEGACY_FLAVOR_MAP: Record<string, FlavorProfile> = {
+  'Icy Fruit': 'Fruity Ice',
+  'Fruit (Non-Ice)': 'Fruity (Non-Ice)',
+  Tropical: 'Fruity (Non-Ice)',
+  'Berry Blend': 'Fruity (Non-Ice)',
+  'Classic Tobacco': 'Tobacco (Non-Ice)',
+  'Cream & Custard': 'Creamy & Milky',
+  'Beverage & Energy': 'Beverages (Ice & Non-Ice)',
+  'Candy & Sweet': 'Candy & Confectionery (Ice & Non-Ice)'
+};
+
+const normalizeFlavorProfile = (fp?: FlavorProfile): FlavorProfile => {
+  if (!fp) return 'Fruity Ice';
+  return LEGACY_FLAVOR_MAP[fp] || fp;
+};
 
 const QUICK_FLAVOR_NOTES = [
   'Mango',
@@ -964,7 +980,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [strengthOptions, setStrengthOptions] = useState<NicotineStrength[]>(['35mg', '50mg']);
   const [bottleSize, setBottleSize] = useState('30ml');
   const [vgPgRatio, setVgPgRatio] = useState('50/50');
-  const [flavorProfile, setFlavorProfile] = useState<FlavorProfile>('Icy Fruit');
+  const [flavorProfile, setFlavorProfile] = useState<FlavorProfile>('Fruity Ice');
   const [flavorNotesText, setFlavorNotesText] = useState('');
 
   const [deviceType, setDeviceType] = useState<NonNullable<Product['deviceType']>>('Pod System');
@@ -1034,7 +1050,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setStrengthOptions(sourceProduct.strengthOptions || []);
       setBottleSize(sourceProduct.bottleSize || '');
       setVgPgRatio(sourceProduct.vgPgRatio || '');
-      setFlavorProfile(sourceProduct.flavorProfile || 'Icy Fruit');
+      setFlavorProfile(normalizeFlavorProfile(sourceProduct.flavorProfile));
       setFlavorNotesText((sourceProduct.flavorNotes || []).join(', '));
 
       setDeviceType(sourceProduct.deviceType || 'Pod System');
@@ -1091,7 +1107,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setStrengthOptions(['35mg', '50mg']);
       setBottleSize('30ml');
       setVgPgRatio('50/50');
-      setFlavorProfile('Icy Fruit');
+      setFlavorProfile('Fruity Ice');
       setFlavorNotesText('');
 
       setDeviceType('Pod System');
@@ -1177,7 +1193,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
           if (Array.isArray(draft.strengthOptions)) setStrengthOptions(draft.strengthOptions);
           if (typeof draft.bottleSize === 'string') setBottleSize(draft.bottleSize);
           if (typeof draft.vgPgRatio === 'string') setVgPgRatio(draft.vgPgRatio);
-          if (draft.flavorProfile) setFlavorProfile(draft.flavorProfile);
+          if (draft.flavorProfile) setFlavorProfile(normalizeFlavorProfile(draft.flavorProfile));
           if (typeof draft.flavorNotesText === 'string') setFlavorNotesText(draft.flavorNotesText);
           if (draft.deviceType) setDeviceType(draft.deviceType);
           if (typeof draft.batteryCapacity === 'string') setBatteryCapacity(draft.batteryCapacity);
