@@ -45,6 +45,7 @@ import { AuthenticityChecker } from './components/AuthenticityChecker';
 import { DeviceCompareModal } from './components/DeviceCompareModal';
 import { AgeGateModal } from './components/AgeGateModal';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
+import { VapeAIChatbot } from './components/VapeAIChatbot';
 import { Footer } from './components/Footer';
 import { AdminPOS } from './components/pos/AdminPOS';
 import { SplashIntroAnimation } from './components/SplashIntroAnimation';
