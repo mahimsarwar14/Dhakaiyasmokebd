@@ -497,7 +497,7 @@ export default function App() {
     };
   }, [isAuthReady, isFirebaseAdmin, getIdToken]);
 
-  const openPrivateOwnerEntrance = () => {
+const openPrivateOwnerEntrance = () => {
     setShowSplash(false);
     if (isAdminLoggedIn) {
       setActiveCategory('admin-pos');
@@ -505,6 +505,54 @@ export default function App() {
       setAdminLoginOpen(true);
     }
   };
+
+  const handleSearchChange = (value: string) => {
+    const cmd = value.trim().toLowerCase();
+    if (cmd === '/admin' || cmd === '/owner') {
+      setSearchQuery('');
+      openPrivateOwnerEntrance();
+      return;
+    }
+    setSearchQuery(value);
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isCtrlShortcut =
+        (e.ctrlKey || e.metaKey) && (e.shiftKey || e.altKey) && e.key.toLowerCase() === 'a';
+      const isAltOwnerShortcut = e.altKey && e.shiftKey && e.key.toLowerCase() === 'o';
+
+      if (isCtrlShortcut || isAltOwnerShortcut) {
+        e.preventDefault();
+        setShowSplash(false);
+        if (isOwnerSessionActive()) {
+          setIsAdminLoggedIn(true);
+          setActiveCategory('admin-pos');
+        } else {
+          setAdminLoginOpen(true);
+        }
+      }
+    };
+
+    const handleHashChange = () => {
+      if (isOwnerAccessRoute()) {
+        setShowSplash(false);
+        if (isOwnerSessionActive()) {
+          setIsAdminLoggedIn(true);
+          setActiveCategory('admin-pos');
+        } else {
+          setAdminLoginOpen(true);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1851,6 +1899,7 @@ export default function App() {
         cartSubtotal={cartSubtotal}
         onOpenCart={() => setIsCartOpen(true)}
         searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
         onSearchChange={setSearchQuery}
         onOpenTracker={() => {
           setTrackingOrderId('');
