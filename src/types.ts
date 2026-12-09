@@ -10,19 +10,40 @@ export type ProductCategory =
   | 'feedback'
   | 'admin-pos';
 
-export type NicotineStrength = '0mg' | '3mg' | '6mg' | '12mg' | '18mg' | '20mg' | '25mg' | '30mg' | '35mg' | '50mg';
+export type NicotineStrength =
+  | '0mg'
+  | '3mg'
+  | '6mg'
+  | '12mg'
+  | '18mg'
+  | '20mg'
+  | '25mg'
+  | '30mg'
+  | '35mg'
+  | '50mg';
 
-export type FlavorProfile =
+export type LegacyFlavorProfile =
   | 'Icy Fruit'
   | 'Fruit (Non-Ice)'
   | 'Classic Tobacco'
-  | 'Dessert & Bakery'
   | 'Cream & Custard'
-  | 'Mint & Menthol'
   | 'Beverage & Energy'
   | 'Berry Blend'
   | 'Tropical'
   | 'Candy & Sweet';
+
+export type FlavorProfile =
+  | 'Fruity (Non-Ice)'
+  | 'Fruity Ice'
+  | 'Mint & Menthol'
+  | 'Tobacco (Non-Ice)'
+  | 'Menthol Tobacco'
+  | 'Dessert & Bakery'
+  | 'Creamy & Milky'
+  | 'Candy & Confectionery (Ice & Non-Ice)'
+  | 'Beverages (Ice & Non-Ice)'
+  | 'Nutty & Spiced'
+  | LegacyFlavorProfile;
 
 export interface Product {
   id: string;
@@ -44,7 +65,7 @@ export interface Product {
   isNewArrival?: boolean;
   description: string;
   features: string[];
-  
+
   // Category-specific properties
   strengthOptions?: NicotineStrength[];
   defaultStrength?: NicotineStrength;
@@ -52,7 +73,7 @@ export interface Product {
   vgPgRatio?: string; // e.g. "50/50", "70/30"
   flavorProfile?: FlavorProfile;
   flavorNotes?: string[];
-  
+
   // Device specifics
   deviceType?: 'Pod System' | 'Pod Mod' | 'Box Mod Kit' | 'Starter Kit';
   batteryCapacity?: string; // e.g. "1000mAh"
@@ -63,18 +84,18 @@ export interface Product {
   colorOptions?: string[];
   colorImages?: Record<string, string>;
   colorStock?: Record<string, number>;
-  
+
   // Disposable specifics
   puffCount?: number; // e.g. 10000
   eLiquidCapacity?: string; // e.g. "18ml"
   coilType?: string; // e.g. "Dual Mesh Coil"
   nicotinePercentage?: string; // e.g. "5% (50mg)"
-  
+
   // Coils & Cartridges specifics
   resistanceOptions?: string[]; // e.g. ["0.4Ω", "0.6Ω", "0.8Ω", "1.2Ω"]
   packSize?: string; // e.g. "Pack of 4 Pods" or "Pack of 5 Coils" or "Single Piece"
   compatibleDevices?: string[]; // List of devices this coil/cartridge fits
-  
+
   // Cotton specifics
   cottonType?: string; // e.g. "100% Organic Cotton Bacon Prime"
   wickingSpeed?: string;
@@ -86,6 +107,7 @@ export interface StockMovement {
   productId: string;
   productName: string;
   category: string;
+  selectedColor?: string;
   type: 'stock-in' | 'stock-out' | 'adjustment' | 'pos-sale' | 'online-order';
   quantity: number; // Positive or negative
   previousStock: number;
