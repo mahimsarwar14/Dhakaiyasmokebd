@@ -66,8 +66,9 @@ export const formatOrderItemsSummary = (order: Order): string =>
     .join('; ');
 
 /**
- * Books a parcel via merchant API when configured, or assigns/opens the
- * merchant workflow cleanly without blocking order fulfillment.
+ * Books a parcel via Vercel serverless proxy (/api/pathao for Pathao) or
+ * custom merchant API when configured, or falls back to the merchant portal
+ * cleanly without blocking order fulfillment.
  */
 export const dispatchOrderToMerchant = async (
   order: Order,
@@ -81,9 +82,62 @@ export const dispatchOrderToMerchant = async (
       : `${config.provider.slice(0, 2).toUpperCase()}-${order.orderId}`;
 
   const itemSummary = formatOrderItemsSummary(order);
+  const totalQuantity = Math.max(
+    1,
+    (order.items || []).reduce((sum, i) => sum + (Number(i.quantity) || 1), 0)
+  );
   const codAmount = order.paymentMethod === 'cod' ? Number(order.total) || 0 : 0;
 
-  if (config.apiBaseUrl && config.apiToken) {
+  let lastApiError = '';
+
+  // 1. Pathao live booking via Vercel serverless proxy (/api/pathao)
+  if (config.provider === 'Pathao') {
+    try {
+      const response = await fetch('/api/pathao', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: order.orderId,
+          recipientName: order.customer?.fullName || 'Customer',
+          recipientPhone: order.customer?.phone || '',
+          recipientAddress: order.customer?.address || '',
+          cityArea: order.customer?.cityArea || '',
+          deliveryZone: order.customer?.deliveryZone || 'inside-dhaka',
+          itemQuantity: totalQuantity,
+          amountToCollect: codAmount,
+          itemDescription: itemSummary || 'Vape Accessories / E-Liquid',
+          specialInstruction: order.customer?.notes || ''
+        })
+      });
+
+      const json = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        trackingCode?: string;
+        consignmentId?: string;
+        error?: string;
+      };
+
+      if (response.ok && json.ok && (json.trackingCode || json.consignmentId)) {
+        const issuedCode = json.trackingCode || json.consignmentId || fallbackCode;
+        return {
+          ok: true,
+          provider: 'Pathao',
+          trackingCode: issuedCode,
+          mode: 'api',
+          message: `Booked live with Pathao (#${issuedCode}).`
+        };
+      }
+
+      if (json.error) {
+        lastApiError = json.error;
+      }
+    } catch {
+      lastApiError = 'Could not reach /api/pathao.';
+    }
+  }
+
+  // 2. Custom API booking (Steadfast, RedX, or custom endpoint)
+  if (config.provider !== 'Pathao' && config.apiBaseUrl && config.apiToken) {
     try {
       const response = await fetch(config.apiBaseUrl, {
         method: 'POST',
@@ -125,7 +179,7 @@ export const dispatchOrderToMerchant = async (
         };
       }
     } catch {
-      // Fall through to local tracking assignment
+      // Fall through to portal fallback
     }
   }
 
@@ -141,10 +195,11 @@ export const dispatchOrderToMerchant = async (
     provider: config.provider,
     trackingCode: fallbackCode,
     mode: 'portal-fallback',
-    message:
-      config.apiBaseUrl && config.apiToken
-        ? `Queued ${config.provider} tracking code ${fallbackCode}.`
-        : `Assigned ${config.provider} tracking code ${fallbackCode}. Add API URL & Token to book live via API.`
+    message: lastApiError
+      ? `Pathao API fallback (${lastApiError}). Assigned ${fallbackCode}.`
+      : config.apiBaseUrl && config.apiToken
+      ? `Queued ${config.provider} tracking code ${fallbackCode}.`
+      : `Assigned ${config.provider} tracking code ${fallbackCode}. Add API URL & Token to book live via API.`
   };
 };
 
