@@ -53,41 +53,66 @@ Use BDT (৳) for prices and keep formatting clean and ready to copy-paste.`;
     return res.status(400).json({ error: 'Invalid mode' });
   }
 
-  try {
-    const isOpenRouter = Boolean(openRouterKey);
-    const endpoint = isOpenRouter
-      ? 'https://openrouter.ai/api/v1/chat/completions'
-      : 'https://api.deepseek.com/chat/completions';
+  const isOpenRouter = Boolean(openRouterKey);
+  const endpoint = isOpenRouter
+    ? 'https://openrouter.ai/api/v1/chat/completions'
+    : 'https://api.deepseek.com/chat/completions';
 
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${isOpenRouter ? openRouterKey : deepSeekKey}`
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${isOpenRouter ? openRouterKey : deepSeekKey}`
+  };
+
+  if (isOpenRouter) {
+    headers['HTTP-Referer'] = 'https://dhakaiyasmokebd.vercel.app';
+    headers['X-Title'] = storeName;
+  }
+
+  const callAI = async () => {
+    const body: Record<string, unknown> = {
+      model: isOpenRouter ? 'openrouter/free' : 'deepseek-chat',
+      messages: finalMessages,
+      temperature: 0.7,
+      max_tokens: 1024
     };
 
     if (isOpenRouter) {
-      headers['X-Title'] = storeName;
+      body.reasoning = { enabled: false };
     }
 
     const upstream = await fetch(endpoint, {
       method: 'POST',
       headers,
-      body: JSON.stringify({
-        model: isOpenRouter ? 'openrouter/free' : 'deepseek-flash',
-        messages: finalMessages,
-        temperature: 0.7,
-        max_tokens: 450
-      })
+      body: JSON.stringify(body)
     });
 
     const data = await upstream.json();
+    return { ok: upstream.ok, status: upstream.status, data };
+  };
 
-    if (!upstream.ok) {
-      return res.status(upstream.status).json({
-        error: data?.error?.message || 'AI provider returned an error.'
+  try {
+    let result = await callAI();
+
+    if (!result.ok) {
+      return res.status(result.status).json({
+        error: result.data?.error?.message || 'AI provider returned an error.'
       });
     }
 
-    const reply = data?.choices?.[0]?.message?.content?.trim() || 'Sorry, I could not generate a response.';
+    let reply: string = result.data?.choices?.[0]?.message?.content?.trim() || '';
+
+    // Retry once if a free-tier model returned an empty content field
+    if (!reply && isOpenRouter) {
+      result = await callAI();
+      reply = result.data?.choices?.[0]?.message?.content?.trim() || '';
+    }
+
+    if (!reply) {
+      return res.status(502).json({
+        error: 'The AI model was busy. Please send your message again.'
+      });
+    }
+
     return res.status(200).json({ reply });
   } catch (err) {
     return res.status(500).json({
