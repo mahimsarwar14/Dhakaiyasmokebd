@@ -128,6 +128,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               }}
               style={{
                 opacity: visualTweaks.heroSmokeOpacity,
+                transform: `scale(${visualTweaks.heroSmokeScale ?? 1})`,
                 ...(isMobile ? { bottom: `${visualTweaks.heroSmokeBottomMobile}%` } : {})
               }}
               className="smoke-rise-mobile absolute left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 md:right-[-6%] md:top-[-12%] md:bottom-auto w-[440px] sm:w-[640px] lg:w-[760px] max-w-none mix-blend-screen brightness-105 select-none transition-all duration-150"
@@ -179,7 +180,9 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
 
               <div
                 className="relative z-20 transition-transform duration-150"
-                style={{ transform: `scale(${deviceScale})` }}
+                style={{
+                  transform: `translateY(${visualTweaks.heroDeviceOffsetY ?? 0}px) scale(${deviceScale})`
+                }}
               >
                 <img
                   src={deviceImageUrl}
