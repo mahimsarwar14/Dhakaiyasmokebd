@@ -6,6 +6,10 @@ import {
   Tag,
   Sparkles
 } from 'lucide-react';
+import {
+  DEFAULT_VISUAL_TWEAKS,
+  VisualTweaksConfig
+} from '../config/layoutConfig';
 
 interface LuxuryHeroProps {
   selectedCategory: string;
@@ -13,6 +17,8 @@ interface LuxuryHeroProps {
   onExploreClick: () => void;
   deviceImageUrl?: string;
   smokeImageUrl?: string;
+  visualTweaks?: VisualTweaksConfig;
+  isMobile?: boolean;
 }
 
 const CATEGORY_PILLS = [
@@ -30,8 +36,14 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   onSelectCategory,
   onExploreClick,
   deviceImageUrl = '/hero-device.png',
-  smokeImageUrl = '/hero-smoke.jpeg'
+  smokeImageUrl = '/hero-smoke.jpeg',
+  visualTweaks = DEFAULT_VISUAL_TWEAKS,
+  isMobile = false
 }) => {
+  const deviceScale = isMobile
+    ? visualTweaks.heroDeviceScaleMobile
+    : visualTweaks.heroDeviceScaleDesktop;
+
   return (
     <section className="relative overflow-hidden bg-[#09090B] text-white pt-4 pb-6 px-4">
       {/* Organic Vapor Turbulence Filter (shapes soft mist into curling smoke tendrils) */}
@@ -72,8 +84,11 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
 
             {/* Pattern A: Sculpted Curling Smoke Tendrils (SVG Turbulence + Multi-Lobe Vapor) */}
             <div
-              className="absolute inset-0 mix-blend-screen opacity-85"
-              style={{ filter: 'url(#dhakaiya-vapor-pattern)' }}
+              className="absolute inset-0 mix-blend-screen transition-opacity duration-150"
+              style={{
+                filter: 'url(#dhakaiya-vapor-pattern)',
+                opacity: Math.min(1, visualTweaks.heroSmokeOpacity + 0.35)
+              }}
             >
               {/* Sweeping Plume — under device on mobile, upper-right on desktop */}
               <div
@@ -111,7 +126,11 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
-              className="smoke-rise-mobile absolute left-1/2 -translate-x-1/2 bottom-[-18%] md:left-auto md:translate-x-0 md:right-[-6%] md:top-[-12%] md:bottom-auto w-[440px] sm:w-[640px] lg:w-[760px] max-w-none mix-blend-screen opacity-50 brightness-105 select-none"
+              style={{
+                opacity: visualTweaks.heroSmokeOpacity,
+                ...(isMobile ? { bottom: `${visualTweaks.heroSmokeBottomMobile}%` } : {})
+              }}
+              className="smoke-rise-mobile absolute left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 md:right-[-6%] md:top-[-12%] md:bottom-auto w-[440px] sm:w-[640px] lg:w-[760px] max-w-none mix-blend-screen brightness-105 select-none transition-all duration-150"
             />
           </div>
 
@@ -158,11 +177,16 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               {/* Soft ground shadow */}
               <div className="pointer-events-none absolute bottom-1 z-10 w-44 sm:w-64 h-6 rounded-full bg-black/85 blur-2xl" />
 
-              <img
-                src={deviceImageUrl}
-                alt="Flagship Luxury Pod Device"
-                className="animate-float-device relative z-20 w-64 sm:w-80 md:w-[440px] lg:w-[500px] max-w-none object-contain drop-shadow-[0_32px_50px_rgba(0,0,0,0.95)] select-none pointer-events-none"
-              />
+              <div
+                className="relative z-20 transition-transform duration-150"
+                style={{ transform: `scale(${deviceScale})` }}
+              >
+                <img
+                  src={deviceImageUrl}
+                  alt="Flagship Luxury Pod Device"
+                  className="animate-float-device w-64 sm:w-80 md:w-[440px] lg:w-[500px] max-w-none object-contain drop-shadow-[0_32px_50px_rgba(0,0,0,0.95)] select-none pointer-events-none"
+                />
+              </div>
             </div>
           </div>
         </div>
