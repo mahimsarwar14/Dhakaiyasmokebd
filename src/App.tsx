@@ -2686,6 +2686,41 @@ export default function App() {
             insideDhakaFee={layoutConfig.delivery.insideDhakaFee}
           />
         )}
+// Read ?category= and ?product= from URL on initial load
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get('category') as ProductCategory | null;
+    if (cat && cat !== 'admin-pos') {
+      setActiveCategory(cat);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (products.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const prodId = params.get('product');
+    if (prodId) {
+      const found = products.find((p) => p.id === prodId);
+      if (found) setQuickViewProduct(found);
+    }
+  }, [products]);
+
+  // Keep URL in sync when category or quick-view product changes
+  useEffect(() => {
+    if (activeCategory === 'admin-pos') return;
+    const url = new URL(window.location.href);
+    if (activeCategory === 'all') {
+      url.searchParams.delete('category');
+    } else {
+      url.searchParams.set('category', activeCategory);
+    }
+    if (quickViewProduct) {
+      url.searchParams.set('product', quickViewProduct.id);
+    } else {
+      url.searchParams.delete('product');
+    }
+    window.history.replaceState({}, '', url.toString());
+  }, [activeCategory, quickViewProduct]);
 
         {quickViewProduct && (
           <ProductQuickViewModal
@@ -2800,38 +2835,3 @@ export default function App() {
     </div>
   );
 }
-// Read ?category= and ?product= from URL on initial load
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const cat = params.get('category') as ProductCategory | null;
-    if (cat && cat !== 'admin-pos') {
-      setActiveCategory(cat);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (products.length === 0) return;
-    const params = new URLSearchParams(window.location.search);
-    const prodId = params.get('product');
-    if (prodId) {
-      const found = products.find((p) => p.id === prodId);
-      if (found) setQuickViewProduct(found);
-    }
-  }, [products]);
-
-  // Keep URL in sync when category or quick-view product changes
-  useEffect(() => {
-    if (activeCategory === 'admin-pos') return;
-    const url = new URL(window.location.href);
-    if (activeCategory === 'all') {
-      url.searchParams.delete('category');
-    } else {
-      url.searchParams.set('category', activeCategory);
-    }
-    if (quickViewProduct) {
-      url.searchParams.set('product', quickViewProduct.id);
-    } else {
-      url.searchParams.delete('product');
-    }
-    window.history.replaceState({}, '', url.toString());
-  }, [activeCategory, quickViewProduct]);
