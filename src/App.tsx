@@ -308,11 +308,29 @@ export default function App() {
   };
 
   useEffect(() => {
-    document.documentElement.style.setProperty(
-      '--ds-product-title-scale',
-      String(activeVisualTweaks.productTitleScale)
-    );
-  }, [activeVisualTweaks.productTitleScale]);
+    const t = { ...DEFAULT_VISUAL_TWEAKS, ...activeVisualTweaks };
+    const root = document.documentElement;
+
+    root.style.setProperty('--ds-accent', t.accentColor);
+    root.style.setProperty('--ds-bg', t.bgColor);
+    root.style.setProperty('--ds-card-bg', t.cardBgColor);
+    root.style.setProperty('--ds-glow', String(t.glowIntensity));
+    root.style.setProperty('--ds-font-scale', String(t.globalFontScale));
+    root.style.setProperty('--ds-hero-headline-scale', String(t.heroHeadlineScale));
+    root.style.setProperty('--ds-product-title-scale', String(t.productTitleScale));
+    root.style.setProperty('--ds-heading-tracking', `${t.headingLetterSpacing}em`);
+    root.style.setProperty('--ds-card-radius', `${t.cardRadiusPx}px`);
+    root.style.setProperty('--ds-grid-gap', `${t.gridGapPx}px`);
+    root.style.setProperty('--ds-smoke-speed', `${t.heroSmokeSpeedSec}s`);
+
+    let styleEl = document.getElementById('ds-live-custom-css') as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'ds-live-custom-css';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = t.customCss || '';
+  }, [activeVisualTweaks]);
 
   useEffect(() => {
     LEGACY_CLOUD_MIRROR_KEYS.forEach((key) => safeRemoveStorageItem(key));
@@ -2522,6 +2540,8 @@ export default function App() {
         config={layoutConfig.floatingWhatsApp}
         phone={layoutConfig.store.whatsAppNumber}
         mobileBottomPx={activeVisualTweaks.whatsAppBottomMobilePx}
+        mobileRightPx={activeVisualTweaks.whatsAppRightMobilePx}
+        scale={activeVisualTweaks.whatsAppScale}
         isMobile={isMobile}
       />
       <VapeAIChatbot products={products} storeName={layoutConfig.store.name} />
