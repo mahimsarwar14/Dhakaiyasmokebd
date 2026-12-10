@@ -51,6 +51,7 @@ import { AdminPOS } from './components/pos/AdminPOS';
 import { SplashIntroAnimation } from './components/SplashIntroAnimation';
 import { AdminLoginModal } from './components/admin/AdminLoginModal';
 import { ClearDataScope } from './components/admin/OwnerSecuritySettings';
+import { VisualTweakerPanel } from './components/admin/VisualTweakerPanel';
 import { AnnouncementBar } from './components/AnnouncementBar';
 import { TrustBadges } from './components/TrustBadges';
 import { AmbientMotes, VariantSwapBadge } from './components/VibeEffects';
@@ -65,7 +66,11 @@ import {
 } from './services/deliveryMerchantService';
 import './styles/vibeEffects.css';
 import './styles/deviceModes.css';
-import { DEFAULT_LAYOUT_CONFIG, SiteLayoutConfig } from './config/layoutConfig';
+import {
+  DEFAULT_LAYOUT_CONFIG,
+  DEFAULT_VISUAL_TWEAKS,
+  SiteLayoutConfig
+} from './config/layoutConfig';
 import {
   loadLayoutConfig,
   safeReadJSONArray,
@@ -247,6 +252,9 @@ const isValidCustomerRecord = (v: unknown): v is CustomerRecord =>
 export default function App() {
   const { isMobile } = useDeviceMode();
   const [layoutConfig, setLayoutConfig] = useState<SiteLayoutConfig>(() => loadLayoutConfig());
+  const [isVisualTweakerOpen, setIsVisualTweakerOpen] = useState<boolean>(false);
+  const activeVisualTweaks = layoutConfig.visualTweaks || DEFAULT_VISUAL_TWEAKS;
+
   const [showSplash, setShowSplash] = useState<boolean>(() => !isOwnerAccessRoute());
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => isOwnerSessionActive());
   const [adminLoginOpen, setAdminLoginOpen] = useState<boolean>(
@@ -298,6 +306,13 @@ export default function App() {
       toastTimerRef.current = null;
     }, 3200);
   };
+
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      '--ds-product-title-scale',
+      String(activeVisualTweaks.productTitleScale)
+    );
+  }, [activeVisualTweaks.productTitleScale]);
 
   useEffect(() => {
     LEGACY_CLOUD_MIRROR_KEYS.forEach((key) => safeRemoveStorageItem(key));
@@ -1634,6 +1649,7 @@ export default function App() {
   const handleOwnerLogout = () => {
     setOwnerSessionActive(false);
     setIsAdminLoggedIn(false);
+    setIsVisualTweakerOpen(false);
     setAdminLoginOpen(false);
     setActiveCategory('all');
     clearOwnerAccessUrl();
@@ -1955,10 +1971,12 @@ export default function App() {
         onOpenCustomerAccount={() => setIsCustomerAccountOpen(true)}
       />
 
-{layoutConfig.hero.enabled && activeCategory === 'all' && !searchQuery && (
+      {layoutConfig.hero.enabled && activeCategory === 'all' && !searchQuery && (
         <LuxuryHero
           selectedCategory={activeCategory}
           onSelectCategory={handleSelectCategory}
+          visualTweaks={activeVisualTweaks}
+          isMobile={isMobile}
           onExploreClick={() => {
             const el =
               document.getElementById('products-grid') ||
@@ -2288,6 +2306,7 @@ export default function App() {
 
         {filteredProducts.length > 0 ? (
           <div
+            id="products-grid"
             className={`grid ${
               isMobile
                 ? 'grid-cols-2 gap-3'
@@ -2428,30 +2447,58 @@ export default function App() {
       />
 
       {isAdminLoggedIn && (
-        <div
-          className={`vibe-detent fixed left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl backdrop-blur-md ${
-            isMobile ? 'bottom-20' : 'bottom-5'
-          }`}
-        >
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">
-            Owner Preview
-          </span>
-          <button
-            type="button"
-            onClick={() => setActiveCategory('admin-pos')}
-            className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] cursor-pointer"
+        <>
+          <div
+            className={`vibe-detent fixed left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl backdrop-blur-md ${
+              isMobile ? 'bottom-20' : 'bottom-5'
+            }`}
           >
-            Back to Owner Studio
-          </button>
-          <button
-            type="button"
-            onClick={handleOwnerLogout}
-            className="px-2 py-1 rounded-xl bg-neutral-800 hover:bg-red-900/60 text-neutral-300 hover:text-red-300 font-bold text-[11px] cursor-pointer"
-          >
-            Lock
-          </button>
-        </div>
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">
+              Owner Preview
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsVisualTweakerOpen((v) => !v)}
+              className="px-3 py-1 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-amber-500/40 font-bold text-[11px] cursor-pointer"
+            >
+              {isVisualTweakerOpen ? 'Hide Tweaker' : 'Tweak UI'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveCategory('admin-pos')}
+              className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] cursor-pointer"
+            >
+              Back to Owner Studio
+            </button>
+            <button
+              type="button"
+              onClick={handleOwnerLogout}
+              className="px-2 py-1 rounded-xl bg-neutral-800 hover:bg-red-900/60 text-neutral-300 hover:text-red-300 font-bold text-[11px] cursor-pointer"
+            >
+              Lock
+            </button>
+          </div>
+
+          <VisualTweakerPanel
+            isOpen={isVisualTweakerOpen}
+            onClose={() => setIsVisualTweakerOpen(false)}
+            tweaks={activeVisualTweaks}
+            onChange={(nextTweaks) =>
+              setLayoutConfig((prev) => ({ ...prev, visualTweaks: nextTweaks }))
+            }
+            onSaveLive={() => {
+              runAdminCloudOp((token) => saveStorefrontConfigCloud(layoutConfig, token));
+              showToast('Visual tweaks saved live!');
+            }}
+            onReset={() => {
+              const nextConfig = { ...layoutConfig, visualTweaks: DEFAULT_VISUAL_TWEAKS };
+              setLayoutConfig(nextConfig);
+              runAdminCloudOp((token) => saveStorefrontConfigCloud(nextConfig, token));
+              showToast('Visual tweaks reset to default.');
+            }}
+          />
+        </>
       )}
 
       {isMobile && (
@@ -2474,6 +2521,8 @@ export default function App() {
       <FloatingWhatsApp
         config={layoutConfig.floatingWhatsApp}
         phone={layoutConfig.store.whatsAppNumber}
+        mobileBottomPx={activeVisualTweaks.whatsAppBottomMobilePx}
+        isMobile={isMobile}
       />
       <VapeAIChatbot products={products} storeName={layoutConfig.store.name} />
 
