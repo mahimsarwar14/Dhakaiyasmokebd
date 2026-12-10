@@ -24,6 +24,12 @@
   }
 }
 
+/* Product names, flavor profiles, flavor notes, color names & strengths */
+.font-londrina {
+  font-family: 'Londrina Solid', cursive, sans-serif;
+  letter-spacing: 0.03em;
+}
+
 /* Custom sleek dark scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
