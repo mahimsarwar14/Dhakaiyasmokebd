@@ -30,7 +30,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   onSelectCategory,
   onExploreClick,
   deviceImageUrl = '/hero-device.png',
-  smokeImageUrl = '/hero-smoke.png'
+  smokeImageUrl = '/hero-smoke.jpg'
 }) => {
   return (
     <section className="relative overflow-hidden bg-[#09090B] text-white pt-4 pb-6 px-4">
