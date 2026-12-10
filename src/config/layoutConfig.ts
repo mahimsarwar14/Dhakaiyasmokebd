@@ -174,14 +174,13 @@ export interface SiteLayoutConfig {
   };
 
   // 13. FLOATING WHATSAPP ASSISTANT
-  floatingWhatsApp: {
-    className="fixed z-40 right-4 bottom-28 md:bottom-6 md:right-6 ..."
-    enabled: boolean;
-    assistantName: string;
-    greetingTitle: string;
-    greetingBody: string;
-    defaultMessage: string;
-  };
+    floatingWhatsApp: {
+    enabled: true,
+    assistantName: 'Dhakaiya Smoke Assistant',
+    greetingTitle: 'Need help choosing a device or flavor?',
+    greetingBody: 'Assalamu Alaikum! 👋 Welcome to Dhakaiya Smoke. How can we help you with your vape order today?',
+    defaultMessage: 'Hi Dhakaiya Smoke! I would like to place an order or check product stock.'
+  },
 
   // 14. FOOTER & COMPLIANCE
   footer: {
