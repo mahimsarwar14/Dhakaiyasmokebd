@@ -40,32 +40,41 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             {/* Base ambient gold glow */}
             <div className="absolute -right-10 top-1/2 -translate-y-1/2 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-amber-500/20 blur-[90px]" />
 
-            {/* Smoke Layer 1 */}
+{/* Live Animated Swirling Smoke / Vapor Behind Device */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            {/* Warm Champagne Backlight behind device */}
+            <div className="absolute right-[4%] top-1/2 -translate-y-1/2 w-72 h-72 sm:w-[440px] sm:h-[440px] rounded-full bg-[#E5B85B]/30 blur-[85px]" />
+
+            {/* Live Smoke Plume 1 (Golden Ivory Mist) */}
             <div
-              className="smoke-layer-1 absolute right-[-10%] top-[5%] w-72 h-72 sm:w-[420px] sm:h-[420px] rounded-full blur-[65px]"
+              className="smoke-layer-1 absolute right-[-5%] top-[-5%] w-80 h-80 sm:w-[480px] sm:h-[480px] rounded-full blur-[50px] mix-blend-screen"
               style={{
                 background:
-                  'radial-gradient(circle at 40% 40%, rgba(235, 198, 120, 0.34), rgba(180, 130, 50, 0.14) 50%, transparent 75%)'
+                  'radial-gradient(ellipse at 45% 45%, rgba(255, 232, 180, 0.55) 0%, rgba(229, 184, 91, 0.28) 42%, transparent 72%)'
               }}
             />
 
-            {/* Smoke Layer 2 */}
+            {/* Live Smoke Plume 2 (Deep Swirling Vapor) */}
             <div
-              className="smoke-layer-2 absolute right-[2%] bottom-[-15%] w-80 h-64 sm:w-[460px] sm:h-[360px] rounded-full blur-[75px]"
+              className="smoke-layer-2 absolute right-[6%] bottom-[-18%] w-96 h-72 sm:w-[520px] sm:h-[380px] rounded-full blur-[55px] mix-blend-screen"
               style={{
                 background:
-                  'radial-gradient(circle at 60% 50%, rgba(255, 224, 155, 0.28), rgba(140, 100, 35, 0.1) 55%, transparent 78%)'
+                  'radial-gradient(ellipse at 55% 50%, rgba(243, 210, 139, 0.48) 0%, rgba(199, 143, 47, 0.22) 48%, transparent 75%)'
               }}
             />
 
-            {/* Smoke Layer 3 (rising mist) */}
+            {/* Live Smoke Plume 3 (Rising Wisp) */}
             <div
-              className="smoke-layer-3 absolute right-[12%] top-[20%] w-52 h-52 sm:w-80 sm:h-80 rounded-full blur-[50px]"
+              className="smoke-layer-3 absolute right-[14%] top-[15%] w-60 h-60 sm:w-96 sm:h-96 rounded-full blur-[40px] mix-blend-screen"
               style={{
                 background:
-                  'radial-gradient(circle, rgba(245, 210, 135, 0.25) 0%, rgba(245, 158, 11, 0.06) 55%, transparent 75%)'
+                  'radial-gradient(circle, rgba(255, 245, 220, 0.42) 0%, rgba(229, 184, 91, 0.16) 50%, transparent 72%)'
               }}
             />
+
+            {/* Left Dark Vignette so Headline Text stays ultra-sharp */}
+            <div className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/70 to-transparent" />
+          </div>
 
             {/* Subtle dark vignette on left so text stays razor sharp */}
             <div className="absolute inset-0 bg-gradient-to-r from-[#09090B]/95 via-[#09090B]/55 to-transparent" />
