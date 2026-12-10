@@ -12,7 +12,6 @@ interface LuxuryHeroProps {
   onSelectCategory: (category: string) => void;
   onExploreClick: () => void;
   deviceImageUrl?: string;
-  smokeImageUrl?: string;
 }
 
 const CATEGORY_PILLS = [
@@ -29,35 +28,62 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   selectedCategory,
   onSelectCategory,
   onExploreClick,
-  deviceImageUrl = '/hero-device.png',
-  smokeImageUrl = '/hero-smoke.jpeg'
+  deviceImageUrl = '/hero-device.png'
 }) => {
   return (
     <section className="relative overflow-hidden bg-[#09090B] text-white pt-4 pb-6 px-4">
       <div className="max-w-6xl mx-auto space-y-5">
         {/* === CINEMATIC HERO STAGE === */}
-        <div className="relative rounded-3xl overflow-hidden border border-[#E5B85B]/25 bg-[#09090B] px-6 py-8 sm:px-10 sm:py-12 lg:px-14 lg:py-14 shadow-2xl">
-          {/* === CRISP LIVE BILLOWING SMOKE === */}
-          <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            {/* Primary Volumetric Smoke Plume */}
-            <img
-              src={smokeImageUrl}
-              alt=""
-              aria-hidden="true"
-              className="smoke-layer-1 absolute right-[-8%] top-[-15%] w-[480px] sm:w-[700px] lg:w-[860px] max-w-none mix-blend-screen brightness-110 contrast-125 select-none"
+        <div className="relative rounded-3xl overflow-hidden border border-[#E5B85B]/25 bg-gradient-to-br from-[#12110E] via-[#09090B] to-[#09090B] px-6 py-8 sm:px-10 sm:py-12 lg:px-14 lg:py-14 shadow-2xl">
+          {/* === SEAMLESS VELVET CHAMPAGNE VAPOR (ZERO HARD EDGES) === */}
+          <div
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+            style={{
+              WebkitMaskImage:
+                'radial-gradient(ellipse 62% 75% at 72% 50%, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0.45) 58%, transparent 85%)',
+              maskImage:
+                'radial-gradient(ellipse 62% 75% at 72% 50%, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0.45) 58%, transparent 85%)'
+            }}
+          >
+            {/* Deep Champagne Core Glow */}
+            <div
+              className="absolute right-[4%] top-1/2 -translate-y-1/2 w-80 h-80 sm:w-[460px] sm:h-[460px] rounded-full blur-[95px] opacity-35"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(229, 184, 91, 0.45) 0%, rgba(168, 122, 42, 0.14) 55%, transparent 75%)'
+              }}
             />
 
-            {/* Secondary Counter-Drifting Smoke Plume */}
-            <img
-              src={smokeImageUrl}
-              alt=""
-              aria-hidden="true"
-              className="smoke-layer-2 absolute right-[0%] bottom-[-25%] w-[440px] sm:w-[640px] lg:w-[780px] max-w-none mix-blend-screen brightness-105 contrast-125 -scale-x-100 select-none"
+            {/* Soft Drifting Plume 1 — Warm Champagne */}
+            <div
+              className="smoke-layer-1 absolute right-[-4%] top-[6%] w-72 h-72 sm:w-[430px] sm:h-[430px] rounded-full blur-[65px] opacity-40"
+              style={{
+                background:
+                  'radial-gradient(ellipse 55% 45% at 50% 50%, rgba(247, 223, 158, 0.42) 0%, rgba(229, 184, 91, 0.18) 50%, transparent 75%)'
+              }}
+            />
+
+            {/* Soft Drifting Plume 2 — Subtle Ivory Mist */}
+            <div
+              className="smoke-layer-2 absolute right-[6%] bottom-[-10%] w-80 h-64 sm:w-[480px] sm:h-[360px] rounded-full blur-[70px] opacity-35"
+              style={{
+                background:
+                  'radial-gradient(ellipse 60% 45% at 50% 50%, rgba(255, 248, 231, 0.32) 0%, rgba(200, 148, 54, 0.14) 55%, transparent 78%)'
+              }}
+            />
+
+            {/* Soft Rising Plume 3 — Gentle Crown Diffusion */}
+            <div
+              className="smoke-layer-3 absolute right-[12%] top-[-8%] w-64 h-64 sm:w-[360px] sm:h-[360px] rounded-full blur-[58px] opacity-30"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(243, 210, 139, 0.35) 0%, transparent 72%)'
+              }}
             />
           </div>
 
-          {/* Left Dark Fade so Headline Text stays ultra-crisp */}
-          <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#09090B] via-[#09090B]/70 via-38% to-transparent" />
+          {/* Left Vignette so Headline & Body Copy Stay High-Contrast */}
+          <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#09090B] via-[#09090B]/75 via-45% to-transparent" />
 
           {/* Content Grid */}
           <div className="relative z-10 grid grid-cols-12 items-center gap-4 sm:gap-6">
