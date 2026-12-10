@@ -72,46 +72,46 @@
 /* === Live Drifting Golden Smoke / Vapor Layers === */
 @keyframes smokeDriftA {
   0% {
-    transform: translate3d(-4%, 4%, 0) scale(1) rotate(0deg);
-    opacity: 0.85;
+    transform: translate3d(-4%, 6%, 0) scale(0.98) rotate(-2deg);
+    opacity: 0.65;
   }
   50% {
-    transform: translate3d(4%, -6%, 0) scale(1.12) rotate(5deg);
-    opacity: 1;
+    transform: translate3d(5%, -8%, 0) scale(1.14) rotate(6deg);
+    opacity: 0.95;
   }
   100% {
-    transform: translate3d(-4%, 4%, 0) scale(1) rotate(0deg);
-    opacity: 0.85;
+    transform: translate3d(-4%, 6%, 0) scale(0.98) rotate(-2deg);
+    opacity: 0.65;
   }
 }
 
 @keyframes smokeDriftB {
   0% {
-    transform: translate3d(5%, 5%, 0) scale(1.04) rotate(0deg);
-    opacity: 0.65;
+    transform: translate3d(6%, 8%, 0) scale(1.02) rotate(3deg);
+    opacity: 0.55;
   }
   50% {
-    transform: translate3d(-5%, -5%, 0) scale(1.16) rotate(-6deg);
-    opacity: 0.88;
+    transform: translate3d(-6%, -6%, 0) scale(1.18) rotate(-5deg);
+    opacity: 0.85;
   }
   100% {
-    transform: translate3d(5%, 5%, 0) scale(1.04) rotate(0deg);
-    opacity: 0.65;
+    transform: translate3d(6%, 8%, 0) scale(1.02) rotate(3deg);
+    opacity: 0.55;
   }
 }
 
 @keyframes smokeRise {
   0% {
-    transform: translate3d(0, 18%, 0) scale(0.9);
-    opacity: 0.2;
+    transform: translate3d(2%, 12%, 0) scale(0.95) rotate(0deg);
+    opacity: 0.45;
   }
   50% {
-    transform: translate3d(-6%, -12%, 0) scale(1.18);
-    opacity: 0.5;
+    transform: translate3d(-4%, -10%, 0) scale(1.12) rotate(4deg);
+    opacity: 0.78;
   }
   100% {
-    transform: translate3d(0, 18%, 0) scale(0.9);
-    opacity: 0.2;
+    transform: translate3d(2%, 12%, 0) scale(0.95) rotate(0deg);
+    opacity: 0.45;
   }
 }
 
