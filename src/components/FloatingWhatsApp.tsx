@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageCircle, X, Send, Sparkles, Flame } from 'lucide-react';
+import { MessageCircle, X, Send, Flame } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { SiteLayoutConfig } from '../config/layoutConfig';
 import { openExternalUrl } from '../utils/storage';
@@ -19,8 +19,11 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   if (config && !config.enabled) return null;
 
   const assistantName = config?.assistantName || 'Dhakaiya Smoke Assistant';
-  const defaultMsg = config?.defaultMessage || 'Hi Dhakaiya Smoke! I would like to place an order.';
-  const greeting = config?.greetingBody || 'Assalamu Alaikum! 👋 Welcome to Dhakaiya Smoke. How can we help you with your vape order today?';
+  const defaultMsg =
+    config?.defaultMessage || 'Hi Dhakaiya Smoke! I would like to place an order.';
+  const greeting =
+    config?.greetingBody ||
+    'Assalamu Alaikum! 👋 Welcome to Dhakaiya Smoke. How can we help you with your vape order today?';
 
   const quickMessages = [
     'Are Tokyo salts in stock for Dhaka delivery?',
@@ -37,7 +40,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   };
 
   return (
-    <div className="fixed bottom-6 right-4 sm:right-6 z-40">
+    <div className="fixed bottom-36 right-4 md:bottom-6 md:right-6 z-40">
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -145,7 +148,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
       {/* Floating Action Trigger Button */}
       <div className="relative group">
         {/* Desktop Hover Tooltip */}
-        <div 
+        <div
           id="whatsapp-hover-tooltip"
           role="tooltip"
           className="hidden sm:block absolute bottom-full right-0 mb-2.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 pointer-events-none transition-all duration-200 ease-out z-50 whitespace-nowrap"
@@ -164,26 +167,26 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
           animate={{
             scale: [1, 1.05, 1],
             boxShadow: [
-              "0 10px 25px -5px rgba(16, 185, 129, 0.3)",
-              "0 15px 30px -5px rgba(16, 185, 129, 0.45)",
-              "0 10px 25px -5px rgba(16, 185, 129, 0.3)"
+              '0 10px 25px -5px rgba(16, 185, 129, 0.3)',
+              '0 15px 30px -5px rgba(16, 185, 129, 0.45)',
+              '0 10px 25px -5px rgba(16, 185, 129, 0.3)'
             ]
           }}
           transition={{
             scale: {
               duration: 2.4,
               repeat: Infinity,
-              ease: "easeInOut"
+              ease: 'easeInOut'
             },
             boxShadow: {
               duration: 2.4,
               repeat: Infinity,
-              ease: "easeInOut"
+              ease: 'easeInOut'
             }
           }}
-          whileHover={{ 
+          whileHover={{
             scale: 1.1,
-            boxShadow: "0 20px 35px -8px rgba(16, 185, 129, 0.6)"
+            boxShadow: '0 20px 35px -8px rgba(16, 185, 129, 0.6)'
           }}
           whileTap={{ scale: 0.95 }}
           className="relative flex items-center gap-2 p-3.5 sm:px-4 sm:py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold shadow-xl shadow-emerald-500/25 transition-colors duration-200 cursor-pointer"
