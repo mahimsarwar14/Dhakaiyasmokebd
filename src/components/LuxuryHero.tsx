@@ -35,12 +35,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
       <div className="max-w-6xl mx-auto space-y-5">
         {/* === CINEMATIC HERO STAGE === */}
         <div className="relative rounded-3xl overflow-hidden border border-amber-500/20 bg-gradient-to-br from-[#14120F] via-[#0B0B0D] to-[#09090B] px-5 py-7 sm:px-10 sm:py-12 shadow-2xl">
-          {/* Live Animated Golden Smoke / Vapor Behind Device */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            {/* Base ambient gold glow */}
-            <div className="absolute -right-10 top-1/2 -translate-y-1/2 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-amber-500/20 blur-[90px]" />
-
-{/* Live Animated Swirling Smoke / Vapor Behind Device */}
+          {/* Live Animated Swirling Smoke / Vapor Behind Device */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {/* Warm Champagne Backlight behind device */}
             <div className="absolute right-[4%] top-1/2 -translate-y-1/2 w-72 h-72 sm:w-[440px] sm:h-[440px] rounded-full bg-[#E5B85B]/30 blur-[85px]" />
@@ -76,10 +71,6 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             <div className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/70 to-transparent" />
           </div>
 
-            {/* Subtle dark vignette on left so text stays razor sharp */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#09090B]/95 via-[#09090B]/55 to-transparent" />
-          </div>
-
           {/* Content Grid */}
           <div className="relative z-10 grid grid-cols-12 items-center gap-2 sm:gap-6">
             {/* Left Copy */}
@@ -105,7 +96,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               </div>
             </div>
 
-         {/* Right Live Floating Device (Enlarged Flagship Scale) */}
+            {/* Right Live Floating Device (Enlarged Flagship Scale) */}
             <div className="col-span-5 sm:col-span-5 flex items-center justify-center relative min-h-[250px] sm:min-h-[380px] md:min-h-[430px]">
               {/* Soft ground shadow */}
               <div className="absolute bottom-2 w-32 sm:w-52 h-5 rounded-full bg-black/80 blur-2xl" />
@@ -116,6 +107,8 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
                 className="animate-float-device relative z-10 w-48 sm:w-72 md:w-[340px] lg:w-[390px] max-w-none object-contain drop-shadow-[0_28px_45px_rgba(0,0,0,0.9)] select-none pointer-events-none"
               />
             </div>
+          </div>
+        </div>
 
         {/* === 3 FROSTED GLASSMORPHIC TRUST BADGES === */}
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
