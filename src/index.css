@@ -135,6 +135,7 @@
   animation: smokeRise 9s ease-in-out infinite;
   will-change: transform, opacity;
 }
+
 @keyframes mobileSmokeUp {
   0% {
     transform: translate3d(0, 22px, 0) scale(0.96);
@@ -158,7 +159,17 @@
 .smoke-rise-mobile-alt {
   animation: mobileSmokeUp 10s ease-in-out 2s infinite;
   will-change: transform, opacity;
+}
+
+@media (min-width: 768px) {
+  .smoke-rise-mobile {
+    animation: smokeDriftA 11s ease-in-out infinite;
   }
+
+  .smoke-rise-mobile-alt {
+    animation: smokeDriftB 15s ease-in-out infinite;
+  }
+}
 
 /* Hide scrollbar for luxury horizontal category pills */
 .no-scrollbar::-webkit-scrollbar {
@@ -167,4 +178,32 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* === Live Visual Tweaker Runtime Hooks === */
+html {
+  font-size: calc(16px * var(--ds-font-scale, 1));
+}
+
+body {
+  background-color: var(--ds-bg, #09090b);
+}
+
+h1,
+.font-display {
+  letter-spacing: var(--ds-heading-tracking, 0.04em);
+  transform: scale(var(--ds-hero-headline-scale, 1));
+  transform-origin: left center;
+}
+
+.font-londrina {
+  font-size: calc(1em * var(--ds-product-title-scale, 1));
+}
+
+.smoke-rise-mobile {
+  animation-duration: var(--ds-smoke-speed, 8s);
+}
+
+#products-grid {
+  gap: var(--ds-grid-gap, 16px);
 }
