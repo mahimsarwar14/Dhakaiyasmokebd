@@ -16,7 +16,6 @@ interface LuxuryHeroProps {
   onSelectCategory: (category: string) => void;
   onExploreClick: () => void;
   deviceImageUrl?: string;
-  smokeImageUrl?: string;
   smokeVideoUrl?: string;
   visualTweaks?: VisualTweaksConfig;
   isMobile?: boolean;
@@ -37,8 +36,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   onSelectCategory,
   onExploreClick,
   deviceImageUrl = '/hero-device.png',
-  smokeImageUrl = '/hero-smoke.jpeg',
-  smokeVideoUrl = '/hero-smoke.mp4',
+  smokeVideoUrl = '/video_1.mp4',
   visualTweaks = DEFAULT_VISUAL_TWEAKS,
   isMobile = false
 }) => {
@@ -59,7 +57,6 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             {/* Live Looping Smoke Video */}
             <video
               src={smokeVideoUrl}
-              poster={smokeImageUrl}
               autoPlay
               loop
               muted
