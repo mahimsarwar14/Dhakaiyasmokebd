@@ -7,11 +7,15 @@ import { openExternalUrl } from '../utils/storage';
 interface FloatingWhatsAppProps {
   config?: SiteLayoutConfig['floatingWhatsApp'];
   phone?: string;
+  mobileBottomPx?: number;
+  isMobile?: boolean;
 }
 
 export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   config,
-  phone = '8801712345678'
+  phone = '8801712345678',
+  mobileBottomPx = 144,
+  isMobile = false
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [customMsg, setCustomMsg] = useState('');
@@ -40,7 +44,10 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   };
 
   return (
-    <div className="fixed bottom-36 right-4 md:bottom-6 md:right-6 z-40">
+    <div
+      className="fixed right-4 md:bottom-6 md:right-6 z-40 transition-all duration-150"
+      style={isMobile ? { bottom: `${mobileBottomPx}px` } : undefined}
+    >
       <AnimatePresence>
         {isOpen && (
           <motion.div
