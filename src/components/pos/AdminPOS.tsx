@@ -1,3 +1,4 @@
+import { AIStoreAuditor } from './AIStoreAuditor';
 import React, { useState } from 'react';
 import {
   Calculator,
