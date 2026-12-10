@@ -983,6 +983,8 @@ export default function App() {
       packSize?: string;
       quantity?: number;
     }
+    trackAddToCart(latestProd, qty);
+    
   ) => {
     const qty = Math.max(1, options?.quantity || 1);
     const strength =
@@ -1354,6 +1356,7 @@ export default function App() {
 
   const handleOrderPlaced = (order: Order) => {
     const finalized = recordOrderSideEffects(order, 'Online Web Store');
+    trackPurchase(finalized);
     setCartItems([]);
     setIsCheckoutOpen(false);
     setCompletedOrder(finalized);
@@ -1876,6 +1879,7 @@ export default function App() {
     const waNum = layoutConfig.store.whatsAppNumber || '8801712345678';
     const storeName = layoutConfig.store.name || 'Dhakaiya Smoke';
     if (cartItems.length === 0) {
+      trackEvent('whatsapp_order_click', { cart_value: cartSubtotal, item_count: cartTotalQuantity });
       openExternalUrl(
         `https://wa.me/${waNum}?text=${encodeURIComponent(
           `Hi ${storeName}, I want to order vape products!`
@@ -2122,7 +2126,7 @@ export default function App() {
           availableBrandsWithCounts={availableBrandsWithCounts}
         />
       )}
-
+<DeliveryCutoffBanner />
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
         <div className="space-y-4 mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
