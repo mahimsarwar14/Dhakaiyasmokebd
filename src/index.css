@@ -5,6 +5,22 @@
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: #09090b;
     color: #f4f4f5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Tall, editorial hero headlines */
+  h1,
+  .font-display {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.04em;
+  }
+
+  /* Art Deco luxury section headers & brand accents */
+  h2,
+  .font-luxury {
+    font-family: 'Poiret One', cursive;
+    letter-spacing: 0.14em;
   }
 }
 
@@ -24,7 +40,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #d97706;
+  background: #e5b85b;
 }
 
 .scrollbar-none::-webkit-scrollbar {
