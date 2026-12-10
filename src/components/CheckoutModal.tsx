@@ -917,7 +917,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       >
                         <div className="text-xs font-bold">Outside Dhaka</div>
                         <div className="text-[10px] text-neutral-400">
-                          ৳{delivery.outsideDhakaFee} • Steadfast
+                          ৳{outsideDhakaFee} • 2-3 Days
                         </div>
                       </button>
                     </div>
