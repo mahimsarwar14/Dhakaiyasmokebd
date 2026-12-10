@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowUpRight,
   Clock,
@@ -30,45 +30,63 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   onSelectCategory,
   onExploreClick,
   deviceImageUrl = '/hero-device.png',
-  smokeImageUrl = '/hero-smoke.jpg'
+  smokeImageUrl
 }) => {
+  // Automatically tries .jpg, .jpeg, and .png so extension mismatches never break the smoke
+  const smokeCandidates = smokeImageUrl
+    ? [smokeImageUrl, '/hero-smoke.jpg', '/hero-smoke.jpeg', '/hero-smoke.png']
+    : ['/hero-smoke.jpg', '/hero-smoke.jpeg', '/hero-smoke.png'];
+
+  const [smokeIdx, setSmokeIdx] = useState(0);
+  const activeSmokeSrc = smokeCandidates[smokeIdx];
+
+  const handleSmokeError = () => {
+    if (smokeIdx < smokeCandidates.length - 1) {
+      setSmokeIdx((prev) => prev + 1);
+    }
+  };
+
   return (
     <section className="relative overflow-hidden bg-[#09090B] text-white pt-4 pb-6 px-4">
-      {/* Hidden SVG Fractal-Noise Filter for curling smoke wisps */}
-      <svg className="absolute w-0 h-0 pointer-events-none" aria-hidden="true">
-        <defs>
-          <filter
-            id="luxury-smoke-filter"
-            x="-30%"
-            y="-30%"
-            width="160%"
-            height="160%"
-          >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.012 0.018"
-              numOctaves="4"
-              seed="7"
-              result="noise"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale="90"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-
       <div className="max-w-6xl mx-auto space-y-5">
         {/* === CINEMATIC HERO STAGE === */}
-        <div className="relative rounded-3xl overflow-hidden border border-[#E5B85B]/25 bg-gradient-to-br from-[#14120F] via-[#0B0B0D] to-[#09090B] px-6 py-8 sm:px-10 sm:py-12 lg:px-14 lg:py-14 shadow-2xl">
+        <div className="relative rounded-3xl overflow-hidden border border-[#E5B85B]/25 bg-[#09090B] px-6 py-8 sm:px-10 sm:py-12 lg:px-14 lg:py-14 shadow-2xl">
+          {/* === CRISP LIVE BILLOWING SMOKE (NO MUDDY BLUR) === */}
+          <div
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+            style={{
+              WebkitMaskImage:
+                'radial-gradient(ellipse 78% 82% at 68% 50%, black 48%, transparent 100%)',
+              maskImage:
+                'radial-gradient(ellipse 78% 82% at 68% 50%, black 48%, transparent 100%)'
+            }}
+          >
+            {/* Primary Volumetric Smoke Plume */}
+            <img
+              src={activeSmokeSrc}
+              alt=""
+              aria-hidden="true"
+              onError={handleSmokeError}
+              className="smoke-layer-1 absolute right-[-10%] top-[-22%] w-[480px] sm:w-[700px] lg:w-[860px] max-w-none mix-blend-screen brightness-110 contrast-125 select-none"
+            />
+
+            {/* Secondary Counter-Drifting Smoke Plume (Adds Depth & Continuous Motion) */}
+            <img
+              src={activeSmokeSrc}
+              alt=""
+              aria-hidden="true"
+              onError={handleSmokeError}
+              className="smoke-layer-2 absolute right-[-2%] bottom-[-28%] w-[440px] sm:w-[640px] lg:w-[780px] max-w-none mix-blend-screen brightness-105 contrast-125 -scale-x-100 select-none"
+            />
+          </div>
+
+          {/* Left Dark Fade so Headline Text stays ultra-crisp */}
+          <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#09090B] via-[#09090B]/70 via-38% to-transparent" />
+
           {/* Content Grid */}
           <div className="relative z-10 grid grid-cols-12 items-center gap-4 sm:gap-6">
             {/* Left Copy */}
-            <div className="col-span-12 md:col-span-6 relative z-30 space-y-5">
+            <div className="col-span-12 md:col-span-6 relative z-20 space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.05] border border-[#E5B85B]/35 text-[#F3D28B] text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase">
                 <Sparkles className="w-3.5 h-3.5 text-[#E5B85B]" />
                 <span>Dhaka&apos;s Flagship Vape Boutique</span>
@@ -100,61 +118,11 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               </div>
             </div>
 
-            {/* Right Live Floating Device + Anchored Smoke Directly Behind It */}
-            <div className="col-span-12 md:col-span-6 flex items-center justify-center relative min-h-[300px] sm:min-h-[400px] md:min-h-[460px] overflow-visible">
-              {/* LAYER 0 (Bottom): Soft Champagne Backlight Blur */}
-              <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-0 w-72 h-72 sm:w-[440px] sm:h-[440px] rounded-full bg-[#E5B85B]/18 blur-[95px]" />
-
-              {/* LAYER 1 (Middle — ABOVE the blur, DIRECTLY BEHIND the device): Live Smoke */}
-              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-visible">
-                {/* Smoke Texture Layer 1 */}
-                <img
-                  src={smokeImageUrl}
-                  alt=""
-                  aria-hidden="true"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
-                  className="smoke-layer-1 absolute w-[420px] sm:w-[580px] lg:w-[680px] max-w-none mix-blend-screen opacity-85 select-none"
-                />
-
-                {/* Smoke Texture Layer 2 (Flipped & Counter-Drifting) */}
-                <img
-                  src={smokeImageUrl}
-                  alt=""
-                  aria-hidden="true"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
-                  className="smoke-layer-2 absolute w-[380px] sm:w-[520px] lg:w-[620px] max-w-none mix-blend-screen opacity-65 -scale-x-100 select-none"
-                />
-
-                {/* Built-in SVG Curling Vapor Wisps (always visible directly behind device) */}
-                <div
-                  className="absolute inset-0 flex items-center justify-center mix-blend-screen opacity-90"
-                  style={{ filter: 'url(#luxury-smoke-filter)' }}
-                >
-                  <div
-                    className="smoke-layer-1 absolute w-72 h-72 sm:w-[420px] sm:h-[420px] rounded-full blur-[20px]"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse at 50% 50%, rgba(255, 240, 205, 0.72) 0%, rgba(229, 184, 91, 0.36) 45%, transparent 72%)'
-                    }}
-                  />
-                  <div
-                    className="smoke-layer-3 absolute w-64 h-64 sm:w-[360px] sm:h-[360px] rounded-full blur-[18px]"
-                    style={{
-                      background:
-                        'radial-gradient(circle, rgba(255, 248, 232, 0.62) 0%, rgba(199, 143, 47, 0.25) 50%, transparent 75%)'
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Soft Ground Shadow under Device */}
+            {/* Right Live Floating Device */}
+            <div className="col-span-12 md:col-span-6 flex items-center justify-center relative min-h-[300px] sm:min-h-[400px] md:min-h-[460px]">
+              {/* Soft ground shadow */}
               <div className="pointer-events-none absolute bottom-1 z-10 w-44 sm:w-64 h-6 rounded-full bg-black/85 blur-2xl" />
 
-              {/* LAYER 2 (Top): Floating Flagship Device */}
               <img
                 src={deviceImageUrl}
                 alt="Flagship Luxury Pod Device"
