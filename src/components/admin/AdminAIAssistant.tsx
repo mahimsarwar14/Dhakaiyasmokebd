@@ -30,6 +30,15 @@ export const AdminAIAssistant: React.FC<AdminAIAssistantProps> = ({ products, st
       'fb-post': `Write an engaging Facebook & Instagram promo post (with emojis, hashtags, and Dhaka same-day delivery CTA) for ${storeName}. ${prodContext} Extra notes: ${customNote}`,
       bundle: `Suggest 3 high-margin combo/bundle deal ideas for ${storeName} using this product: ${prodContext} Extra notes: ${customNote}`
     };
+    
+    <AIStoreAuditor
+  products={products}
+  storeName="Dhakaiya Smoke"
+  onEditProduct={(prod) => {
+    setEditingProduct(prod);
+    setIsProductEditorOpen(true);
+  }}
+/>
 
     try {
       const res = await fetch('/api/ai', {
