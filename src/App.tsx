@@ -1,5 +1,3 @@
-import { DeliveryCutoffBanner } from './components/DeliveryCutoffBanner';
-import { trackAddToCart, trackPurchase, trackEvent } from './utils/analytics';
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import {
   Search,
@@ -48,6 +46,7 @@ import { AmbientMotes, VariantSwapBadge } from './components/VibeEffects';
 import { NewOrderAlertBanner } from './components/admin/NewOrderAlertBanner';
 import { loadMerchantConfig } from './components/admin/DeliveryMerchantPanel';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { DeliveryCutoffBanner } from './components/DeliveryCutoffBanner';
 import { useDeviceMode } from './hooks/useDeviceMode';
 import {
   playNewOrderChime,
@@ -84,6 +83,7 @@ import {
   normalizePhoneNumber,
   calculateEarnedPoints
 } from './utils/customerAuth';
+import { trackAddToCart, trackPurchase, trackEvent } from './utils/analytics';
 import { useFirebase } from './contexts/FirebaseContext';
 import {
   fetchPublicBootstrap,
@@ -566,6 +566,42 @@ export default function App() {
 
   const [reviews, setReviews] = useState<CustomerReview[]>([]);
 
+  // Read ?category= and ?product= from URL on initial load
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get('category') as ProductCategory | null;
+    if (cat && cat !== 'admin-pos') {
+      setActiveCategory(cat);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (products.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const prodId = params.get('product');
+    if (prodId) {
+      const found = products.find((p) => p.id === prodId);
+      if (found) setQuickViewProduct(found);
+    }
+  }, [products]);
+
+  // Keep URL in sync when category or quick-view product changes
+  useEffect(() => {
+    if (activeCategory === 'admin-pos') return;
+    const url = new URL(window.location.href);
+    if (activeCategory === 'all') {
+      url.searchParams.delete('category');
+    } else {
+      url.searchParams.set('category', activeCategory);
+    }
+    if (quickViewProduct) {
+      url.searchParams.set('product', quickViewProduct.id);
+    } else {
+      url.searchParams.delete('product');
+    }
+    window.history.replaceState({}, '', url.toString());
+  }, [activeCategory, quickViewProduct]);
+
   useEffect(() => {
     safeWriteJSON('dhakaiya_smoke_cart', cartItems);
   }, [cartItems]);
@@ -983,8 +1019,6 @@ export default function App() {
       packSize?: string;
       quantity?: number;
     }
-    trackAddToCart(latestProd, qty);
-    
   ) => {
     const qty = Math.max(1, options?.quantity || 1);
     const strength =
@@ -1051,6 +1085,8 @@ export default function App() {
         }
       ];
     });
+
+    trackAddToCart(latestProd, qty);
   };
 
   const handleUpdateQuantity = (index: number, newQty: number) => {
@@ -1876,10 +1912,13 @@ export default function App() {
   };
 
   const handleOrderViaWhatsApp = () => {
-    const waNum = layoutConfig.store.whatsAppNumber || '8801712345678';
+    const waNum = layoutConfig.store.whatsAppNumber || '8801810955688';
     const storeName = layoutConfig.store.name || 'Dhakaiya Smoke';
+    trackEvent('whatsapp_order_click', {
+      cart_value: cartSubtotal,
+      item_count: cartTotalQuantity
+    });
     if (cartItems.length === 0) {
-      trackEvent('whatsapp_order_click', { cart_value: cartSubtotal, item_count: cartTotalQuantity });
       openExternalUrl(
         `https://wa.me/${waNum}?text=${encodeURIComponent(
           `Hi ${storeName}, I want to order vape products!`
@@ -2126,7 +2165,9 @@ export default function App() {
           availableBrandsWithCounts={availableBrandsWithCounts}
         />
       )}
-<DeliveryCutoffBanner />
+
+      <DeliveryCutoffBanner />
+
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
         <div className="space-y-4 mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2674,8 +2715,6 @@ export default function App() {
 
         {isCartOpen && (
           <CartDrawer
-            {isCartOpen && (
-          <CartDrawer
             isOpen={isCartOpen}
             onClose={() => setIsCartOpen(false)}
             items={cartItems}
@@ -2693,57 +2732,6 @@ export default function App() {
             insideDhakaFee={layoutConfig.delivery.insideDhakaFee}
           />
         )}
-            isOpen={isCartOpen}
-            onClose={() => setIsCartOpen(false)}
-            items={cartItems}
-            products={products}
-            onUpdateQuantity={handleUpdateQuantity}
-            onRemoveItem={handleRemoveFromCart}
-            onClearCart={handleClearCart}
-            onProceedToCheckout={() => {
-              setIsCartOpen(false);
-              setIsCheckoutOpen(true);
-            }}
-            onOrderViaWhatsApp={handleOrderViaWhatsApp}
-            freeDeliveryThreshold={layoutConfig.delivery.freeDeliveryThreshold}
-            insideDhakaFee={layoutConfig.delivery.insideDhakaFee}
-          />
-        )}
-// Read ?category= and ?product= from URL on initial load
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const cat = params.get('category') as ProductCategory | null;
-    if (cat && cat !== 'admin-pos') {
-      setActiveCategory(cat);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (products.length === 0) return;
-    const params = new URLSearchParams(window.location.search);
-    const prodId = params.get('product');
-    if (prodId) {
-      const found = products.find((p) => p.id === prodId);
-      if (found) setQuickViewProduct(found);
-    }
-  }, [products]);
-
-  // Keep URL in sync when category or quick-view product changes
-  useEffect(() => {
-    if (activeCategory === 'admin-pos') return;
-    const url = new URL(window.location.href);
-    if (activeCategory === 'all') {
-      url.searchParams.delete('category');
-    } else {
-      url.searchParams.set('category', activeCategory);
-    }
-    if (quickViewProduct) {
-      url.searchParams.set('product', quickViewProduct.id);
-    } else {
-      url.searchParams.delete('product');
-    }
-    window.history.replaceState({}, '', url.toString());
-  }, [activeCategory, quickViewProduct]);
 
         {quickViewProduct && (
           <ProductQuickViewModal
