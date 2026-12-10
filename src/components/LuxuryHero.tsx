@@ -156,3 +156,78 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             {/* Right Live Floating Device (Extra-Large Flagship Scale) */}
             <div className="col-span-12 md:col-span-6 flex items-center justify-center relative min-h-[290px] sm:min-h-[390px] md:min-h-[460px]">
               {/* Soft ground shadow */}
+              <div className="absolute bottom-1 w-44 sm:w-64 h-6 rounded-full bg-black/85 blur-2xl" />
+
+              <img
+                src={deviceImageUrl}
+                alt="Flagship Luxury Pod Device"
+                className="animate-float-device relative z-10 w-64 sm:w-80 md:w-[440px] lg:w-[500px] max-w-none object-contain drop-shadow-[0_32px_50px_rgba(0,0,0,0.95)] select-none pointer-events-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* === 3 FROSTED GLASSMORPHIC TRUST BADGES === */}
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-[#E5B85B]/30 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
+            <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/25 flex items-center justify-center text-[#E8C170]">
+              <Clock className="w-4 h-4" />
+            </div>
+            <p className="text-[11px] sm:text-sm font-extrabold text-[#F3D28B] leading-tight">
+              2-4 Hours
+            </p>
+            <p className="text-[10px] sm:text-xs text-neutral-300 leading-tight">
+              Dhaka Express
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
+            <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/20 flex items-center justify-center text-[#E8C170]">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <p className="text-[11px] sm:text-sm font-extrabold text-[#F3D28B] leading-tight">
+              100% Authentic
+            </p>
+            <p className="text-[10px] sm:text-xs text-neutral-300 leading-tight">
+              Scratch QR
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
+            <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/20 flex items-center justify-center text-[#E8C170]">
+              <Tag className="w-4 h-4" />
+            </div>
+            <p className="text-[11px] sm:text-sm font-extrabold text-[#F3D28B] leading-tight">
+              bKash / Bank
+            </p>
+            <p className="text-[10px] sm:text-xs text-neutral-300 leading-tight">
+              Easy COD
+            </p>
+          </div>
+        </div>
+
+        {/* === HORIZONTAL LUXURY CATEGORY PILLS === */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          {CATEGORY_PILLS.map((cat) => {
+            const isActive = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => onSelectCategory(cat.id)}
+                className={`flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border ${
+                  isActive
+                    ? 'bg-[#E5B85B]/15 border-[#E5B85B] text-[#F5D38E] shadow-[0_0_15px_rgba(229,184,91,0.2)]'
+                    : 'bg-white/[0.03] border-white/10 text-neutral-300 hover:border-white/25 hover:text-white'
+                }`}
+              >
+                {isActive && <Sparkles className="w-3.5 h-3.5 text-[#E5B85B]" />}
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+};
