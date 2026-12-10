@@ -105,19 +105,17 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               </div>
             </div>
 
-            {/* Right Live Floating Device */}
-            <div className="col-span-5 sm:col-span-5 flex items-center justify-center relative min-h-[190px] sm:min-h-[300px]">
-              {/* Soft shadow underneath that pulses subtly */}
-              <div className="absolute bottom-2 w-24 sm:w-36 h-4 rounded-full bg-black/70 blur-xl" />
+         {/* Right Live Floating Device (Enlarged Flagship Scale) */}
+            <div className="col-span-5 sm:col-span-5 flex items-center justify-center relative min-h-[250px] sm:min-h-[380px] md:min-h-[430px]">
+              {/* Soft ground shadow */}
+              <div className="absolute bottom-2 w-32 sm:w-52 h-5 rounded-full bg-black/80 blur-2xl" />
 
               <img
                 src={deviceImageUrl}
                 alt="Flagship Luxury Pod Device"
-                className="animate-float-device relative z-10 w-36 sm:w-56 md:w-64 object-contain drop-shadow-[0_22px_35px_rgba(0,0,0,0.85)] select-none pointer-events-none"
+                className="animate-float-device relative z-10 w-48 sm:w-72 md:w-[340px] lg:w-[390px] max-w-none object-contain drop-shadow-[0_28px_45px_rgba(0,0,0,0.9)] select-none pointer-events-none"
               />
             </div>
-          </div>
-        </div>
 
         {/* === 3 FROSTED GLASSMORPHIC TRUST BADGES === */}
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
