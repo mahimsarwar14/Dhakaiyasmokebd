@@ -66,35 +66,27 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
         {/* === CINEMATIC HERO STAGE === */}
         <div className="relative rounded-3xl overflow-hidden border border-[#E5B85B]/25 bg-gradient-to-br from-[#14120F] via-[#0B0B0D] to-[#09090B] px-6 py-8 sm:px-10 sm:py-12 lg:px-14 lg:py-14 shadow-2xl">
           {/* === LIVE SMOKE PATTERN & ANIMATION BEHIND DEVICE === */}
-          <div
-            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-            style={{
-              WebkitMaskImage:
-                'radial-gradient(ellipse 68% 82% at 70% 50%, rgba(0,0,0,1) 30%, rgba(0,0,0,0.6) 65%, transparent 92%)',
-              maskImage:
-                'radial-gradient(ellipse 68% 82% at 70% 50%, rgba(0,0,0,1) 30%, rgba(0,0,0,0.6) 65%, transparent 92%)'
-            }}
-          >
+          <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
             {/* Warm Champagne Backlight */}
-            <div className="absolute right-[6%] top-1/2 -translate-y-1/2 w-80 h-80 sm:w-[460px] sm:h-[460px] rounded-full bg-[#E5B85B]/15 blur-[95px]" />
+            <div className="absolute left-1/2 -translate-x-1/2 bottom-6 md:left-auto md:translate-x-0 md:right-[6%] md:top-1/2 md:-translate-y-1/2 w-80 h-80 sm:w-[460px] sm:h-[460px] rounded-full bg-[#E5B85B]/15 blur-[95px]" />
 
             {/* Pattern A: Sculpted Curling Smoke Tendrils (SVG Turbulence + Multi-Lobe Vapor) */}
             <div
               className="absolute inset-0 mix-blend-screen opacity-85"
               style={{ filter: 'url(#dhakaiya-vapor-pattern)' }}
             >
-              {/* Sweeping Upper-Right Plume */}
+              {/* Sweeping Plume — under device on mobile, upper-right on desktop */}
               <div
-                className="smoke-layer-1 absolute right-[-4%] top-[2%] w-80 h-72 sm:w-[460px] sm:h-[420px] rounded-[45%_55%_62%_38%/52%_40%_60%_48%] blur-[16px]"
+                className="smoke-rise-mobile absolute left-1/2 -translate-x-1/2 bottom-[-10%] md:left-auto md:translate-x-0 md:right-[-4%] md:top-[2%] md:bottom-auto w-80 h-72 sm:w-[460px] sm:h-[420px] rounded-[45%_55%_62%_38%/52%_40%_60%_48%] blur-[16px]"
                 style={{
                   background:
                     'radial-gradient(circle at 42% 48%, rgba(255, 242, 210, 0.78) 0%, rgba(229, 184, 91, 0.42) 48%, transparent 76%)'
                 }}
               />
 
-              {/* Rolling Lower-Center Smoke Billow */}
+              {/* Rolling Lower Smoke Billow */}
               <div
-                className="smoke-layer-2 absolute right-[8%] bottom-[-8%] w-96 h-64 sm:w-[520px] sm:h-[360px] rounded-[60%_40%_45%_55%/45%_58%_42%_55%] blur-[20px]"
+                className="smoke-rise-mobile-alt absolute right-[-8%] bottom-[-14%] md:right-[8%] md:bottom-[-8%] w-96 h-64 sm:w-[520px] sm:h-[360px] rounded-[60%_40%_45%_55%/45%_58%_42%_55%] blur-[20px]"
                 style={{
                   background:
                     'radial-gradient(ellipse at 55% 50%, rgba(247, 223, 158, 0.65) 0%, rgba(200, 148, 54, 0.32) 52%, transparent 78%)'
@@ -103,7 +95,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
 
               {/* Rising Threading Wisp */}
               <div
-                className="smoke-layer-3 absolute right-[18%] top-[12%] w-64 h-72 sm:w-[360px] sm:h-[400px] rounded-[38%_62%_54%_46%/60%_36%_64%_40%] blur-[14px]"
+                className="smoke-layer-3 absolute left-[18%] bottom-[4%] md:left-auto md:right-[18%] md:top-[12%] md:bottom-auto w-64 h-72 sm:w-[360px] sm:h-[400px] rounded-[38%_62%_54%_46%/60%_36%_64%_40%] blur-[14px]"
                 style={{
                   background:
                     'radial-gradient(circle at 50% 45%, rgba(255, 250, 238, 0.7) 0%, rgba(229, 184, 91, 0.28) 50%, transparent 76%)'
@@ -111,7 +103,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               />
             </div>
 
-            {/* Pattern B: Textured Smoke Layer (blended softly with edge fade) */}
+            {/* Pattern B: Textured Smoke Layer (anchored under device on mobile, drifting up) */}
             <img
               src={smokeImageUrl}
               alt=""
@@ -119,7 +111,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
-              className="smoke-layer-2 absolute right-[-6%] top-[-12%] w-[440px] sm:w-[640px] lg:w-[760px] max-w-none mix-blend-screen opacity-45 brightness-105 select-none"
+              className="smoke-rise-mobile absolute left-1/2 -translate-x-1/2 bottom-[-18%] md:left-auto md:translate-x-0 md:right-[-6%] md:top-[-12%] md:bottom-auto w-[440px] sm:w-[640px] lg:w-[760px] max-w-none mix-blend-screen opacity-50 brightness-105 select-none"
             />
           </div>
 
@@ -239,21 +231,3 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
     </section>
   );
 };
-          {/* === CRISP LIVE BILLOWING SMOKE (UNDER DEVICE ON MOBILE, DRIFTING UP) === */}
-          <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            {/* Primary Smoke Plume — anchored lower on phone so it sits under the devices */}
-            <img
-              src={smokeImageUrl}
-              alt=""
-              aria-hidden="true"
-              className="smoke-rise-mobile md:smoke-layer-1 absolute left-1/2 -translate-x-1/2 bottom-[-18%] md:left-auto md:translate-x-0 md:right-[-8%] md:top-[-15%] w-[440px] sm:w-[620px] lg:w-[860px] max-w-none mix-blend-screen brightness-110 contrast-125 select-none"
-            />
-
-            {/* Secondary Counter-Drifting Smoke Plume */}
-            <img
-              src={smokeImageUrl}
-              alt=""
-              aria-hidden="true"
-              className="smoke-rise-mobile-alt md:smoke-layer-2 absolute right-[-12%] bottom-[-24%] md:right-[0%] md:bottom-[-25%] w-[380px] sm:w-[560px] lg:w-[780px] max-w-none mix-blend-screen brightness-105 contrast-125 -scale-x-100 select-none"
-            />
-          </div>
