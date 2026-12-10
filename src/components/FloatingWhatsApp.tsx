@@ -8,6 +8,8 @@ interface FloatingWhatsAppProps {
   config?: SiteLayoutConfig['floatingWhatsApp'];
   phone?: string;
   mobileBottomPx?: number;
+  mobileRightPx?: number;
+  scale?: number;
   isMobile?: boolean;
 }
 
@@ -15,6 +17,8 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   config,
   phone = '8801712345678',
   mobileBottomPx = 144,
+  mobileRightPx = 16,
+  scale = 1,
   isMobile = false
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -46,7 +50,13 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   return (
     <div
       className="fixed right-4 md:bottom-6 md:right-6 z-40 transition-all duration-150"
-      style={isMobile ? { bottom: `${mobileBottomPx}px` } : undefined}
+      style={{
+        ...(isMobile
+          ? { bottom: `${mobileBottomPx}px`, right: `${mobileRightPx}px` }
+          : {}),
+        transform: `scale(${scale})`,
+        transformOrigin: 'bottom right'
+      }}
     >
       <AnimatePresence>
         {isOpen && (
