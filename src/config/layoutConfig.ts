@@ -45,6 +45,24 @@ export interface CategoryLabelConfig {
   badge?: string;
 }
 
+export interface VisualTweaksConfig {
+  heroDeviceScaleMobile: number;   // 0.6 to 1.4 (default 1)
+  heroDeviceScaleDesktop: number;  // 0.6 to 1.4 (default 1)
+  heroSmokeOpacity: number;        // 0 to 1 (default 0.5)
+  heroSmokeBottomMobile: number;   // -40 to 40 (%) (default -18)
+  whatsAppBottomMobilePx: number;  // 64 to 220 (px) (default 144)
+  productTitleScale: number;       // 0.8 to 1.4 (default 1)
+}
+
+export const DEFAULT_VISUAL_TWEAKS: VisualTweaksConfig = {
+  heroDeviceScaleMobile: 1,
+  heroDeviceScaleDesktop: 1,
+  heroSmokeOpacity: 0.5,
+  heroSmokeBottomMobile: -18,
+  whatsAppBottomMobilePx: 144,
+  productTitleScale: 1
+};
+
 export type EditableCategoryKey =
   | 'all'
   | 'nicsalts'
@@ -190,6 +208,9 @@ export interface SiteLayoutConfig {
     showPaymentIcons: boolean;
     showAgeWarning: boolean;
   };
+
+  // 15. LIVE VISUAL TWEAKER
+  visualTweaks?: VisualTweaksConfig;
 }
 
 export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
@@ -427,5 +448,6 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
     copyright: '© 2026 Dhakaiya Smoke. All Rights Reserved.',
     showPaymentIcons: true,
     showAgeWarning: true
-  }
+  },
+  visualTweaks: DEFAULT_VISUAL_TWEAKS
 };
