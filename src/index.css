@@ -35,3 +35,90 @@
   scrollbar-width: none;
 }
 
+/* === Luxury Floating Device Animation === */
+@keyframes floatDevice {
+  0% {
+    transform: translateY(0px) rotate(10deg) scale(1);
+  }
+  50% {
+    transform: translateY(-14px) rotate(13deg) scale(1.02);
+  }
+  100% {
+    transform: translateY(0px) rotate(10deg) scale(1);
+  }
+}
+
+.animate-float-device {
+  animation: floatDevice 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* === Live Drifting Golden Smoke / Vapor Layers === */
+@keyframes smokeDriftA {
+  0% {
+    transform: translate3d(-12%, 10%, 0) scale(0.95) rotate(0deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(10%, -14%, 0) scale(1.22) rotate(12deg);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(-12%, 10%, 0) scale(0.95) rotate(0deg);
+    opacity: 0.35;
+  }
+}
+
+@keyframes smokeDriftB {
+  0% {
+    transform: translate3d(14%, 14%, 0) scale(1.05) rotate(0deg);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(-14%, -10%, 0) scale(1.3) rotate(-14deg);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(14%, 14%, 0) scale(1.05) rotate(0deg);
+    opacity: 0.25;
+  }
+}
+
+@keyframes smokeRise {
+  0% {
+    transform: translate3d(0, 18%, 0) scale(0.9);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translate3d(-6%, -12%, 0) scale(1.18);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(0, 18%, 0) scale(0.9);
+    opacity: 0.2;
+  }
+}
+
+.smoke-layer-1 {
+  animation: smokeDriftA 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.smoke-layer-2 {
+  animation: smokeDriftB 15s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.smoke-layer-3 {
+  animation: smokeRise 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Hide scrollbar for luxury horizontal category pills */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
