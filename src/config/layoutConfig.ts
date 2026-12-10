@@ -75,25 +75,26 @@ export type EditableCategoryKey =
   | 'feedback';
 
 export interface SiteLayoutConfig {
-  // 1. GENERAL STORE & BRAND IDENTITY
+  // 1. Store Identity
   store: {
-    name: string;
-    tagline: string;
-    logoUrl?: string;
-    contactPhone: string;
-    whatsAppNumber: string;
-    supportEmail: string;
-    hubLocation: string;
-    deliveryNotice: string;
-  };
+    name: 'Dhakaiya Smoke',
+    tagline: 'Your Trusted Vape Destination in Bangladesh',
+    logoUrl: './logo.png',
+    contactPhone: '+880 1810-955688',
+    whatsAppNumber: '8801810955688',
+    supportEmail: 'order@dhakaiyasmoke.com',
+    hubLocation: 'Dhaka, Bangladesh',
+    deliveryNotice: 'Fast Same-Day Delivery across Dhaka & Express Courier to all 64 districts in Bangladesh'
+  },
 
-  // 2. PAYMENT METHODS (bKash / Bank Transfer / COD)
+ // 2. Payment Settings (Update bkashNumber & bank details with your real accounts)
   payments: {
-    bkashEnabled: boolean;
-    bkashNumber: string;
-    bkashAccountType: 'Personal' | 'Merchant' | 'Agent';
-    bkashInstructions: string;
-    bankEnabled: boolean;
+    bkashEnabled: true,
+    bkashNumber: '01810955688',
+    bkashAccountType: 'Personal',
+    bkashInstructions: 'Open your bKash app, select "Send Money", send the exact order total, and enter your Sender Number and Transaction ID (TrxID) below.',
+    // ...keep your bank & COD fields here
+   bankEnabled: boolean;
     bankName: string;
     bankAccountName: string;
     bankAccountNumber: string;
@@ -103,7 +104,7 @@ export interface SiteLayoutConfig {
     codEnabled: boolean;
     codInstructions: string;
   };
-
+   
   // 3. DELIVERY ZONES & FEES
   delivery: {
     insideDhakaFee: number;
@@ -124,12 +125,12 @@ export interface SiteLayoutConfig {
     linkUrl?: string;
   };
 
-  // 5. INTRO STARTUP SPLASH ANIMATION
+  // 5. Intro Splash Logo Animation (Disabled by default for fast LCP on mobile)
   splashAnimation: {
-    enabled: boolean;
-    durationSeconds: number;
-    subtitle: string;
-  };
+    enabled: false,
+    durationSeconds: 1,
+    subtitle: 'Fast Nationwide Delivery • 100% Authentic Imports'
+  },
 
   // 6. HERO BANNER SECTION
   hero: {
