@@ -135,6 +135,30 @@
   animation: smokeRise 9s ease-in-out infinite;
   will-change: transform, opacity;
 }
+@keyframes mobileSmokeUp {
+  0% {
+    transform: translate3d(0, 22px, 0) scale(0.96);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(0, -18px, 0) scale(1.06);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(0, 22px, 0) scale(0.96);
+    opacity: 0.55;
+  }
+}
+
+.smoke-rise-mobile {
+  animation: mobileSmokeUp 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.smoke-rise-mobile-alt {
+  animation: mobileSmokeUp 10s ease-in-out 2s infinite;
+  will-change: transform, opacity;
+  }
 
 /* Hide scrollbar for luxury horizontal category pills */
 .no-scrollbar::-webkit-scrollbar {
