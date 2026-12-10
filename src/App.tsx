@@ -29,7 +29,7 @@ import {
 } from './data/posInitialData';
 import { INITIAL_COUPONS, INITIAL_ONLINE_ORDERS } from './data/adminInitialData';
 import { Navbar } from './components/Navbar';
-import { HeroBanner } from './components/HeroBanner';
+import { LuxuryHero } from './components/LuxuryHero';
 import { CategoryNav } from './components/CategoryNav';
 import { BrandSubBar } from './components/BrandSubBar';
 import { ProductCard } from './components/ProductCard';
@@ -1955,13 +1955,14 @@ export default function App() {
         onOpenCustomerAccount={() => setIsCustomerAccountOpen(true)}
       />
 
-      {layoutConfig.hero.enabled && activeCategory === 'all' && !searchQuery && (
-        <HeroBanner
-          config={layoutConfig.hero}
-          whatsAppNumber={layoutConfig.store.whatsAppNumber}
+{layoutConfig.hero.enabled && activeCategory === 'all' && !searchQuery && (
+        <LuxuryHero
+          selectedCategory={activeCategory}
           onSelectCategory={handleSelectCategory}
-          onOpenCompatibilityChecker={() => {
-            const el = document.getElementById('compatibility-checker-section');
+          onExploreClick={() => {
+            const el =
+              document.getElementById('products-grid') ||
+              document.getElementById('compatibility-checker-section');
             if (el) el.scrollIntoView({ behavior: 'smooth' });
           }}
         />
