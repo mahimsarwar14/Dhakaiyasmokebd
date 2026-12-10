@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import {
   Search,
   X,
@@ -33,25 +33,13 @@ import { LuxuryHero } from './components/LuxuryHero';
 import { CategoryNav } from './components/CategoryNav';
 import { BrandSubBar } from './components/BrandSubBar';
 import { ProductCard } from './components/ProductCard';
-import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import { CompatibilityChecker } from './components/CompatibilityChecker';
-import { CartDrawer } from './components/CartDrawer';
-import { CheckoutModal } from './components/CheckoutModal';
-import { CustomerAccountModal } from './components/CustomerAccountModal';
-import { OrderSuccessModal } from './components/OrderSuccessModal';
-import { OrderTrackerModal } from './components/OrderTrackerModal';
 import { FeedbackSection } from './components/FeedbackSection';
-import { AuthenticityChecker } from './components/AuthenticityChecker';
-import { DeviceCompareModal } from './components/DeviceCompareModal';
 import { AgeGateModal } from './components/AgeGateModal';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
-import { VapeAIChatbot } from './components/VapeAIChatbot';
 import { Footer } from './components/Footer';
-import { AdminPOS } from './components/pos/AdminPOS';
 import { SplashIntroAnimation } from './components/SplashIntroAnimation';
-import { AdminLoginModal } from './components/admin/AdminLoginModal';
 import { ClearDataScope } from './components/admin/OwnerSecuritySettings';
-import { VisualTweakerPanel } from './components/admin/VisualTweakerPanel';
 import { AnnouncementBar } from './components/AnnouncementBar';
 import { TrustBadges } from './components/TrustBadges';
 import { AmbientMotes, VariantSwapBadge } from './components/VibeEffects';
@@ -117,6 +105,52 @@ import {
   clearDataScopeCloud,
   syncAllStoreDataCloud
 } from './services/cloudApi';
+
+// Code-split heavy admin, chatbot, and modal modules for faster initial load
+const AdminPOS = lazy(() =>
+  import('./components/pos/AdminPOS').then((m) => ({ default: m.AdminPOS }))
+);
+const AdminLoginModal = lazy(() =>
+  import('./components/admin/AdminLoginModal').then((m) => ({ default: m.AdminLoginModal }))
+);
+const VisualTweakerPanel = lazy(() =>
+  import('./components/admin/VisualTweakerPanel').then((m) => ({
+    default: m.VisualTweakerPanel
+  }))
+);
+const VapeAIChatbot = lazy(() =>
+  import('./components/VapeAIChatbot').then((m) => ({ default: m.VapeAIChatbot }))
+);
+const CartDrawer = lazy(() =>
+  import('./components/CartDrawer').then((m) => ({ default: m.CartDrawer }))
+);
+const ProductQuickViewModal = lazy(() =>
+  import('./components/ProductQuickViewModal').then((m) => ({
+    default: m.ProductQuickViewModal
+  }))
+);
+const CheckoutModal = lazy(() =>
+  import('./components/CheckoutModal').then((m) => ({ default: m.CheckoutModal }))
+);
+const CustomerAccountModal = lazy(() =>
+  import('./components/CustomerAccountModal').then((m) => ({
+    default: m.CustomerAccountModal
+  }))
+);
+const OrderSuccessModal = lazy(() =>
+  import('./components/OrderSuccessModal').then((m) => ({ default: m.OrderSuccessModal }))
+);
+const OrderTrackerModal = lazy(() =>
+  import('./components/OrderTrackerModal').then((m) => ({ default: m.OrderTrackerModal }))
+);
+const AuthenticityChecker = lazy(() =>
+  import('./components/AuthenticityChecker').then((m) => ({
+    default: m.AuthenticityChecker
+  }))
+);
+const DeviceCompareModal = lazy(() =>
+  import('./components/DeviceCompareModal').then((m) => ({ default: m.DeviceCompareModal }))
+);
 
 export const FLAVOR_PROFILES = [
   {
@@ -332,6 +366,22 @@ export default function App() {
     styleEl.textContent = t.customCss || '';
   }, [activeVisualTweaks]);
 
+  // Dynamic SEO page title
+  useEffect(() => {
+    const storeName = layoutConfig.store.name || 'Dhakaiya Smoke';
+    const categoryTitle =
+      activeCategory === 'all'
+        ? `${storeName} | Authentic Vape Shop in Dhaka, Bangladesh`
+        : activeCategory === 'admin-pos'
+        ? `Owner Studio | ${storeName}`
+        : `${
+            layoutConfig.categoryLabels[
+              activeCategory as keyof typeof layoutConfig.categoryLabels
+            ]?.label || activeCategory
+          } | ${storeName}`;
+    document.title = categoryTitle;
+  }, [activeCategory, layoutConfig.store.name, layoutConfig.categoryLabels]);
+
   useEffect(() => {
     LEGACY_CLOUD_MIRROR_KEYS.forEach((key) => safeRemoveStorageItem(key));
   }, []);
@@ -345,6 +395,42 @@ export default function App() {
   // Cloud-backed store collections (kept in memory, persisted in Supabase)
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+
+  // Inject Product ItemList JSON-LD for search engines once catalog loads
+  useEffect(() => {
+    if (products.length === 0) return;
+    let script = document.getElementById('ds-products-jsonld') as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement('script');
+      script.id = 'ds-products-jsonld';
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
+    }
+    const itemList = {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      itemListElement: products.slice(0, 24).map((p, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        item: {
+          '@type': 'Product',
+          name: p.name,
+          brand: { '@type': 'Brand', name: p.brand },
+          description: p.description,
+          image: p.image,
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'BDT',
+            price: p.price,
+            availability: p.inStock
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/OutOfStock'
+          }
+        }
+      }))
+    };
+    script.textContent = JSON.stringify(itemList);
+  }, [products]);
 
   const [latestNewOrder, setLatestNewOrder] = useState<Order | null>(null);
   const [unseenOrderCount, setUnseenOrderCount] = useState<number>(0);
@@ -478,7 +564,6 @@ export default function App() {
 
   const [reviews, setReviews] = useState<CustomerReview[]>([]);
 
-  // Only keep lightweight device-specific data in localStorage
   useEffect(() => {
     safeWriteJSON('dhakaiya_smoke_cart', cartItems);
   }, [cartItems]);
@@ -1812,18 +1897,20 @@ export default function App() {
     if (!isAdminLoggedIn) {
       return (
         <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black">
-          <AdminLoginModal
-            isOpen={true}
-            logoUrl={layoutConfig.store.logoUrl}
-            storeName={layoutConfig.store.name}
-            onClose={() => {
-              clearOwnerAccessUrl();
-              setActiveCategory('all');
-            }}
-            onSuccess={() => {
-              setIsAdminLoggedIn(true);
-            }}
-          />
+          <Suspense fallback={null}>
+            <AdminLoginModal
+              isOpen={true}
+              logoUrl={layoutConfig.store.logoUrl}
+              storeName={layoutConfig.store.name}
+              onClose={() => {
+                clearOwnerAccessUrl();
+                setActiveCategory('all');
+              }}
+              onSuccess={() => {
+                setIsAdminLoggedIn(true);
+              }}
+            />
+          </Suspense>
         </div>
       );
     }
@@ -1865,57 +1952,68 @@ export default function App() {
           />
         </div>
 
-        <AdminPOS
-          products={products}
-          sales={posSales}
-          movements={stockMovements}
-          orders={orders}
-          customers={customers}
-          customerAccounts={customerAccounts}
-          coupons={coupons}
-          reviews={reviews}
-          layoutConfig={layoutConfig}
-          onUpdateLayoutConfig={(newConfig) => {
-            setLayoutConfig(newConfig);
-            runAdminCloudOp((token) => saveStorefrontConfigCloud(newConfig, token));
-            showToast('Store & layout changes saved live!');
-          }}
-          onResetLayoutConfig={() => {
-            setLayoutConfig(DEFAULT_LAYOUT_CONFIG);
-            safeRemoveStorageItem('dhakaiya_layout_config');
-            runAdminCloudOp((token) => saveStorefrontConfigCloud(DEFAULT_LAYOUT_CONFIG, token));
-            showToast('Layout reset to defaults.');
-          }}
-          onCompleteSale={handlePOSSaleComplete}
-          onUpdateProduct={handleProductUpdated}
-          onAddNewProduct={handleNewProductAdded}
-          onDeleteProduct={handleDeleteProduct}
-          onAddMovement={handleStockMovementAdded}
-          onUpdateOrderStatus={handleUpdateOrderStatus}
-          onSaveCustomer={handleSaveCustomerRecord}
-          onDeleteCustomer={handleDeleteCustomerRecord}
-          onCreateAssistedOrder={handleAssistedOrderPlaced}
-          onAddCoupon={handleAddCoupon}
-          onToggleCoupon={handleToggleCoupon}
-          onDeleteCoupon={handleDeleteCoupon}
-          onToggleReviewVerified={handleToggleReviewVerified}
-          onDeleteReview={handleDeleteReview}
-          onClearData={handleClearData}
-          onRestoreSampleData={handleRestoreSampleData}
-          onImportBackup={handleImportBackup}
-          isCloudConnected={isFirebaseAdmin}
-          isCloudSyncing={isCloudSyncing}
-          onConnectCloud={handleConnectOwnerCloud}
-          onSyncLocalToCloud={handleSyncLocalToCloud}
-          onLogout={handleOwnerLogout}
-          onClose={() => {
-            clearOwnerAccessUrl();
-            setActiveCategory('all');
-          }}
-        />
+        <Suspense
+          fallback={
+            <div className="flex-1 flex items-center justify-center text-xs text-neutral-400">
+              Loading Owner Studio...
+            </div>
+          }
+        >
+          <AdminPOS
+            products={products}
+            sales={posSales}
+            movements={stockMovements}
+            orders={orders}
+            customers={customers}
+            customerAccounts={customerAccounts}
+            coupons={coupons}
+            reviews={reviews}
+            layoutConfig={layoutConfig}
+            onUpdateLayoutConfig={(newConfig) => {
+              setLayoutConfig(newConfig);
+              runAdminCloudOp((token) => saveStorefrontConfigCloud(newConfig, token));
+              showToast('Store & layout changes saved live!');
+            }}
+            onResetLayoutConfig={() => {
+              setLayoutConfig(DEFAULT_LAYOUT_CONFIG);
+              safeRemoveStorageItem('dhakaiya_layout_config');
+              runAdminCloudOp((token) => saveStorefrontConfigCloud(DEFAULT_LAYOUT_CONFIG, token));
+              showToast('Layout reset to defaults.');
+            }}
+            onCompleteSale={handlePOSSaleComplete}
+            onUpdateProduct={handleProductUpdated}
+            onAddNewProduct={handleNewProductAdded}
+            onDeleteProduct={handleDeleteProduct}
+            onAddMovement={handleStockMovementAdded}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onSaveCustomer={handleSaveCustomerRecord}
+            onDeleteCustomer={handleDeleteCustomerRecord}
+            onCreateAssistedOrder={handleAssistedOrderPlaced}
+            onAddCoupon={handleAddCoupon}
+            onToggleCoupon={handleToggleCoupon}
+            onDeleteCoupon={handleDeleteCoupon}
+            onToggleReviewVerified={handleToggleReviewVerified}
+            onDeleteReview={handleDeleteReview}
+            onClearData={handleClearData}
+            onRestoreSampleData={handleRestoreSampleData}
+            onImportBackup={handleImportBackup}
+            isCloudConnected={isFirebaseAdmin}
+            isCloudSyncing={isCloudSyncing}
+            onConnectCloud={handleConnectOwnerCloud}
+            onSyncLocalToCloud={handleSyncLocalToCloud}
+            onLogout={handleOwnerLogout}
+            onClose={() => {
+              clearOwnerAccessUrl();
+              setActiveCategory('all');
+            }}
+          />
+        </Suspense>
       </div>
     );
   }
+
+  const isHeroVisible = layoutConfig.hero.enabled && activeCategory === 'all' && !searchQuery;
+  const CatalogHeadingTag = isHeroVisible ? 'h2' : 'h1';
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black">
@@ -1989,7 +2087,7 @@ export default function App() {
         onOpenCustomerAccount={() => setIsCustomerAccountOpen(true)}
       />
 
-      {layoutConfig.hero.enabled && activeCategory === 'all' && !searchQuery && (
+      {isHeroVisible && (
         <LuxuryHero
           selectedCategory={activeCategory}
           onSelectCategory={handleSelectCategory}
@@ -2028,8 +2126,8 @@ export default function App() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse" />
-                <h2 className="text-xl sm:text-2xl font-extrabold text-white capitalize">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse" aria-hidden="true" />
+                <CatalogHeadingTag className="text-xl sm:text-2xl font-extrabold text-white capitalize">
                   {activeCategory === 'all'
                     ? layoutConfig.productCatalog.sectionTitleAll || 'All Authentic Vape Products'
                     : activeCategory in layoutConfig.categoryLabels
@@ -2044,7 +2142,7 @@ export default function App() {
                       (<VariantSwapBadge value={selectedBrand} />)
                     </span>
                   )}
-                </h2>
+                </CatalogHeadingTag>
               </div>
               <p className="text-xs text-neutral-400 mt-1">
                 Showing <VariantSwapBadge value={String(filteredProducts.length)} /> items •{' '}
@@ -2057,6 +2155,8 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
+                aria-expanded={isMobileFiltersOpen}
+                aria-label="Toggle product filters"
                 className="vibe-detent sm:hidden px-3 py-2 rounded-xl bg-neutral-900 border border-neutral-800 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 cursor-pointer"
               >
                 <Filter className="w-3.5 h-3.5 text-amber-400" />
@@ -2070,9 +2170,13 @@ export default function App() {
 
               {layoutConfig.productCatalog.showSorting !== false && (
                 <div className="relative flex items-center gap-2 bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-1.5 text-xs text-neutral-300">
-                  <ArrowUpDown className="w-3.5 h-3.5 text-amber-400" />
-                  <label className="text-neutral-400 hidden sm:inline">Sort:</label>
+                  <ArrowUpDown className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                  <label htmlFor="catalog-sort" className="text-neutral-400 hidden sm:inline">
+                    Sort:
+                  </label>
                   <select
+                    id="catalog-sort"
+                    aria-label="Sort products"
                     value={sortBy}
                     onChange={(e) =>
                       setSortBy(
@@ -2110,6 +2214,7 @@ export default function App() {
                   <div className="flex items-center gap-1 bg-neutral-900/90 border border-neutral-800 rounded-xl px-3 py-1 text-xs">
                     <span className="text-neutral-400 font-medium">Nicotine:</span>
                     <select
+                      aria-label="Filter by nicotine strength"
                       value={selectedStrength}
                       onChange={(e) => setSelectedStrength(e.target.value)}
                       className="bg-transparent text-amber-300 font-semibold focus:outline-none cursor-pointer"
@@ -2156,6 +2261,7 @@ export default function App() {
                   <div className="flex items-center gap-1 bg-neutral-900/90 border border-neutral-800 rounded-xl px-3 py-1 text-xs">
                     <span className="text-neutral-400 font-medium">Flavor:</span>
                     <select
+                      aria-label="Filter by flavor profile"
                       value={selectedFlavor}
                       onChange={(e) => setSelectedFlavor(e.target.value)}
                       className="bg-transparent text-amber-300 font-semibold focus:outline-none cursor-pointer"
@@ -2181,6 +2287,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowInStockOnly(!showInStockOnly)}
+                  aria-pressed={showInStockOnly}
                   className={`vibe-detent px-3 py-1 rounded-xl text-xs font-semibold border transition-colors flex items-center gap-1.5 cursor-pointer ${
                     showInStockOnly
                       ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
@@ -2234,8 +2341,11 @@ export default function App() {
 
               <div className="space-y-2">
                 <div>
-                  <label className="text-[11px] text-neutral-400 block mb-1">Brand:</label>
+                  <label htmlFor="mobile-filter-brand" className="text-[11px] text-neutral-400 block mb-1">
+                    Brand:
+                  </label>
                   <select
+                    id="mobile-filter-brand"
                     value={selectedBrand}
                     onChange={(e) => setSelectedBrand(e.target.value)}
                     className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-xs text-white"
@@ -2250,8 +2360,11 @@ export default function App() {
 
                 {layoutConfig.productCatalog.showStrengthFilter !== false && (
                   <div>
-                    <label className="text-[11px] text-neutral-400 block mb-1">Strength:</label>
+                    <label htmlFor="mobile-filter-strength" className="text-[11px] text-neutral-400 block mb-1">
+                      Strength:
+                    </label>
                     <select
+                      id="mobile-filter-strength"
                       value={selectedStrength}
                       onChange={(e) => setSelectedStrength(e.target.value)}
                       className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-xs text-white"
@@ -2272,10 +2385,11 @@ export default function App() {
 
                 {layoutConfig.productCatalog.showFlavorFilter !== false && (
                   <div>
-                    <label className="text-[11px] text-neutral-400 block mb-1">
+                    <label htmlFor="mobile-filter-flavor" className="text-[11px] text-neutral-400 block mb-1">
                       Flavor Profile:
                     </label>
                     <select
+                      id="mobile-filter-flavor"
                       value={selectedFlavor}
                       onChange={(e) => setSelectedFlavor(e.target.value)}
                       className="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-xs text-white"
@@ -2498,24 +2612,28 @@ export default function App() {
             </button>
           </div>
 
-          <VisualTweakerPanel
-            isOpen={isVisualTweakerOpen}
-            onClose={() => setIsVisualTweakerOpen(false)}
-            tweaks={activeVisualTweaks}
-            onChange={(nextTweaks) =>
-              setLayoutConfig((prev) => ({ ...prev, visualTweaks: nextTweaks }))
-            }
-            onSaveLive={() => {
-              runAdminCloudOp((token) => saveStorefrontConfigCloud(layoutConfig, token));
-              showToast('Visual tweaks saved live!');
-            }}
-            onReset={() => {
-              const nextConfig = { ...layoutConfig, visualTweaks: DEFAULT_VISUAL_TWEAKS };
-              setLayoutConfig(nextConfig);
-              runAdminCloudOp((token) => saveStorefrontConfigCloud(nextConfig, token));
-              showToast('Visual tweaks reset to default.');
-            }}
-          />
+          {isVisualTweakerOpen && (
+            <Suspense fallback={null}>
+              <VisualTweakerPanel
+                isOpen={isVisualTweakerOpen}
+                onClose={() => setIsVisualTweakerOpen(false)}
+                tweaks={activeVisualTweaks}
+                onChange={(nextTweaks) =>
+                  setLayoutConfig((prev) => ({ ...prev, visualTweaks: nextTweaks }))
+                }
+                onSaveLive={() => {
+                  runAdminCloudOp((token) => saveStorefrontConfigCloud(layoutConfig, token));
+                  showToast('Visual tweaks saved live!');
+                }}
+                onReset={() => {
+                  const nextConfig = { ...layoutConfig, visualTweaks: DEFAULT_VISUAL_TWEAKS };
+                  setLayoutConfig(nextConfig);
+                  runAdminCloudOp((token) => saveStorefrontConfigCloud(nextConfig, token));
+                  showToast('Visual tweaks reset to default.');
+                }}
+              />
+            </Suspense>
+          )}
         </>
       )}
 
@@ -2544,118 +2662,139 @@ export default function App() {
         scale={activeVisualTweaks.whatsAppScale}
         isMobile={isMobile}
       />
-      <VapeAIChatbot products={products} storeName={layoutConfig.store.name} />
 
-      <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        items={cartItems}
-        products={products}
-        onUpdateQuantity={handleUpdateQuantity}
-        onRemoveItem={handleRemoveFromCart}
-        onClearCart={handleClearCart}
-        onProceedToCheckout={() => {
-          setIsCartOpen(false);
-          setIsCheckoutOpen(true);
-        }}
-        onOrderViaWhatsApp={handleOrderViaWhatsApp}
-        freeDeliveryThreshold={layoutConfig.delivery.freeDeliveryThreshold}
-        insideDhakaFee={layoutConfig.delivery.insideDhakaFee}
-      />
+      <Suspense fallback={null}>
+        <VapeAIChatbot products={products} storeName={layoutConfig.store.name} />
 
-      <ProductQuickViewModal
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-        onAddToCart={handleAddToCart}
-        whatsAppNumber={layoutConfig.store.whatsAppNumber}
-        storeName={layoutConfig.store.name}
-      />
+        {isCartOpen && (
+          <CartDrawer
+            isOpen={isCartOpen}
+            onClose={() => setIsCartOpen(false)}
+            items={cartItems}
+            products={products}
+            onUpdateQuantity={handleUpdateQuantity}
+            onRemoveItem={handleRemoveFromCart}
+            onClearCart={handleClearCart}
+            onProceedToCheckout={() => {
+              setIsCartOpen(false);
+              setIsCheckoutOpen(true);
+            }}
+            onOrderViaWhatsApp={handleOrderViaWhatsApp}
+            freeDeliveryThreshold={layoutConfig.delivery.freeDeliveryThreshold}
+            insideDhakaFee={layoutConfig.delivery.insideDhakaFee}
+          />
+        )}
 
-      <CheckoutModal
-        isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        items={cartItems}
-        products={products}
-        coupons={coupons}
-        onOrderPlaced={handleOrderPlaced}
-        whatsAppNumber={layoutConfig.store.whatsAppNumber}
-        paymentConfig={layoutConfig.payments}
-        deliveryConfig={layoutConfig.delivery}
-        logoUrl={layoutConfig.store.logoUrl}
-        storeName={layoutConfig.store.name}
-        currentCustomer={currentCustomer}
-        customerAccounts={customerAccounts}
-        onCustomerAuthenticated={handleCustomerAuthenticated}
-        onOpenCustomerAccount={() => {
-          setIsCheckoutOpen(false);
-          setIsCustomerAccountOpen(true);
-        }}
-      />
+        {quickViewProduct && (
+          <ProductQuickViewModal
+            product={quickViewProduct}
+            onClose={() => setQuickViewProduct(null)}
+            onAddToCart={handleAddToCart}
+            whatsAppNumber={layoutConfig.store.whatsAppNumber}
+            storeName={layoutConfig.store.name}
+          />
+        )}
 
-      <CustomerAccountModal
-        isOpen={isCustomerAccountOpen}
-        onClose={() => setIsCustomerAccountOpen(false)}
-        currentCustomer={currentCustomer}
-        accounts={customerAccounts}
-        orders={orders}
-        logoUrl={layoutConfig.store.logoUrl}
-        storeName={layoutConfig.store.name}
-        onAuthenticated={handleCustomerAuthenticated}
-        onUpdateProfile={handleUpdateCustomerProfile}
-        onSignOut={handleCustomerSignOut}
-        onTrackOrder={(orderId) => {
-          setTrackingOrderId(orderId);
-          setIsTrackerOpen(true);
-        }}
-      />
+        {isCheckoutOpen && (
+          <CheckoutModal
+            isOpen={isCheckoutOpen}
+            onClose={() => setIsCheckoutOpen(false)}
+            items={cartItems}
+            products={products}
+            coupons={coupons}
+            onOrderPlaced={handleOrderPlaced}
+            whatsAppNumber={layoutConfig.store.whatsAppNumber}
+            paymentConfig={layoutConfig.payments}
+            deliveryConfig={layoutConfig.delivery}
+            logoUrl={layoutConfig.store.logoUrl}
+            storeName={layoutConfig.store.name}
+            currentCustomer={currentCustomer}
+            customerAccounts={customerAccounts}
+            onCustomerAuthenticated={handleCustomerAuthenticated}
+            onOpenCustomerAccount={() => {
+              setIsCheckoutOpen(false);
+              setIsCustomerAccountOpen(true);
+            }}
+          />
+        )}
 
-      <AdminLoginModal
-        isOpen={adminLoginOpen}
-        logoUrl={layoutConfig.store.logoUrl}
-        storeName={layoutConfig.store.name}
-        onClose={() => {
-          setAdminLoginOpen(false);
-          clearOwnerAccessUrl();
-        }}
-        onSuccess={() => {
-          setIsAdminLoggedIn(true);
-          setAdminLoginOpen(false);
-          setActiveCategory('admin-pos');
-        }}
-      />
+        {isCustomerAccountOpen && (
+          <CustomerAccountModal
+            isOpen={isCustomerAccountOpen}
+            onClose={() => setIsCustomerAccountOpen(false)}
+            currentCustomer={currentCustomer}
+            accounts={customerAccounts}
+            orders={orders}
+            logoUrl={layoutConfig.store.logoUrl}
+            storeName={layoutConfig.store.name}
+            onAuthenticated={handleCustomerAuthenticated}
+            onUpdateProfile={handleUpdateCustomerProfile}
+            onSignOut={handleCustomerSignOut}
+            onTrackOrder={(orderId) => {
+              setTrackingOrderId(orderId);
+              setIsTrackerOpen(true);
+            }}
+          />
+        )}
 
-      <OrderSuccessModal
-        order={completedOrder}
-        onClose={() => setCompletedOrder(null)}
-        onTrackOrder={handleTrackFromSuccess}
-        whatsAppNumber={layoutConfig.store.whatsAppNumber}
-        logoUrl={layoutConfig.store.logoUrl}
-        storeName={layoutConfig.store.name}
-      />
+        {adminLoginOpen && (
+          <AdminLoginModal
+            isOpen={adminLoginOpen}
+            logoUrl={layoutConfig.store.logoUrl}
+            storeName={layoutConfig.store.name}
+            onClose={() => {
+              setAdminLoginOpen(false);
+              clearOwnerAccessUrl();
+            }}
+            onSuccess={() => {
+              setIsAdminLoggedIn(true);
+              setAdminLoginOpen(false);
+              setActiveCategory('admin-pos');
+            }}
+          />
+        )}
 
-      <OrderTrackerModal
-        isOpen={isTrackerOpen}
-        onClose={() => setIsTrackerOpen(false)}
-        defaultOrderId={trackingOrderId}
-        orders={orders}
-        whatsAppNumber={layoutConfig.store.whatsAppNumber}
-      />
+        {completedOrder && (
+          <OrderSuccessModal
+            order={completedOrder}
+            onClose={() => setCompletedOrder(null)}
+            onTrackOrder={handleTrackFromSuccess}
+            whatsAppNumber={layoutConfig.store.whatsAppNumber}
+            logoUrl={layoutConfig.store.logoUrl}
+            storeName={layoutConfig.store.name}
+          />
+        )}
 
-      <AuthenticityChecker
-        isOpen={isAuthCheckerOpen}
-        onClose={() => setIsAuthCheckerOpen(false)}
-      />
+        {isTrackerOpen && (
+          <OrderTrackerModal
+            isOpen={isTrackerOpen}
+            onClose={() => setIsTrackerOpen(false)}
+            defaultOrderId={trackingOrderId}
+            orders={orders}
+            whatsAppNumber={layoutConfig.store.whatsAppNumber}
+          />
+        )}
 
-      <DeviceCompareModal
-        isOpen={isCompareOpen}
-        onClose={() => setIsCompareOpen(false)}
-        devices={compareDevices}
-        allDevices={allDeviceProducts}
-        onToggleDevice={handleToggleCompare}
-        onRemoveDevice={(id) => setCompareDevices((prev) => prev.filter((d) => d.id !== id))}
-        onClearCompare={() => setCompareDevices([])}
-        onAddToCart={handleAddToCart}
-      />
+        {isAuthCheckerOpen && (
+          <AuthenticityChecker
+            isOpen={isAuthCheckerOpen}
+            onClose={() => setIsAuthCheckerOpen(false)}
+          />
+        )}
+
+        {isCompareOpen && (
+          <DeviceCompareModal
+            isOpen={isCompareOpen}
+            onClose={() => setIsCompareOpen(false)}
+            devices={compareDevices}
+            allDevices={allDeviceProducts}
+            onToggleDevice={handleToggleCompare}
+            onRemoveDevice={(id) => setCompareDevices((prev) => prev.filter((d) => d.id !== id))}
+            onClearCompare={() => setCompareDevices([])}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }
