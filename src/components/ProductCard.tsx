@@ -101,6 +101,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const safePrice = Number(product.price) || 0;
   const safeOriginalPrice = product.originalPrice ? Number(product.originalPrice) : 0;
+  const flavorNotesText = (product as Product & { flavorNotes?: string }).flavorNotes;
 
   const handleAddToCartClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -174,7 +175,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 Out of Stock
               </span>
             ) : isSelectedColorOutOfStock ? (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-red-600/90 backdrop-blur-md text-white shadow-md">
+              <span className="font-londrina px-2.5 py-0.5 rounded-full text-xs tracking-wide bg-red-600/90 backdrop-blur-md text-white shadow-md">
                 Color Out of Stock
               </span>
             ) : null}
@@ -231,28 +232,41 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </div>
             </div>
 
-            {/* Product Title */}
+            {/* Product Title — Londrina Solid */}
             <h3
               onClick={() => onQuickView(product)}
-              className="text-sm sm:text-[15px] font-bold text-neutral-50 hover:text-[#F3D28B] line-clamp-2 transition-colors cursor-pointer leading-snug"
+              className="font-londrina text-lg sm:text-xl font-normal text-neutral-50 hover:text-[#F3D28B] line-clamp-2 transition-colors cursor-pointer leading-snug tracking-wide"
             >
               {product.name}
             </h3>
 
-            {/* Flavor / Spec Snippet */}
+            {/* Flavor Profile & Flavor Notes — Londrina Solid */}
             {product.flavorProfile && (
-              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-neutral-400">
+              <div className="flex items-center gap-1.5 text-sm text-neutral-300">
                 <Droplets className="w-3.5 h-3.5 text-[#E5B85B] flex-shrink-0" />
-                <span className="truncate">{product.flavorProfile}</span>
+                <span className="font-londrina tracking-wide truncate">
+                  {product.flavorProfile}
+                </span>
                 {product.bottleSize && (
-                  <span className="text-neutral-500 flex-shrink-0">• {product.bottleSize}</span>
+                  <span className="text-[11px] text-neutral-500 flex-shrink-0">
+                    • {product.bottleSize}
+                  </span>
                 )}
               </div>
             )}
 
+            {flavorNotesText && (
+              <p className="font-londrina text-xs sm:text-sm tracking-wide text-[#F3D28B]/90 line-clamp-2">
+                {flavorNotesText}
+              </p>
+            )}
+
             {product.puffCount && (
               <div className="text-[11px] sm:text-xs text-emerald-400 font-semibold">
-                ⚡ {product.puffCount.toLocaleString()} Puffs • {product.nicotinePercentage}
+                ⚡ {product.puffCount.toLocaleString()} Puffs •{' '}
+                <span className="font-londrina text-sm tracking-wide">
+                  {product.nicotinePercentage}
+                </span>
               </div>
             )}
 
@@ -269,7 +283,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          {/* Quick Options Selector */}
+          {/* Strengths Selector — Londrina Solid */}
           {product.strengthOptions && product.strengthOptions.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {product.strengthOptions.map((st) => (
@@ -277,7 +291,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   key={st}
                   type="button"
                   onClick={() => setSelectedStrength(st)}
-                  className={`vibe-detent px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold border cursor-pointer transition-colors ${
+                  className={`vibe-detent font-londrina px-2.5 py-0.5 rounded-full text-xs sm:text-sm tracking-wide border cursor-pointer transition-colors ${
                     selectedStrength === st
                       ? 'bg-[#E5B85B]/15 text-[#F5D38E] border-[#E5B85B]/60'
                       : 'bg-white/[0.03] text-neutral-400 border-white/10 hover:text-white'
@@ -311,6 +325,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </div>
           )}
 
+          {/* Color Name Selector — Londrina Solid */}
           {product.colorOptions && product.colorOptions.length > 0 && (
             <div className="space-y-1">
               <div className="flex flex-wrap gap-1.5">
@@ -328,7 +343,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         setSelectedColor(color);
                       }}
                       title={colorOut ? `${color} — Out of Stock` : color}
-                      className={`vibe-detent px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                      className={`vibe-detent font-londrina px-2.5 py-0.5 rounded-full text-xs sm:text-sm tracking-wide border cursor-pointer ${
                         selectedColor === color
                           ? colorOut
                             ? 'bg-red-500/20 text-red-300 border-red-500'
@@ -344,7 +359,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 })}
               </div>
               {isSelectedColorOutOfStock && (
-                <p className="text-[10px] font-bold text-red-400">This color is out of stock</p>
+                <p className="font-londrina text-xs tracking-wide text-red-400">
+                  This color is out of stock
+                </p>
               )}
             </div>
           )}
