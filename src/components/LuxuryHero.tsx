@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowUpRight,
   Clock,
@@ -30,53 +30,29 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   onSelectCategory,
   onExploreClick,
   deviceImageUrl = '/hero-device.png',
-  smokeImageUrl
+  smokeImageUrl = '/hero-smoke.jpeg'
 }) => {
-  // Automatically tries .jpg, .jpeg, and .png so extension mismatches never break the smoke
-  const smokeCandidates = smokeImageUrl
-    ? [smokeImageUrl, '/hero-smoke.jpg', '/hero-smoke.jpeg', '/hero-smoke.png']
-    : ['/hero-smoke.jpg', '/hero-smoke.jpeg', '/hero-smoke.png'];
-
-  const [smokeIdx, setSmokeIdx] = useState(0);
-  const activeSmokeSrc = smokeCandidates[smokeIdx];
-
-  const handleSmokeError = () => {
-    if (smokeIdx < smokeCandidates.length - 1) {
-      setSmokeIdx((prev) => prev + 1);
-    }
-  };
-
   return (
     <section className="relative overflow-hidden bg-[#09090B] text-white pt-4 pb-6 px-4">
       <div className="max-w-6xl mx-auto space-y-5">
         {/* === CINEMATIC HERO STAGE === */}
         <div className="relative rounded-3xl overflow-hidden border border-[#E5B85B]/25 bg-[#09090B] px-6 py-8 sm:px-10 sm:py-12 lg:px-14 lg:py-14 shadow-2xl">
-          {/* === CRISP LIVE BILLOWING SMOKE (NO MUDDY BLUR) === */}
-          <div
-            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-            style={{
-              WebkitMaskImage:
-                'radial-gradient(ellipse 78% 82% at 68% 50%, black 48%, transparent 100%)',
-              maskImage:
-                'radial-gradient(ellipse 78% 82% at 68% 50%, black 48%, transparent 100%)'
-            }}
-          >
+          {/* === CRISP LIVE BILLOWING SMOKE === */}
+          <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
             {/* Primary Volumetric Smoke Plume */}
             <img
-              src={activeSmokeSrc}
+              src={smokeImageUrl}
               alt=""
               aria-hidden="true"
-              onError={handleSmokeError}
-              className="smoke-layer-1 absolute right-[-10%] top-[-22%] w-[480px] sm:w-[700px] lg:w-[860px] max-w-none mix-blend-screen brightness-110 contrast-125 select-none"
+              className="smoke-layer-1 absolute right-[-8%] top-[-15%] w-[480px] sm:w-[700px] lg:w-[860px] max-w-none mix-blend-screen brightness-110 contrast-125 select-none"
             />
 
-            {/* Secondary Counter-Drifting Smoke Plume (Adds Depth & Continuous Motion) */}
+            {/* Secondary Counter-Drifting Smoke Plume */}
             <img
-              src={activeSmokeSrc}
+              src={smokeImageUrl}
               alt=""
               aria-hidden="true"
-              onError={handleSmokeError}
-              className="smoke-layer-2 absolute right-[-2%] bottom-[-28%] w-[440px] sm:w-[640px] lg:w-[780px] max-w-none mix-blend-screen brightness-105 contrast-125 -scale-x-100 select-none"
+              className="smoke-layer-2 absolute right-[0%] bottom-[-25%] w-[440px] sm:w-[640px] lg:w-[780px] max-w-none mix-blend-screen brightness-105 contrast-125 -scale-x-100 select-none"
             />
           </div>
 
