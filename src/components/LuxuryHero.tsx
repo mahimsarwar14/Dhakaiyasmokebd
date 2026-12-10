@@ -239,3 +239,21 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
     </section>
   );
 };
+          {/* === CRISP LIVE BILLOWING SMOKE (UNDER DEVICE ON MOBILE, DRIFTING UP) === */}
+          <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+            {/* Primary Smoke Plume — anchored lower on phone so it sits under the devices */}
+            <img
+              src={smokeImageUrl}
+              alt=""
+              aria-hidden="true"
+              className="smoke-rise-mobile md:smoke-layer-1 absolute left-1/2 -translate-x-1/2 bottom-[-18%] md:left-auto md:translate-x-0 md:right-[-8%] md:top-[-15%] w-[440px] sm:w-[620px] lg:w-[860px] max-w-none mix-blend-screen brightness-110 contrast-125 select-none"
+            />
+
+            {/* Secondary Counter-Drifting Smoke Plume */}
+            <img
+              src={smokeImageUrl}
+              alt=""
+              aria-hidden="true"
+              className="smoke-rise-mobile-alt md:smoke-layer-2 absolute right-[-12%] bottom-[-24%] md:right-[0%] md:bottom-[-25%] w-[380px] sm:w-[560px] lg:w-[780px] max-w-none mix-blend-screen brightness-105 contrast-125 -scale-x-100 select-none"
+            />
+          </div>
