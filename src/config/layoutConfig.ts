@@ -175,6 +175,7 @@ export interface SiteLayoutConfig {
 
   // 13. FLOATING WHATSAPP ASSISTANT
   floatingWhatsApp: {
+    className="fixed z-40 right-4 bottom-28 md:bottom-6 md:right-6 ..."
     enabled: boolean;
     assistantName: string;
     greetingTitle: string;
