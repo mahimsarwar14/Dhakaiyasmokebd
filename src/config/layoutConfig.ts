@@ -174,13 +174,13 @@ export interface SiteLayoutConfig {
   };
 
   // 13. FLOATING WHATSAPP ASSISTANT
-    floatingWhatsApp: {
-    enabled: true,
-    assistantName: 'Dhakaiya Smoke Assistant',
-    greetingTitle: 'Need help choosing a device or flavor?',
-    greetingBody: 'Assalamu Alaikum! 👋 Welcome to Dhakaiya Smoke. How can we help you with your vape order today?',
-    defaultMessage: 'Hi Dhakaiya Smoke! I would like to place an order or check product stock.'
-  },
+  floatingWhatsApp: {
+    enabled: boolean;
+    assistantName: string;
+    greetingTitle: string;
+    greetingBody: string;
+    defaultMessage: string;
+  };
 
   // 14. FOOTER & COMPLIANCE
   footer: {
@@ -329,7 +329,7 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
     'coils-cartridge': { label: 'Coils & Cartridges', sub: '0.4Ω - 1.2Ω Pods' },
     cotton: { label: 'Wicking Cotton', sub: 'Bacon & Organic' },
     order: { label: 'Quick Order', sub: 'bKash / Bank / COD' },
- feedback: { label: 'Customer Feedback', sub: 'Verified Reviews' }
+    feedback: { label: 'Customer Feedback', sub: 'Verified Reviews' }
   },
   productCatalog: {
     sectionTitleAll: 'All Authentic Vape Products',
