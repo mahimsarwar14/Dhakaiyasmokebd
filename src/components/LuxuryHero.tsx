@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import {
   ArrowUpRight,
   Clock,
@@ -12,6 +12,7 @@ interface LuxuryHeroProps {
   onSelectCategory: (category: string) => void;
   onExploreClick: () => void;
   deviceImageUrl?: string;
+  smokeImageUrl?: string;
 }
 
 const CATEGORY_PILLS = [
@@ -24,152 +25,55 @@ const CATEGORY_PILLS = [
   { id: 'cotton', label: 'Cotton' }
 ];
 
-interface SmokePuff {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  maxRadius: number;
-  alpha: number;
-  life: number;
-  maxLife: number;
-  warmth: number; // 0 = ivory mist, 1 = champagne gold
-}
-
 export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   selectedCategory,
   onSelectCategory,
   onExploreClick,
-  deviceImageUrl = '/hero-device.png'
+  deviceImageUrl = '/hero-device.png',
+  smokeImageUrl = '/hero-smoke.png'
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  // Live billowing smoke engine behind the floating device
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animationFrameId: number;
-    let width = 0;
-    let height = 0;
-
-    const resize = () => {
-      const parent = canvas.parentElement;
-      if (!parent) return;
-      width = parent.clientWidth;
-      height = parent.clientHeight;
-      canvas.width = width;
-      canvas.height = height;
-    };
-
-    resize();
-    window.addEventListener('resize', resize);
-
-    const createPuff = (randomProgress = false): SmokePuff => {
-      // Spawn around the right side (behind the floating device)
-      const originX = width * (0.62 + Math.random() * 0.28);
-      const originY = height * (0.55 + Math.random() * 0.45);
-      const maxLife = 160 + Math.random() * 140;
-      const life = randomProgress ? Math.random() * maxLife : 0;
-
-      return {
-        x: originX,
-        y: originY - (randomProgress ? life * 0.45 : 0),
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: -(0.35 + Math.random() * 0.55),
-        radius: 45 + Math.random() * 40,
-        maxRadius: 150 + Math.random() * 120,
-        alpha: 0.24 + Math.random() * 0.16,
-        life,
-        maxLife,
-        warmth: Math.random()
-      };
-    };
-
-    const puffs: SmokePuff[] = Array.from({ length: 28 }, () => createPuff(true));
-
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
-      ctx.globalCompositeOperation = 'screen';
-
-      for (let i = 0; i < puffs.length; i++) {
-        const p = puffs[i];
-        p.life += 1;
-
-        if (p.life >= p.maxLife) {
-          puffs[i] = createPuff(false);
-          continue;
-        }
-
-        const progress = p.life / p.maxLife;
-        p.x += p.vx + Math.sin(p.life * 0.02 + i) * 0.35;
-        p.y += p.vy;
-
-        const currentRadius = p.radius + (p.maxRadius - p.radius) * progress;
-        // Smooth fade in then fade out
-        const fade = Math.sin(progress * Math.PI);
-        const currentAlpha = p.alpha * fade;
-
-        const r = Math.round(235 + p.warmth * 20);
-        const g = Math.round(205 - p.warmth * 20);
-        const b = Math.round(150 - p.warmth * 55);
-
-        const grad = ctx.createRadialGradient(
-          p.x,
-          p.y,
-          currentRadius * 0.08,
-          p.x,
-          p.y,
-          currentRadius
-        );
-        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${currentAlpha})`);
-        grad.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, ${currentAlpha * 0.48})`);
-        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, currentRadius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      animationFrameId = window.requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      window.cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', resize);
-    };
-  }, []);
-
   return (
     <section className="relative overflow-hidden bg-[#09090B] text-white pt-4 pb-6 px-4">
       <div className="max-w-6xl mx-auto space-y-5">
         {/* === CINEMATIC HERO STAGE === */}
         <div className="relative rounded-3xl overflow-hidden border border-[#E5B85B]/25 bg-gradient-to-br from-[#14120F] via-[#0B0B0D] to-[#09090B] px-6 py-8 sm:px-10 sm:py-12 lg:px-14 lg:py-14 shadow-2xl">
-          {/* Live Swirling Smoke Canvas Behind Device */}
+          {/* === REAL LIVE WISPY SMOKE LAYERS BEHIND DEVICE === */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {/* Warm Champagne Ambient Glow */}
-            <div className="absolute right-[6%] top-1/2 -translate-y-1/2 w-72 h-72 sm:w-[460px] sm:h-[460px] rounded-full bg-[#E5B85B]/20 blur-[95px]" />
+            <div className="absolute right-[4%] top-1/2 -translate-y-1/2 w-80 h-80 sm:w-[500px] sm:h-[500px] rounded-full bg-[#E5B85B]/20 blur-[95px]" />
 
-            {/* Real-Time Billowing Smoke Canvas */}
-            <canvas
-              ref={canvasRef}
-              className="absolute inset-0 w-full h-full opacity-95"
+            {/* Live Smoke Plume 1 (Main Swirling Vapor) */}
+            <img
+              src={smokeImageUrl}
+              alt=""
+              aria-hidden="true"
+              className="smoke-layer-1 absolute right-[-8%] top-[-15%] w-[360px] sm:w-[560px] lg:w-[680px] max-w-none mix-blend-screen opacity-80 select-none"
             />
 
-            {/* Left Vignette so Headline Text stays ultra-sharp */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/70 to-transparent" />
+            {/* Live Smoke Plume 2 (Counter-Drifting Lower Vapor) */}
+            <img
+              src={smokeImageUrl}
+              alt=""
+              aria-hidden="true"
+              className="smoke-layer-2 absolute right-[2%] bottom-[-25%] w-[340px] sm:w-[520px] lg:w-[620px] max-w-none mix-blend-screen opacity-65 -scale-x-100 select-none"
+            />
+
+            {/* Live Smoke Plume 3 (Rising Mist) */}
+            <img
+              src={smokeImageUrl}
+              alt=""
+              aria-hidden="true"
+              className="smoke-layer-3 absolute right-[10%] top-[0%] w-[280px] sm:w-[440px] lg:w-[520px] max-w-none mix-blend-screen opacity-55 rotate-12 select-none"
+            />
+
+            {/* Left Vignette so Headline Text stays razor-sharp */}
+            <div className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/75 to-transparent" />
           </div>
 
           {/* Content Grid */}
-          <div className="relative z-10 grid grid-cols-12 items-center gap-4 sm:gap-8">
-            {/* Left Copy — Enlarged to Fill Space */}
-            <div className="col-span-12 md:col-span-7 space-y-5">
+          <div className="relative z-10 grid grid-cols-12 items-center gap-4 sm:gap-6">
+            {/* Left Copy */}
+            <div className="col-span-12 md:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.05] border border-[#E5B85B]/35 text-[#F3D28B] text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase">
                 <Sparkles className="w-3.5 h-3.5 text-[#E5B85B]" />
                 <span>Dhaka&apos;s Flagship Vape Boutique</span>
@@ -201,15 +105,15 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               </div>
             </div>
 
-            {/* Right Live Floating Device */}
-            <div className="col-span-12 md:col-span-5 flex items-center justify-center relative min-h-[260px] sm:min-h-[360px] md:min-h-[430px]">
+            {/* Right Live Floating Device (Extra-Large Flagship Scale) */}
+            <div className="col-span-12 md:col-span-6 flex items-center justify-center relative min-h-[290px] sm:min-h-[390px] md:min-h-[460px]">
               {/* Soft ground shadow */}
-              <div className="absolute bottom-2 w-36 sm:w-56 h-5 rounded-full bg-black/80 blur-2xl" />
+              <div className="absolute bottom-1 w-44 sm:w-64 h-6 rounded-full bg-black/85 blur-2xl" />
 
               <img
                 src={deviceImageUrl}
                 alt="Flagship Luxury Pod Device"
-                className="animate-float-device relative z-10 w-52 sm:w-72 md:w-[340px] lg:w-[390px] max-w-none object-contain drop-shadow-[0_28px_45px_rgba(0,0,0,0.92)] select-none pointer-events-none"
+                className="animate-float-device relative z-10 w-64 sm:w-80 md:w-[440px] lg:w-[500px] max-w-none object-contain drop-shadow-[0_32px_50px_rgba(0,0,0,0.95)] select-none pointer-events-none"
               />
             </div>
           </div>
