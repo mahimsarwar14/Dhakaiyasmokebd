@@ -17,6 +17,7 @@ interface LuxuryHeroProps {
   onExploreClick: () => void;
   deviceImageUrl?: string;
   smokeImageUrl?: string;
+  smokeVideoUrl?: string;
   visualTweaks?: VisualTweaksConfig;
   isMobile?: boolean;
 }
@@ -37,6 +38,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   onExploreClick,
   deviceImageUrl = '/hero-device.png',
   smokeImageUrl = '/hero-smoke.jpeg',
+  smokeVideoUrl = '/hero-smoke.mp4',
   visualTweaks = DEFAULT_VISUAL_TWEAKS,
   isMobile = false
 }) => {
@@ -46,92 +48,29 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
 
   return (
     <section className="relative overflow-hidden bg-[#09090B] text-white pt-4 pb-6 px-4">
-      {/* Organic Vapor Turbulence Filter (shapes soft mist into curling smoke tendrils) */}
-      <svg className="absolute w-0 h-0 pointer-events-none" aria-hidden="true">
-        <defs>
-          <filter
-            id="dhakaiya-vapor-pattern"
-            x="-35%"
-            y="-35%"
-            width="170%"
-            height="170%"
-          >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.008 0.015"
-              numOctaves="5"
-              seed="19"
-              result="turbulence"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="turbulence"
-              scale="115"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-
       <div className="max-w-6xl mx-auto space-y-5">
         {/* === CINEMATIC HERO STAGE === */}
         <div className="relative rounded-3xl overflow-hidden border border-[#E5B85B]/25 bg-gradient-to-br from-[#14120F] via-[#0B0B0D] to-[#09090B] px-6 py-8 sm:px-10 sm:py-12 lg:px-14 lg:py-14 shadow-2xl">
-          {/* === LIVE SMOKE PATTERN & ANIMATION BEHIND DEVICE === */}
+          {/* === LIVE VIDEO SMOKE BEHIND DEVICE === */}
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            {/* Warm Champagne Backlight */}
+            {/* Warm Champagne Backlight (gives the white smoke a subtle gold tint) */}
             <div className="absolute left-1/2 -translate-x-1/2 bottom-6 md:left-auto md:translate-x-0 md:right-[6%] md:top-1/2 md:-translate-y-1/2 w-80 h-80 sm:w-[460px] sm:h-[460px] rounded-full bg-[#E5B85B]/15 blur-[95px]" />
 
-            {/* Pattern A: Sculpted Curling Smoke Tendrils (SVG Turbulence + Multi-Lobe Vapor) */}
-            <div
-              className="absolute inset-0 mix-blend-screen transition-opacity duration-150"
-              style={{
-                filter: 'url(#dhakaiya-vapor-pattern)',
-                opacity: Math.min(1, visualTweaks.heroSmokeOpacity + 0.35)
-              }}
-            >
-              {/* Sweeping Plume — under device on mobile, upper-right on desktop */}
-              <div
-                className="smoke-rise-mobile absolute left-1/2 -translate-x-1/2 bottom-[-10%] md:left-auto md:translate-x-0 md:right-[-4%] md:top-[2%] md:bottom-auto w-80 h-72 sm:w-[460px] sm:h-[420px] rounded-[45%_55%_62%_38%/52%_40%_60%_48%] blur-[16px]"
-                style={{
-                  background:
-                    'radial-gradient(circle at 42% 48%, rgba(255, 242, 210, 0.78) 0%, rgba(229, 184, 91, 0.42) 48%, transparent 76%)'
-                }}
-              />
-
-              {/* Rolling Lower Smoke Billow */}
-              <div
-                className="smoke-rise-mobile-alt absolute right-[-8%] bottom-[-14%] md:right-[8%] md:bottom-[-8%] w-96 h-64 sm:w-[520px] sm:h-[360px] rounded-[60%_40%_45%_55%/45%_58%_42%_55%] blur-[20px]"
-                style={{
-                  background:
-                    'radial-gradient(ellipse at 55% 50%, rgba(247, 223, 158, 0.65) 0%, rgba(200, 148, 54, 0.32) 52%, transparent 78%)'
-                }}
-              />
-
-              {/* Rising Threading Wisp */}
-              <div
-                className="smoke-layer-3 absolute left-[18%] bottom-[4%] md:left-auto md:right-[18%] md:top-[12%] md:bottom-auto w-64 h-72 sm:w-[360px] sm:h-[400px] rounded-[38%_62%_54%_46%/60%_36%_64%_40%] blur-[14px]"
-                style={{
-                  background:
-                    'radial-gradient(circle at 50% 45%, rgba(255, 250, 238, 0.7) 0%, rgba(229, 184, 91, 0.28) 50%, transparent 76%)'
-                }}
-              />
-            </div>
-
-            {/* Pattern B: Textured Smoke Layer (anchored under device on mobile, drifting up) */}
-            <img
-              src={smokeImageUrl}
-              alt=""
+            {/* Live Looping Smoke Video */}
+            <video
+              src={smokeVideoUrl}
+              poster={smokeImageUrl}
+              autoPlay
+              loop
+              muted
+              playsInline
               aria-hidden="true"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-              }}
               style={{
                 opacity: visualTweaks.heroSmokeOpacity,
                 transform: `scale(${visualTweaks.heroSmokeScale ?? 1})`,
                 ...(isMobile ? { bottom: `${visualTweaks.heroSmokeBottomMobile}%` } : {})
               }}
-              className="smoke-rise-mobile absolute left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 md:right-[-6%] md:top-[-12%] md:bottom-auto w-[440px] sm:w-[640px] lg:w-[760px] max-w-none mix-blend-screen brightness-105 select-none transition-all duration-150"
+              className="absolute left-0 bottom-0 w-full h-[65%] md:h-full md:inset-0 object-cover object-right mix-blend-screen brightness-110 contrast-125 select-none transition-all duration-150"
             />
           </div>
 
