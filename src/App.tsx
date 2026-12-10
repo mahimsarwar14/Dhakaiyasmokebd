@@ -1,3 +1,5 @@
+import { DeliveryCutoffBanner } from './components/DeliveryCutoffBanner';
+import { trackAddToCart, trackPurchase, trackEvent } from './utils/analytics';
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import {
   Search,
