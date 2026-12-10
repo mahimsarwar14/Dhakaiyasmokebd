@@ -2674,6 +2674,25 @@ export default function App() {
 
         {isCartOpen && (
           <CartDrawer
+            {isCartOpen && (
+          <CartDrawer
+            isOpen={isCartOpen}
+            onClose={() => setIsCartOpen(false)}
+            items={cartItems}
+            products={products}
+            onAddToCart={handleAddToCart}
+            onUpdateQuantity={handleUpdateQuantity}
+            onRemoveItem={handleRemoveFromCart}
+            onClearCart={handleClearCart}
+            onProceedToCheckout={() => {
+              setIsCartOpen(false);
+              setIsCheckoutOpen(true);
+            }}
+            onOrderViaWhatsApp={handleOrderViaWhatsApp}
+            freeDeliveryThreshold={layoutConfig.delivery.freeDeliveryThreshold}
+            insideDhakaFee={layoutConfig.delivery.insideDhakaFee}
+          />
+        )}
             isOpen={isCartOpen}
             onClose={() => setIsCartOpen(false)}
             items={cartItems}
