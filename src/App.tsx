@@ -345,6 +345,25 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const wantsReview =
+      window.location.hash === '#feedback-section' || params.get('review') === '1';
+
+    if (!wantsReview) return;
+
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById('feedback-section');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const input = document.getElementById('review-author-input') as HTMLInputElement | null;
+        input?.focus({ preventScroll: true });
+      }
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+  
+  useEffect(() => {
     const t = { ...DEFAULT_VISUAL_TWEAKS, ...activeVisualTweaks };
     const root = document.documentElement;
 
