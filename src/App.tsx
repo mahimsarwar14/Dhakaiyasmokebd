@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { FloatingReviewButton } from './components/FloatingReviewButton';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import {
   Search,
   X,
@@ -285,7 +286,13 @@ export default function App() {
   const [isVisualTweakerOpen, setIsVisualTweakerOpen] = useState<boolean>(false);
   const activeVisualTweaks = layoutConfig.visualTweaks || DEFAULT_VISUAL_TWEAKS;
 
-  const [showSplash, setShowSplash] = useState<boolean>(() => !isOwnerAccessRoute());
+  const [isPrivacyPage, setIsPrivacyPage] = useState<boolean>(
+    () => window.location.pathname === '/privacy-policy'
+  );
+
+  const [showSplash, setShowSplash] = useState<boolean>(
+    () => !isOwnerAccessRoute() && window.location.pathname !== '/privacy-policy'
+  );
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => isOwnerSessionActive());
   const [adminLoginOpen, setAdminLoginOpen] = useState<boolean>(
     () => isOwnerAccessRoute() && !isOwnerSessionActive()
@@ -340,6 +347,27 @@ export default function App() {
   };
 
   useEffect(() => {
+    const handlePopState = () => {
+      setIsPrivacyPage(window.location.pathname === '/privacy-policy');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const openPrivacyPage = (e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    window.history.pushState({}, '', '/privacy-policy');
+    setIsPrivacyPage(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const closePrivacyPage = () => {
+    window.history.pushState({}, '', '/');
+    setIsPrivacyPage(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
     const timer = window.setTimeout(() => setShouldMountChatbot(true), 1500);
     return () => window.clearTimeout(timer);
   }, []);
@@ -362,7 +390,7 @@ export default function App() {
 
     return () => window.clearTimeout(timer);
   }, []);
-  
+
   useEffect(() => {
     const t = { ...DEFAULT_VISUAL_TWEAKS, ...activeVisualTweaks };
     const root = document.documentElement;
@@ -391,18 +419,19 @@ export default function App() {
   // Dynamic SEO page title
   useEffect(() => {
     const storeName = layoutConfig.store.name || 'Dhakaiya Smoke';
-    const categoryTitle =
-      activeCategory === 'all'
-        ? `${storeName} | Authentic Vape Shop in Dhaka, Bangladesh`
-        : activeCategory === 'admin-pos'
-        ? `Owner Studio | ${storeName}`
-        : `${
-            layoutConfig.categoryLabels[
-              activeCategory as keyof typeof layoutConfig.categoryLabels
-            ]?.label || activeCategory
-          } | ${storeName}`;
+    const categoryTitle = isPrivacyPage
+      ? `Privacy Policy | ${storeName}`
+      : activeCategory === 'all'
+      ? `${storeName} | Authentic Vape Shop in Dhaka, Bangladesh`
+      : activeCategory === 'admin-pos'
+      ? `Owner Studio | ${storeName}`
+      : `${
+          layoutConfig.categoryLabels[
+            activeCategory as keyof typeof layoutConfig.categoryLabels
+          ]?.label || activeCategory
+        } | ${storeName}`;
     document.title = categoryTitle;
-  }, [activeCategory, layoutConfig.store.name, layoutConfig.categoryLabels]);
+  }, [activeCategory, layoutConfig.store.name, layoutConfig.categoryLabels, isPrivacyPage]);
 
   useEffect(() => {
     LEGACY_CLOUD_MIRROR_KEYS.forEach((key) => safeRemoveStorageItem(key));
@@ -607,7 +636,7 @@ export default function App() {
 
   // Keep URL in sync when category or quick-view product changes
   useEffect(() => {
-    if (activeCategory === 'admin-pos') return;
+    if (activeCategory === 'admin-pos' || isPrivacyPage) return;
     const url = new URL(window.location.href);
     if (activeCategory === 'all') {
       url.searchParams.delete('category');
@@ -620,7 +649,7 @@ export default function App() {
       url.searchParams.delete('product');
     }
     window.history.replaceState({}, '', url.toString());
-  }, [activeCategory, quickViewProduct]);
+  }, [activeCategory, quickViewProduct, isPrivacyPage]);
 
   useEffect(() => {
     safeWriteJSON('dhakaiya_smoke_cart', cartItems);
@@ -741,6 +770,7 @@ export default function App() {
   }, [isAuthReady, isFirebaseAdmin, getIdToken]);
 
   const openPrivateOwnerEntrance = () => {
+    setIsPrivacyPage(false);
     setShowSplash(false);
     if (isAdminLoggedIn) {
       setActiveCategory('admin-pos');
@@ -767,6 +797,7 @@ export default function App() {
 
       if (isCtrlShortcut || isAltOwnerShortcut) {
         e.preventDefault();
+        setIsPrivacyPage(false);
         setShowSplash(false);
         if (isOwnerSessionActive()) {
           setIsAdminLoggedIn(true);
@@ -779,6 +810,7 @@ export default function App() {
 
     const handleHashChange = () => {
       if (isOwnerAccessRoute()) {
+        setIsPrivacyPage(false);
         setShowSplash(false);
         if (isOwnerSessionActive()) {
           setIsAdminLoggedIn(true);
@@ -1939,6 +1971,7 @@ export default function App() {
       return;
     }
 
+    setIsPrivacyPage(false);
     setActiveCategory(cat);
     setSelectedBrand('all');
     setSelectedStrength('all');
@@ -1971,6 +2004,15 @@ export default function App() {
     const msg = `*${storeName} WhatsApp Order*\n\n${itemsList}\n\n*Subtotal: ৳${cartSubtotal}*\nPlease send payment details and confirm delivery!`;
     openExternalUrl(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`);
   };
+
+  if (isPrivacyPage) {
+    return (
+      <PrivacyPolicyPage
+        onBack={closePrivacyPage}
+        supportEmail="mahimsarwar14@gmail.com"
+      />
+    );
+  }
 
   if (activeCategory === 'admin-pos') {
     if (!isAdminLoggedIn) {
@@ -2659,6 +2701,23 @@ export default function App() {
         onSecretOwnerTrigger={openPrivateOwnerEntrance}
       />
 
+      {/* Quick Privacy Policy trigger in bottom-left when not in Owner Preview */}
+      {!isAdminLoggedIn && (
+        <div
+          className={`fixed left-3 z-40 ${
+            isMobile ? 'bottom-16' : 'bottom-3'
+          }`}
+        >
+          <a
+            href="/privacy-policy"
+            onClick={openPrivacyPage}
+            className="text-[11px] text-neutral-500 hover:text-amber-400 underline bg-neutral-950/80 px-2 py-1 rounded"
+          >
+            Privacy Policy
+          </a>
+        </div>
+      )}
+
       {isAdminLoggedIn && (
         <>
           <div
@@ -2734,14 +2793,14 @@ export default function App() {
           onOpenAccount={() => setIsCustomerAccountOpen(true)}
         />
       )}
-      
-{layoutConfig.testimonials.enabled && (
+
+      {layoutConfig.testimonials.enabled && (
         <FloatingReviewButton
           isMobile={isMobile}
           isAdminBarVisible={isAdminLoggedIn}
         />
       )}
-      
+
       <FloatingWhatsApp
         config={layoutConfig.floatingWhatsApp}
         phone={layoutConfig.store.whatsAppNumber}
