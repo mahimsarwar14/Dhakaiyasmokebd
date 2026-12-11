@@ -65,6 +65,10 @@ export interface Product {
   isNewArrival?: boolean;
   description: string;
   features: string[];
+  strengthOptions?: NicotineStrength[];
+  defaultStrength?: NicotineStrength;
+  strengthStock?: Record<string, number>; // e.g. { '20mg': 5, '50mg': 2 }
+}
 
   // Category-specific properties
   strengthOptions?: NicotineStrength[];
