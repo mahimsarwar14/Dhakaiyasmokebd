@@ -225,6 +225,75 @@ const detectFlavorProfileFromName = (flavorName: string): FlavorProfile => {
   return 'Fruity (Non-Ice)';
 };
 
+const FLAVOR_NOTE_PATTERNS: Array<{ pattern: RegExp; note: string }> = [
+  { pattern: /\bmango\b/i, note: 'Mango' },
+  { pattern: /\bwatermelon|lush\b/i, note: 'Watermelon' },
+  { pattern: /\bgrape\b/i, note: 'Grape' },
+  { pattern: /\bstrawberry\b/i, note: 'Strawberry' },
+  { pattern: /\bblue\s*razz|blue\s*raspberry\b/i, note: 'Blue Razz' },
+  { pattern: /\bblueberry\b/i, note: 'Blueberry' },
+  { pattern: /\braspberry\b/i, note: 'Raspberry' },
+  { pattern: /\bblackberry\b/i, note: 'Blackberry' },
+  { pattern: /\bberry|berries\b/i, note: 'Mixed Berries' },
+  { pattern: /\bgreen\s*apple|sour\s*apple\b/i, note: 'Green Apple' },
+  { pattern: /\bred\s*apple|apple\b/i, note: 'Red Apple' },
+  { pattern: /\bpeach\b/i, note: 'Peach' },
+  { pattern: /\blychee\b/i, note: 'Lychee' },
+  { pattern: /\bpineapple\b/i, note: 'Pineapple' },
+  { pattern: /\bguava\b/i, note: 'Guava' },
+  { pattern: /\bbanana\b/i, note: 'Banana' },
+  { pattern: /\bkiwi\b/i, note: 'Kiwi' },
+  { pattern: /\bmelon|honeydew|cantaloupe\b/i, note: 'Melon' },
+  { pattern: /\blemonade\b/i, note: 'Lemonade' },
+  { pattern: /\blemon|lime|citrus\b/i, note: 'Citrus' },
+  { pattern: /\borange|tangerine\b/i, note: 'Orange' },
+  { pattern: /\bcherry\b/i, note: 'Cherry' },
+  { pattern: /\bcola|soda\b/i, note: 'Cola' },
+  { pattern: /\bcoffee|espresso|latte|mocha|cold\s*brew\b/i, note: 'Coffee' },
+  { pattern: /\btea|matcha\b/i, note: 'Iced Tea' },
+  { pattern: /\bspearmint\b/i, note: 'Spearmint' },
+  { pattern: /\bmint\b/i, note: 'Mint' },
+  { pattern: /\bice|iced|icy|freeze|frozen|frost|chill|cool|menthol|arctic|polar\b/i, note: 'Cool Menthol' },
+  { pattern: /\bdulce|ry4|sweet\s*tobacco|caramel\s*tobacco\b/i, note: 'Sweet Tobacco' },
+  { pattern: /\btobacco|tabaco|virginia|cuban|cigar|gold\s*leaf\b/i, note: 'Classic Tobacco' },
+  { pattern: /\bcustard\b/i, note: 'Vanilla Custard' },
+  { pattern: /\bvanilla\b/i, note: 'Vanilla' },
+  { pattern: /\bcaramel|butterscotch\b/i, note: 'Caramel' },
+  { pattern: /\bchocolate|cocoa|choco\b/i, note: 'Chocolate' },
+  { pattern: /\bcheesecake|cake|pie|tart|cookie|donut|pastry\b/i, note: 'Bakery Dessert' },
+  { pattern: /\bmilk|cream|creamy|yogurt|cereal\b/i, note: 'Creamy Milk' },
+  { pattern: /\bice\s*cream|gelato\b/i, note: 'Ice Cream' },
+  { pattern: /\bbubble\s*gum|bubblegum\b/i, note: 'Bubblegum' },
+  { pattern: /\bcandy|gummy|gummies|sour\s*belt|cotton\s*candy\b/i, note: 'Sweet Candy' },
+  { pattern: /\bhazelnut|peanut|almond|pistachio|nutty|praline\b/i, note: 'Roasted Nuts' },
+  { pattern: /\bcinnamon|chai|spiced|clove\b/i, note: 'Warm Spice' }
+];
+
+const detectFlavorNotesFromName = (flavorName: string): string => {
+  const text = flavorName.trim();
+  if (!text) return '';
+
+  const found: string[] = [];
+  for (const { pattern, note } of FLAVOR_NOTE_PATTERNS) {
+    if (pattern.test(text) && !found.includes(note)) {
+      found.push(note);
+    }
+  }
+
+  // Avoid duplicate "Red Apple" when "Green Apple" already matched
+  if (found.includes('Green Apple')) {
+    const idx = found.indexOf('Red Apple');
+    if (idx > -1) found.splice(idx, 1);
+  }
+  // Avoid duplicate "Classic Tobacco" when "Sweet Tobacco" already matched
+  if (found.includes('Sweet Tobacco')) {
+    const idx = found.indexOf('Classic Tobacco');
+    if (idx > -1) found.splice(idx, 1);
+  }
+
+  return found.slice(0, 4).join(', ');
+};
+
 const QUICK_FLAVOR_NOTES = [
   'Mango',
   'Watermelon',
