@@ -310,9 +310,9 @@ const detectFlavorNameFromPhotoAI = async (
         mode: 'admin-helper',
         storeName: 'Dhakaiya Smoke',
         image: imageSource,
-        adminPrompt: `Look at this vape product photo (Category: ${category}${
+        adminPrompt: `Read the label in this vape product photo (Category: ${category}${
           brandHint ? `, Brand: ${brandHint}` : ''
-        }). Extract ONLY the exact flavor name or model name printed on the bottle/box label (for example: "Mango Ice", "Blue Razz Lemonade", "Don Juan Tabaco Dulce", or "Caliburn G3 Pro"). Do NOT include the brand name, bottle size (30ml/60ml), nicotine mg, or any extra explanation. Return ONLY the short flavor/model name.`
+        }). Return ONLY the exact flavor name or model name printed on the bottle/box. Do NOT include the brand name, ml size, puff count, or nicotine mg. If you cannot clearly read the label, return NONE.`
       })
     });
     if (!res.ok) return null;
@@ -321,7 +321,12 @@ const detectFlavorNameFromPhotoAI = async (
       .replace(/^["'`]+|["'`]+$/g, '')
       .replace(/\r?\n.*$/s, '')
       .trim();
-    if (!cleaned || cleaned.length > 70 || /cannot|sorry|unable|no image/i.test(cleaned)) {
+    if (
+      !cleaned ||
+      cleaned.toUpperCase() === 'NONE' ||
+      cleaned.length > 70 ||
+      /cannot|sorry|unable|no image/i.test(cleaned)
+    ) {
       return null;
     }
     return cleaned;
