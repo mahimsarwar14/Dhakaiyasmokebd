@@ -21,7 +21,8 @@ import {
   Search,
   CopyPlus,
   ListPlus,
-  Loader2
+  Loader2,
+  ScanEye
 } from 'lucide-react';
 import { Product, NicotineStrength, FlavorProfile } from '../../types';
 import { compressImageFileToDataUrl, isValidImageSource } from '../../utils/imageUpload';
@@ -105,6 +106,7 @@ interface BulkProductRow {
   profileManuallySet?: boolean;
   flavorNotesOverride: string;
   skuOverride: string;
+  isScanningPhoto?: boolean;
 }
 
 const createEmptyBulkRow = (overrides?: Partial<BulkProductRow>): BulkProductRow => ({
@@ -118,6 +120,7 @@ const createEmptyBulkRow = (overrides?: Partial<BulkProductRow>): BulkProductRow
   profileManuallySet: false,
   flavorNotesOverride: '',
   skuOverride: '',
+  isScanningPhoto: false,
   ...overrides
 });
 
@@ -167,7 +170,7 @@ const normalizeFlavorProfile = (fp?: FlavorProfile): FlavorProfile => {
   return LEGACY_FLAVOR_MAP[fp] || fp;
 };
 
-// ==================== AI FLAVOR PROFILE AUTO-DETECTION ====================
+// ==================== AI FLAVOR PROFILE & NOTES AUTO-DETECTION ====================
 const ICE_KEYWORDS =
   /\b(ice|iced|icy|freeze|frozen|frost|chill|chilled|cool|coolada|koolada|arctic|polar|glacial|subzero|snow|slush|lush ice|menthol|mint)\b/i;
 const TOBACCO_KEYWORDS =
@@ -280,18 +283,51 @@ const detectFlavorNotesFromName = (flavorName: string): string => {
     }
   }
 
-  // Avoid duplicate "Red Apple" when "Green Apple" already matched
   if (found.includes('Green Apple')) {
     const idx = found.indexOf('Red Apple');
     if (idx > -1) found.splice(idx, 1);
   }
-  // Avoid duplicate "Classic Tobacco" when "Sweet Tobacco" already matched
   if (found.includes('Sweet Tobacco')) {
     const idx = found.indexOf('Classic Tobacco');
     if (idx > -1) found.splice(idx, 1);
   }
 
   return found.slice(0, 4).join(', ');
+};
+
+// ==================== AI PHOTO FLAVOR NAME DETECTION ====================
+const detectFlavorNameFromPhotoAI = async (
+  imageSource: string,
+  category: Product['category'],
+  brandHint: string
+): Promise<string | null> => {
+  if (!imageSource) return null;
+  try {
+    const res = await fetch('/api/ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'admin-helper',
+        storeName: 'Dhakaiya Smoke',
+        image: imageSource,
+        adminPrompt: `Look at this vape product photo (Category: ${category}${
+          brandHint ? `, Brand: ${brandHint}` : ''
+        }). Extract ONLY the exact flavor name or model name printed on the bottle/box label (for example: "Mango Ice", "Blue Razz Lemonade", "Don Juan Tabaco Dulce", or "Caliburn G3 Pro"). Do NOT include the brand name, bottle size (30ml/60ml), nicotine mg, or any extra explanation. Return ONLY the short flavor/model name.`
+      })
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { reply?: string };
+    const cleaned = (data.reply || '')
+      .replace(/^["'`]+|["'`]+$/g, '')
+      .replace(/\r?\n.*$/s, '')
+      .trim();
+    if (!cleaned || cleaned.length > 70 || /cannot|sorry|unable|no image/i.test(cleaned)) {
+      return null;
+    }
+    return cleaned;
+  } catch {
+    return null;
+  }
 };
 
 const QUICK_FLAVOR_NOTES = [
@@ -1105,6 +1141,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [galleryUrlInput, setGalleryUrlInput] = useState<string>('');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isScanningMainPhoto, setIsScanningMainPhoto] = useState(false);
   const [photoStatus, setPhotoStatus] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [isDraggingPhoto, setIsDraggingPhoto] = useState(false);
@@ -1330,7 +1367,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               draft.bulkRows.map((r) => ({
                 ...createEmptyBulkRow(),
                 ...r,
-                strengthStock: r.strengthStock && typeof r.strengthStock === 'object' ? r.strengthStock : {}
+                isScanningPhoto: false,
+                strengthStock:
+                  r.strengthStock && typeof r.strengthStock === 'object' ? r.strengthStock : {}
               }))
             );
           }
@@ -1435,9 +1474,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
     const timer = window.setTimeout(() => {
       const now = new Date();
-      // Keep bulk draft within browser storage limits if large base64 images are present
       const safeBulkRows = bulkRows.map((r) => ({
         ...r,
+        isScanningPhoto: false,
         image: r.image.startsWith('data:') && r.image.length > 200_000 ? '' : r.image
       }));
 
@@ -1628,6 +1667,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         const detectedProfile = isLiquidCategory
           ? detectFlavorProfileFromName(preset.name)
           : '';
+        const detectedNotes = isLiquidCategory ? detectFlavorNotesFromName(preset.name) : '';
         if (emptyIdx >= 0) {
           return prev.map((r, i) =>
             i === emptyIdx
@@ -1635,7 +1675,11 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
                   ...r,
                   variantName: preset.name,
                   ...(detectedProfile
-                    ? { flavorProfileOverride: detectedProfile, profileAutoDetected: true }
+                    ? {
+                        flavorProfileOverride: detectedProfile,
+                        flavorNotesOverride: detectedNotes,
+                        profileAutoDetected: true
+                      }
                     : {})
                 }
               : r
@@ -1646,7 +1690,11 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
           createEmptyBulkRow({
             variantName: preset.name,
             ...(detectedProfile
-              ? { flavorProfileOverride: detectedProfile, profileAutoDetected: true }
+              ? {
+                  flavorProfileOverride: detectedProfile,
+                  flavorNotesOverride: detectedNotes,
+                  profileAutoDetected: true
+                }
               : {})
           })
         ];
@@ -1882,10 +1930,15 @@ Rules:
     setBulkRows((prev) =>
       prev.map((r) => {
         if (r.rowId !== rowId) return r;
-        if (!isLiquidCategory || r.profileManuallySet) {
-          return { ...r, variantName: value };
-        }
         const trimmed = value.trim();
+        const autoNotes =
+          isLiquidCategory && trimmed.length >= 3
+            ? detectFlavorNotesFromName(trimmed)
+            : r.flavorNotesOverride;
+
+        if (!isLiquidCategory || r.profileManuallySet) {
+          return { ...r, variantName: value, flavorNotesOverride: autoNotes };
+        }
         if (trimmed.length < 3) {
           return { ...r, variantName: value, profileAutoDetected: false };
         }
@@ -1893,6 +1946,7 @@ Rules:
           ...r,
           variantName: value,
           flavorProfileOverride: detectFlavorProfileFromName(trimmed),
+          flavorNotesOverride: autoNotes,
           profileAutoDetected: true
         };
       })
@@ -1923,8 +1977,38 @@ Rules:
         return {
           ...r,
           flavorProfileOverride: detectFlavorProfileFromName(r.variantName),
+          flavorNotesOverride: detectFlavorNotesFromName(r.variantName),
           profileAutoDetected: true,
           profileManuallySet: false
+        };
+      })
+    );
+  };
+
+  const handleScanBulkRowPhoto = async (rowId: string, imageSource: string, fallbackName = '') => {
+    if (!imageSource) return;
+    handleUpdateBulkRow(rowId, { isScanningPhoto: true });
+    const aiName = await detectFlavorNameFromPhotoAI(imageSource, category, brand);
+    setBulkRows((prev) =>
+      prev.map((r) => {
+        if (r.rowId !== rowId) return r;
+        const chosenName = aiName || r.variantName.trim() || fallbackName;
+        const autoProfile =
+          isLiquidCategory && !r.profileManuallySet && chosenName.trim().length >= 3
+            ? detectFlavorProfileFromName(chosenName)
+            : r.flavorProfileOverride;
+        const autoNotes =
+          isLiquidCategory && chosenName.trim().length >= 3
+            ? detectFlavorNotesFromName(chosenName)
+            : r.flavorNotesOverride;
+        return {
+          ...r,
+          isScanningPhoto: false,
+          variantName: chosenName,
+          flavorProfileOverride: autoProfile,
+          flavorNotesOverride: autoNotes,
+          profileAutoDetected:
+            isLiquidCategory && !r.profileManuallySet && chosenName.trim().length >= 3
         };
       })
     );
@@ -1946,27 +2030,11 @@ Rules:
         maxHeight: 900,
         quality: 0.8
       });
-      setBulkRows((prev) =>
-        prev.map((r) => {
-          if (r.rowId !== rowId) return r;
-          const nextName = r.variantName.trim()
-            ? r.variantName
-            : cleanFilenameToProductName(file.name);
-          const autoProfile =
-            isLiquidCategory && !r.profileManuallySet && nextName.trim().length >= 3
-              ? detectFlavorProfileFromName(nextName)
-              : r.flavorProfileOverride;
-          return {
-            ...r,
-            image: compressed,
-            variantName: nextName,
-            flavorProfileOverride: autoProfile,
-            profileAutoDetected:
-              isLiquidCategory && !r.profileManuallySet && nextName.trim().length >= 3
-          };
-        })
-      );
-      setPhotoStatus('Row photo uploaded!');
+      const fallbackName = cleanFilenameToProductName(file.name);
+      handleUpdateBulkRow(rowId, { image: compressed });
+      setPhotoStatus('Row photo uploaded — scanning label with AI...');
+      await handleScanBulkRowPhoto(rowId, compressed, fallbackName);
+      setPhotoStatus('Row photo uploaded & scanned!');
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload row photo.');
     } finally {
@@ -1987,14 +2055,16 @@ Rules:
           maxHeight: 900,
           quality: 0.8
         });
-        const cleanName = cleanFilenameToProductName(file.name);
+        const fallbackName = cleanFilenameToProductName(file.name);
         createdRows.push(
           createEmptyBulkRow({
-            variantName: cleanName,
+            variantName: fallbackName,
             image: compressed,
-            ...(isLiquidCategory && cleanName.length >= 3
+            isScanningPhoto: true,
+            ...(isLiquidCategory && fallbackName.length >= 3
               ? {
-                  flavorProfileOverride: detectFlavorProfileFromName(cleanName),
+                  flavorProfileOverride: detectFlavorProfileFromName(fallbackName),
+                  flavorNotesOverride: detectFlavorNotesFromName(fallbackName),
                   profileAutoDetected: true
                 }
               : {})
@@ -2007,7 +2077,15 @@ Rules:
         return [...existingFilled, ...createdRows];
       });
       setPhotoStatus(
-        `Uploaded ${createdRows.length} photo(s) and created ${createdRows.length} product rows!`
+        `Uploaded ${createdRows.length} photo(s) — AI is scanning flavor names...`
+      );
+
+      // Scan each uploaded photo in parallel to auto-detect exact flavor names from labels
+      await Promise.all(
+        createdRows.map((row) => handleScanBulkRowPhoto(row.rowId, row.image, row.variantName))
+      );
+      setPhotoStatus(
+        `Uploaded & scanned ${createdRows.length} photo(s)!`
       );
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload bulk photos.');
@@ -2029,6 +2107,7 @@ Rules:
         ...(isLiquidCategory && n.length >= 3
           ? {
               flavorProfileOverride: detectFlavorProfileFromName(n),
+              flavorNotesOverride: detectFlavorNotesFromName(n),
               profileAutoDetected: true
             }
           : {})
@@ -2084,6 +2163,30 @@ Rules:
   const selectedCompatibleSeries = parseCommaList(compatibleSeriesText);
   const selectedCompatibleDevices = parseCommaList(compatibleDevicesText);
 
+  const handleScanMainPhotoAI = async (imageSource: string, fallbackFilename = '') => {
+    if (!imageSource || imageSource === DEFAULT_PLACEHOLDER_IMAGE) return;
+    setIsScanningMainPhoto(true);
+    try {
+      const detected = await detectFlavorNameFromPhotoAI(imageSource, category, brand);
+      const finalName = detected || (!name.trim() ? fallbackFilename : '');
+      if (finalName) {
+        setName(finalName);
+        if (isLiquidCategory) {
+          setFlavorProfile(detectFlavorProfileFromName(finalName));
+          const notes = detectFlavorNotesFromName(finalName);
+          if (notes) setFlavorNotesText(notes);
+        }
+        setPhotoStatus(
+          detected
+            ? `AI detected "${detected}" from photo!`
+            : `Auto-filled "${finalName}" from filename.`
+        );
+      }
+    } finally {
+      setIsScanningMainPhoto(false);
+    }
+  };
+
   const handleMainPhotoUpload = async (file: File) => {
     setPhotoError(null);
     setPhotoStatus(null);
@@ -2096,11 +2199,8 @@ Rules:
       });
       setMainImage(compressed);
       setImageUrlInput(compressed.startsWith('data:') ? '' : compressed);
-      setPhotoStatus(
-        compressed.startsWith('http')
-          ? 'Photo uploaded to Supabase Storage!'
-          : `Photo ready (${Math.max(1, Math.round((compressed.length * 0.75) / 1024))} KB).`
-      );
+      setPhotoStatus('Photo uploaded — scanning label with AI...');
+      await handleScanMainPhotoAI(compressed, cleanFilenameToProductName(file.name));
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload photo.');
     } finally {
@@ -2329,6 +2429,8 @@ Rules:
           (isLiquidCategory ? detectFlavorProfileFromName(row.variantName) : flavorProfile);
         const rowNotes = row.flavorNotesOverride.trim()
           ? row.flavorNotesOverride
+          : isLiquidCategory
+          ? detectFlavorNotesFromName(row.variantName) || flavorNotesText
           : flavorNotesText;
         const rowImage = row.image.trim() || mainImage.trim() || DEFAULT_PLACEHOLDER_IMAGE;
         const rowSku =
@@ -2337,7 +2439,6 @@ Rules:
             100 + Math.random() * 900
           )}-${idx + 1}`;
 
-        // Compute stock & active strengths from per-mg Qty for liquid categories
         const cleanedStrengthStock: Record<string, number> = {};
         let rowStock = 0;
 
@@ -2659,6 +2760,21 @@ Rules:
                     <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/75 border border-amber-500/40 text-amber-300 font-bold text-[10px]">
                       Main Photo
                     </span>
+                    {mainImage !== DEFAULT_PLACEHOLDER_IMAGE && (
+                      <button
+                        type="button"
+                        disabled={isScanningMainPhoto}
+                        onClick={() => void handleScanMainPhotoAI(mainImage)}
+                        className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/80 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/50 font-bold text-[10px] flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        {isScanningMainPhoto ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <ScanEye className="w-3 h-3" />
+                        )}
+                        {isScanningMainPhoto ? 'Scanning...' : 'AI Scan Label'}
+                      </button>
+                    )}
                   </div>
 
                   <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
@@ -3180,8 +3296,8 @@ Rules:
                   </h4>
                   <p className="text-[11px] text-neutral-400 mt-0.5">
                     {isLiquidCategory
-                      ? 'Every row uses the Default Price & Cost above. Enter Qty by nicotine strength (mg) — flavor profiles auto-detect as you type.'
-                      : 'Every row uses the Default Price & Cost above.'}
+                      ? 'Every row uses Default Price & Cost above. Uploading a photo auto-scans the flavor name, profile & notes — enter Qty by mg.'
+                      : 'Every row uses Default Price & Cost above. Uploading a photo auto-scans the model name.'}
                   </p>
                 </div>
 
@@ -3193,7 +3309,7 @@ Rules:
                       className="px-3 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-amber-500/40 text-amber-300 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      AI Detect All Profiles
+                      AI Detect Profiles & Notes
                     </button>
                   )}
                   <button
@@ -3203,7 +3319,7 @@ Rules:
                     className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Upload className="w-3.5 h-3.5" />
-                    Bulk Upload Photos (Auto-Creates Rows)
+                    Bulk Upload Photos (AI Auto-Creates Rows)
                   </button>
                   <input
                     ref={bulkPhotosInputRef}
@@ -3276,7 +3392,11 @@ Rules:
                             onChange={(e) =>
                               handleBulkVariantNameChange(row.rowId, e.target.value)
                             }
-                            placeholder="Flavor or Model Name (e.g. Mango Freeze)"
+                            placeholder={
+                              row.isScanningPhoto
+                                ? 'AI scanning flavor name from photo...'
+                                : 'Flavor or Model Name (e.g. Mango Freeze)'
+                            }
                             className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                           />
                           {bulkSeriesPrefix.trim() && previewFullName && (
@@ -3285,6 +3405,23 @@ Rules:
                             </span>
                           )}
                         </div>
+
+                        {row.image && (
+                          <button
+                            type="button"
+                            disabled={row.isScanningPhoto}
+                            onClick={() => void handleScanBulkRowPhoto(row.rowId, row.image)}
+                            title="AI scan flavor name from this photo"
+                            className="px-2 py-2 rounded-lg bg-neutral-950 hover:bg-amber-500/20 border border-neutral-800 hover:border-amber-500/40 text-amber-300 font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                          >
+                            {row.isScanningPhoto ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <ScanEye className="w-3.5 h-3.5" />
+                            )}
+                            <span className="hidden sm:inline">AI Scan</span>
+                          </button>
+                        )}
 
                         <label className="px-2.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap">
                           <Upload className="w-3.5 h-3.5" />
@@ -3378,6 +3515,23 @@ Rules:
                           </div>
                         )}
                       </div>
+
+                      {/* Auto-Detected Flavor Notes per Bulk Row */}
+                      {isLiquidCategory && (
+                        <div className="pl-0 sm:pl-8">
+                          <input
+                            type="text"
+                            value={row.flavorNotesOverride}
+                            onChange={(e) =>
+                              handleUpdateBulkRow(row.rowId, {
+                                flavorNotesOverride: e.target.value
+                              })
+                            }
+                            placeholder="Flavor notes (auto-detected by AI, e.g. Mango, Cool Menthol)"
+                            className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-[11px] text-amber-200/90 placeholder-neutral-600 focus:outline-none focus:border-amber-500"
+                          />
+                        </div>
+                      )}
 
                       {/* Qty by Nicotine Strength (mg) for Liquids & Disposables */}
                       {isLiquidCategory && activeBulkStrengthChoices.length > 0 && (
@@ -3725,19 +3879,34 @@ Rules:
                 </div>
 
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <label className="text-neutral-400 font-semibold">
                       Flavor Notes (comma-separated)
                     </label>
-                    {selectedFlavorNotes.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setFlavorNotesText('')}
-                        className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
-                      >
-                        Clear Notes
-                      </button>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {editorMode === 'single' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const detected = detectFlavorNotesFromName(name);
+                            if (detected) setFlavorNotesText(detected);
+                          }}
+                          className="px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold text-[10px] flex items-center gap-1 cursor-pointer"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          AI Auto-Fill
+                        </button>
+                      )}
+                      {selectedFlavorNotes.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setFlavorNotesText('')}
+                          className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
+                        >
+                          Clear Notes
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <input
                     type="text"
@@ -4298,19 +4467,34 @@ Rules:
                 </div>
 
                 <div className="sm:col-span-2 space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <label className="text-neutral-400 font-semibold">
                       Flavor Notes (comma-separated)
                     </label>
-                    {selectedFlavorNotes.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setFlavorNotesText('')}
-                        className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
-                      >
-                        Clear Notes
-                      </button>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {editorMode === 'single' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const detected = detectFlavorNotesFromName(name);
+                            if (detected) setFlavorNotesText(detected);
+                          }}
+                          className="px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold text-[10px] flex items-center gap-1 cursor-pointer"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          AI Auto-Fill
+                        </button>
+                      )}
+                      {selectedFlavorNotes.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setFlavorNotesText('')}
+                          className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
+                        >
+                          Clear Notes
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <input
                     type="text"
