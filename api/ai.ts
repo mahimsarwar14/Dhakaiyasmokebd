@@ -1,9 +1,24 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
+type MessageContent =
+  | string
+  | Array<
+      | { type: 'text'; text: string }
+      | { type: 'image_url'; image_url: { url: string } }
+    >;
+
 interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
-  content: string;
+  content: MessageContent;
 }
+
+const VISION_MODELS = [
+  process.env.OPENROUTER_VISION_MODEL,
+  'google/gemini-2.0-flash-exp:free',
+  'qwen/qwen2.5-vl-72b-instruct:free',
+  'meta-llama/llama-3.2-11b-vision-instruct:free',
+  'google/gemini-2.0-flash-001'
+].filter(Boolean) as string[];
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -19,7 +34,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  const { mode, messages, catalogSummary, storeName = 'Dhakaiya Smoke', adminPrompt } = req.body || {};
+  const {
+    mode,
+    messages,
+    catalogSummary,
+    storeName = 'Dhakaiya Smoke',
+    adminPrompt,
+    image
+  } = req.body || {};
+
+  const hasImage = typeof image === 'string' && image.trim().length > 0;
+
+  if (hasImage && !openRouterKey) {
+    return res.status(400).json({
+      error: 'Photo scanning requires OPENROUTER_API_KEY (deepseek-chat is text-only).'
+    });
+  }
 
   let finalMessages: ChatMessage[] = [];
 
@@ -41,13 +71,24 @@ ${catalogSummary || 'No products currently loaded.'}`;
       ...(Array.isArray(messages) ? messages.slice(-8) : [])
     ];
   } else if (mode === 'admin-helper') {
-    const systemPrompt = `You are an e-commerce & vape retail assistant for the owner of ${storeName} (Dhaka, Bangladesh).
+    const systemPrompt = hasImage
+      ? `You are a precise OCR & product-label reader for ${storeName}.
+Read ONLY the exact text printed on the product bottle, box, or device in the image.
+Never guess or invent a flavor name. If the text is unreadable, reply with exactly: NONE`
+      : `You are an e-commerce & vape retail assistant for the owner of ${storeName} (Dhaka, Bangladesh).
 Write concise, high-converting product descriptions, Facebook/Instagram captions, or inventory/bundle ideas.
 Use BDT (৳) for prices and keep formatting clean and ready to copy-paste.`;
 
+    const userContent: MessageContent = hasImage
+      ? [
+          { type: 'text', text: String(adminPrompt || '') },
+          { type: 'image_url', image_url: { url: image.trim() } }
+        ]
+      : String(adminPrompt || '');
+
     finalMessages = [
       { role: 'system', content: systemPrompt },
-      { role: 'user', content: String(adminPrompt || '') }
+      { role: 'user', content: userContent }
     ];
   } else {
     return res.status(400).json({ error: 'Invalid mode' });
@@ -64,19 +105,19 @@ Use BDT (৳) for prices and keep formatting clean and ready to copy-paste.`;
   };
 
   if (isOpenRouter) {
-    headers['HTTP-Referer'] = 'https://dhakaiyasmokebd.vercel.app';
+    headers['HTTP-Referer'] = 'https://dhakaiyasmokebd.com';
     headers['X-Title'] = storeName;
   }
 
-  const callAI = async () => {
+  const callAI = async (modelName: string) => {
     const body: Record<string, unknown> = {
-      model: isOpenRouter ? 'openrouter/free' : 'deepseek-chat',
+      model: modelName,
       messages: finalMessages,
-      temperature: 0.7,
-      max_tokens: 1024
+      temperature: hasImage ? 0.1 : 0.7,
+      max_tokens: hasImage ? 64 : 1024
     };
 
-    if (isOpenRouter) {
+    if (isOpenRouter && !hasImage) {
       body.reasoning = { enabled: false };
     }
 
@@ -91,7 +132,26 @@ Use BDT (৳) for prices and keep formatting clean and ready to copy-paste.`;
   };
 
   try {
-    let result = await callAI();
+    // Vision request: try vision-capable models in order until one succeeds
+    if (hasImage) {
+      let lastError = 'Vision model failed to read the image.';
+      for (const modelName of VISION_MODELS) {
+        const result = await callAI(modelName);
+        if (result.ok) {
+          const reply: string = result.data?.choices?.[0]?.message?.content?.trim() || '';
+          if (reply) {
+            return res.status(200).json({ reply });
+          }
+        } else {
+          lastError = result.data?.error?.message || lastError;
+        }
+      }
+      return res.status(502).json({ error: lastError });
+    }
+
+    // Standard text request
+    const defaultModel = isOpenRouter ? 'openrouter/free' : 'deepseek-chat';
+    let result = await callAI(defaultModel);
 
     if (!result.ok) {
       return res.status(result.status).json({
@@ -101,9 +161,8 @@ Use BDT (৳) for prices and keep formatting clean and ready to copy-paste.`;
 
     let reply: string = result.data?.choices?.[0]?.message?.content?.trim() || '';
 
-    // Retry once if a free-tier model returned an empty content field
     if (!reply && isOpenRouter) {
-      result = await callAI();
+      result = await callAI(defaultModel);
       reply = result.data?.choices?.[0]?.message?.content?.trim() || '';
     }
 
