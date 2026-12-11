@@ -14,10 +14,10 @@ interface ChatMessage {
 
 const VISION_MODELS = [
   process.env.OPENROUTER_VISION_MODEL,
-  'openrouter/free',
   'google/gemma-4-26b-a4b-it:free',
   'nvidia/nemotron-3.5-super-vl:free',
-  'google/gemma-4-31b-it:free'
+  'google/gemma-4-31b-it:free',
+  'openrouter/free'
 ].filter(Boolean) as string[];
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -127,29 +127,34 @@ Use BDT (৳) for prices and keep formatting clean and ready to copy-paste.`;
       body: JSON.stringify(body)
     });
 
-    const data = await upstream.json();
+    const data = await upstream.json().catch(() => ({}));
     return { ok: upstream.ok, status: upstream.status, data };
   };
 
   try {
-    // Vision request: try vision-capable models in order until one succeeds
     if (hasImage) {
-      let lastError = 'Vision model failed to read the image.';
+      let lastStatus = 502;
+      let lastError = 'Vision provider returned an error.';
+
       for (const modelName of VISION_MODELS) {
         const result = await callAI(modelName);
         if (result.ok) {
           const reply: string = result.data?.choices?.[0]?.message?.content?.trim() || '';
           if (reply) {
-            return res.status(200).json({ reply });
+            return res.status(200).json({ reply, modelUsed: modelName });
           }
+          lastError = `Model ${modelName} returned an empty response.`;
         } else {
-          lastError = result.data?.error?.message || lastError;
+          lastStatus = result.status || 502;
+          lastError =
+            result.data?.error?.message ||
+            `${modelName} failed with status ${result.status}`;
         }
       }
-      return res.status(502).json({ error: lastError });
+
+      return res.status(lastStatus).json({ error: lastError });
     }
 
-    // Standard text request
     const defaultModel = isOpenRouter ? 'openrouter/free' : 'deepseek-chat';
     let result = await callAI(defaultModel);
 
