@@ -315,6 +315,10 @@ const detectFlavorNameFromPhotoAI = async (
         }). Return ONLY the exact flavor name or model name printed on the bottle/box. Do NOT include the brand name, ml size, puff count, or nicotine mg. If you cannot clearly read the label, return NONE.`
       })
     });
+    if (res.status === 429) {
+      console.warn('AI photo scan rate-limited (429). Try again in a few seconds.');
+      return null;
+    }
     if (!res.ok) {
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       console.error('AI photo scan failed:', res.status, errData.error);
@@ -2092,6 +2096,7 @@ Rules:
       // Scan each uploaded photo sequentially to avoid OpenRouter free-tier rate limits
       for (const row of createdRows) {
         await handleScanBulkRowPhoto(row.rowId, row.image, row.variantName);
+        await new Promise((resolve) => setTimeout(resolve, 1500));
       }
       setPhotoStatus(
         `Uploaded & scanned ${createdRows.length} photo(s)!`
