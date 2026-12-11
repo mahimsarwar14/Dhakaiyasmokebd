@@ -14,10 +14,10 @@ interface ChatMessage {
 
 const VISION_MODELS = [
   process.env.OPENROUTER_VISION_MODEL,
-  'google/gemini-2.0-flash-exp:free',
-  'qwen/qwen2.5-vl-72b-instruct:free',
-  'meta-llama/llama-3.2-11b-vision-instruct:free',
-  'google/gemini-2.0-flash-001'
+  'openrouter/free',
+  'google/gemma-4-26b-a4b-it:free',
+  'nvidia/nemotron-3.5-super-vl:free',
+  'google/gemma-4-31b-it:free'
 ].filter(Boolean) as string[];
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
