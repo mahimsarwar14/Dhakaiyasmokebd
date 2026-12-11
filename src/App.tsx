@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import { FloatingReviewButton } from './components/FloatingReviewButton';
 import {
   Search,
   X,
@@ -2714,7 +2715,14 @@ export default function App() {
           onOpenAccount={() => setIsCustomerAccountOpen(true)}
         />
       )}
-
+      
+{layoutConfig.testimonials.enabled && (
+        <FloatingReviewButton
+          isMobile={isMobile}
+          isAdminBarVisible={isAdminLoggedIn}
+        />
+      )}
+      
       <FloatingWhatsApp
         config={layoutConfig.floatingWhatsApp}
         phone={layoutConfig.store.whatsAppNumber}
