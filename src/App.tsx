@@ -21,13 +21,6 @@ import {
   CustomerRecord,
   CustomerAccount
 } from './types';
-import { INITIAL_REVIEWS } from './data/reviews';
-import {
-  getInitializedProducts,
-  INITIAL_POS_SALES,
-  INITIAL_STOCK_MOVEMENTS
-} from './data/posInitialData';
-import { INITIAL_COUPONS, INITIAL_ONLINE_ORDERS } from './data/adminInitialData';
 import { Navbar } from './components/Navbar';
 import { LuxuryHero } from './components/LuxuryHero';
 import { CategoryNav } from './components/CategoryNav';
@@ -297,6 +290,8 @@ export default function App() {
     () => isOwnerAccessRoute() && !isOwnerSessionActive()
   );
 
+  const [shouldMountChatbot, setShouldMountChatbot] = useState<boolean>(false);
+
   const [activeCategory, setActiveCategory] = useState<ProductCategory>(() =>
     isOwnerAccessRoute() && isOwnerSessionActive() ? 'admin-pos' : 'all'
   );
@@ -342,6 +337,11 @@ export default function App() {
       toastTimerRef.current = null;
     }, 3200);
   };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShouldMountChatbot(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const t = { ...DEFAULT_VISUAL_TWEAKS, ...activeVisualTweaks };
@@ -1631,26 +1631,40 @@ export default function App() {
     );
   };
 
-  const handleRestoreSampleData = () => {
-    const sampleProducts = getInitializedProducts();
-    INITIAL_ONLINE_ORDERS.forEach((o) => knownOrderIdsRef.current.add(o.orderId));
+  const handleRestoreSampleData = async () => {
+    const [
+      { INITIAL_REVIEWS: sampleReviews },
+      {
+        getInitializedProducts: getSampleProducts,
+        INITIAL_POS_SALES: sampleSales,
+        INITIAL_STOCK_MOVEMENTS: sampleMovements
+      },
+      { INITIAL_COUPONS: sampleCoupons, INITIAL_ONLINE_ORDERS: sampleOrders }
+    ] = await Promise.all([
+      import('./data/reviews'),
+      import('./data/posInitialData'),
+      import('./data/adminInitialData')
+    ]);
+
+    const sampleProducts = getSampleProducts();
+    sampleOrders.forEach((o) => knownOrderIdsRef.current.add(o.orderId));
     setProducts(sampleProducts);
-    setOrders(INITIAL_ONLINE_ORDERS);
-    setCoupons(INITIAL_COUPONS);
-    setPosSales(INITIAL_POS_SALES);
-    setStockMovements(INITIAL_STOCK_MOVEMENTS);
-    setReviews(INITIAL_REVIEWS);
+    setOrders(sampleOrders);
+    setCoupons(sampleCoupons);
+    setPosSales(sampleSales);
+    setStockMovements(sampleMovements);
+    setReviews(sampleReviews);
     runAdminCloudOp((token) =>
       syncAllStoreDataCloud(
         {
           layoutConfig,
           products: sampleProducts,
-          coupons: INITIAL_COUPONS,
-          reviews: INITIAL_REVIEWS,
-          orders: INITIAL_ONLINE_ORDERS,
+          coupons: sampleCoupons,
+          reviews: sampleReviews,
+          orders: sampleOrders,
           customers,
-          posSales: INITIAL_POS_SALES,
-          stockMovements: INITIAL_STOCK_MOVEMENTS
+          posSales: sampleSales,
+          stockMovements: sampleMovements
         },
         token
       )
@@ -2040,7 +2054,7 @@ export default function App() {
             onToggleReviewVerified={handleToggleReviewVerified}
             onDeleteReview={handleDeleteReview}
             onClearData={handleClearData}
-            onRestoreSampleData={handleRestoreSampleData}
+            onRestoreSampleData={() => void handleRestoreSampleData()}
             onImportBackup={handleImportBackup}
             isCloudConnected={isFirebaseAdmin}
             isCloudSyncing={isCloudSyncing}
@@ -2711,7 +2725,9 @@ export default function App() {
       />
 
       <Suspense fallback={null}>
-        <VapeAIChatbot products={products} storeName={layoutConfig.store.name} />
+        {shouldMountChatbot && (
+          <VapeAIChatbot products={products} storeName={layoutConfig.store.name} />
+        )}
 
         {isCartOpen && (
           <CartDrawer
