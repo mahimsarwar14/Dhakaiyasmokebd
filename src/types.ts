@@ -65,9 +65,42 @@ export interface Product {
   isNewArrival?: boolean;
   description: string;
   features: string[];
+
+  // Category-specific properties
   strengthOptions?: NicotineStrength[];
   defaultStrength?: NicotineStrength;
   strengthStock?: Record<string, number>; // e.g. { '20mg': 5, '50mg': 2 }
+  bottleSize?: string; // e.g. "30ml", "60ml", "100ml"
+  vgPgRatio?: string; // e.g. "50/50", "70/30"
+  flavorProfile?: FlavorProfile;
+  flavorNotes?: string[];
+
+  // Device specifics
+  deviceType?: 'Pod System' | 'Pod Mod' | 'Box Mod Kit' | 'Starter Kit';
+  batteryCapacity?: string; // e.g. "1000mAh"
+  maxWattage?: string; // e.g. "30W"
+  screenDisplay?: string; // e.g. "0.42 inch OLED"
+  chargingPort?: string; // e.g. "Type-C 2A Fast Charge"
+  compatibleSeries?: string[]; // e.g. ["Caliburn G3 Pods", "Caliburn G2 Coils"]
+  colorOptions?: string[];
+  colorImages?: Record<string, string>;
+  colorStock?: Record<string, number>;
+
+  // Disposable specifics
+  puffCount?: number; // e.g. 10000
+  eLiquidCapacity?: string; // e.g. "18ml"
+  coilType?: string; // e.g. "Dual Mesh Coil"
+  nicotinePercentage?: string; // e.g. "5% (50mg)"
+
+  // Coils & Cartridges specifics
+  resistanceOptions?: string[]; // e.g. ["0.4Ω", "0.6Ω", "0.8Ω", "1.2Ω"]
+  packSize?: string; // e.g. "Pack of 4 Pods" or "Pack of 5 Coils" or "Single Piece"
+  compatibleDevices?: string[]; // List of devices this coil/cartridge fits
+
+  // Cotton specifics
+  cottonType?: string; // e.g. "100% Organic Cotton Bacon Prime"
+  wickingSpeed?: string;
+  heatResistance?: string;
 }
 
   // Category-specific properties
