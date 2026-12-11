@@ -315,7 +315,11 @@ const detectFlavorNameFromPhotoAI = async (
         }). Return ONLY the exact flavor name or model name printed on the bottle/box. Do NOT include the brand name, ml size, puff count, or nicotine mg. If you cannot clearly read the label, return NONE.`
       })
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      console.error('AI photo scan failed:', res.status, errData.error);
+      return null;
+    }
     const data = (await res.json()) as { reply?: string };
     const cleaned = (data.reply || '')
       .replace(/^["'`]+|["'`]+$/g, '')
@@ -2085,10 +2089,10 @@ Rules:
         `Uploaded ${createdRows.length} photo(s) — AI is scanning flavor names...`
       );
 
-      // Scan each uploaded photo in parallel to auto-detect exact flavor names from labels
-      await Promise.all(
-        createdRows.map((row) => handleScanBulkRowPhoto(row.rowId, row.image, row.variantName))
-      );
+      // Scan each uploaded photo sequentially to avoid OpenRouter free-tier rate limits
+      for (const row of createdRows) {
+        await handleScanBulkRowPhoto(row.rowId, row.image, row.variantName);
+      }
       setPhotoStatus(
         `Uploaded & scanned ${createdRows.length} photo(s)!`
       );
