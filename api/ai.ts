@@ -137,7 +137,12 @@ Use BDT (৳) for prices and keep formatting clean and ready to copy-paste.`;
       let lastError = 'Vision provider returned an error.';
 
       for (const modelName of VISION_MODELS) {
-        const result = await callAI(modelName);
+        let result = await callAI(modelName);
+        if (result.status === 429) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          result = await callAI(modelName);
+        }
+
         if (result.ok) {
           const reply: string = result.data?.choices?.[0]?.message?.content?.trim() || '';
           if (reply) {
@@ -157,6 +162,10 @@ Use BDT (৳) for prices and keep formatting clean and ready to copy-paste.`;
 
     const defaultModel = isOpenRouter ? 'openrouter/free' : 'deepseek-chat';
     let result = await callAI(defaultModel);
+    if (result.status === 429) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      result = await callAI(defaultModel);
+    }
 
     if (!result.ok) {
       return res.status(result.status).json({
