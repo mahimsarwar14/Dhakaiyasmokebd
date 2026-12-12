@@ -2670,18 +2670,15 @@ export default function App() {
       {layoutConfig.testimonials.enabled && (
         <FeedbackSection
           reviews={reviews}
-          onAddReview={(newRev) => {
-            setReviews((prev) => [newRev, ...prev]);
-            void getIdToken().then((token) => {
-              void submitReviewToCloud(
-                {
-                  ...newRev,
-                  verifiedBuyer: isFirebaseAdmin ? newRev.verifiedBuyer : false,
-                  likes: 0
-                },
-                token
-              ).catch(() => {});
-            });
+          onAddReview={async (newRev) => {
+            const payload: CustomerReview = {
+              ...newRev,
+              verifiedBuyer: isFirebaseAdmin ? newRev.verifiedBuyer : false,
+              likes: 0
+            };
+            const token = await getIdToken().catch(() => null);
+            await submitReviewToCloud(payload, token);
+            setReviews((prev) => [payload, ...prev]);
           }}
           onSelectCategory={handleSelectCategory}
           config={layoutConfig.testimonials}
