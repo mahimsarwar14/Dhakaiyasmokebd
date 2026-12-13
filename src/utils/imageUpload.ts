@@ -2,6 +2,18 @@ import { supabase } from '../lib/supabase';
 
 const BUCKET = 'product-images';
 
+export function isValidImageSource(src: unknown): src is string {
+  if (typeof src !== 'string') return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  return (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('/')
+  );
+}
+
 export async function compressToWebP(
   source: File | Blob | string,
   maxDimension = 900,
@@ -49,6 +61,26 @@ export async function compressToWebP(
       URL.revokeObjectURL(objectUrl);
     }
   }
+}
+
+export async function compressImageFileToDataUrl(
+  file: File | Blob,
+  maxDimension = 900,
+  quality = 0.82
+): Promise<string> {
+  const webpBlob = await compressToWebP(file, maxDimension, quality);
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Failed to convert image to data URL'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Failed to read compressed image'));
+    reader.readAsDataURL(webpBlob);
+  });
 }
 
 export async function uploadProductImage(
