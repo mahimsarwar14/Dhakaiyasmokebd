@@ -25,8 +25,16 @@ import {
   ScanEye
 } from 'lucide-react';
 import { Product, NicotineStrength, FlavorProfile } from '../../types';
-import { compressImageFileToDataUrl, isValidImageSource } from '../../utils/imageUpload';
-import { getLocalStorageUsage, handleImageFallback } from '../../utils/storage';
+import {
+  compressImageFileToDataUrl,
+  isValidImageSource,
+  uploadProductImage
+} from '../../utils/imageUpload';
+import {
+  FALLBACK_PRODUCT_IMAGE,
+  getLocalStorageUsage,
+  handleImageFallback
+} from '../../utils/storage';
 
 export interface AdminProductEditorProps {
   isOpen: boolean;
@@ -131,8 +139,23 @@ const cleanFilenameToProductName = (filename: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
+const sanitizeForDraftStorage = (img: string): string => {
+  if (!img) return '';
+  if (img.startsWith('data:')) return '';
+  return img;
+};
+
 const ALL_STRENGTHS: NicotineStrength[] = [
-  '0mg', '3mg', '6mg', '12mg', '18mg', '20mg', '25mg', '30mg', '35mg', '50mg'
+  '0mg',
+  '3mg',
+  '6mg',
+  '12mg',
+  '18mg',
+  '20mg',
+  '25mg',
+  '30mg',
+  '35mg',
+  '50mg'
 ];
 
 const NIC_STRENGTHS_BY_CATEGORY: Partial<Record<Product['category'], NicotineStrength[]>> = {
@@ -256,7 +279,10 @@ const FLAVOR_NOTE_PATTERNS: Array<{ pattern: RegExp; note: string }> = [
   { pattern: /\btea|matcha\b/i, note: 'Iced Tea' },
   { pattern: /\bspearmint\b/i, note: 'Spearmint' },
   { pattern: /\bmint\b/i, note: 'Mint' },
-  { pattern: /\bice|iced|icy|freeze|frozen|frost|chill|cool|menthol|arctic|polar\b/i, note: 'Cool Menthol' },
+  {
+    pattern: /\bice|iced|icy|freeze|frozen|frost|chill|cool|menthol|arctic|polar\b/i,
+    note: 'Cool Menthol'
+  },
   { pattern: /\bdulce|ry4|sweet\s*tobacco|caramel\s*tobacco\b/i, note: 'Sweet Tobacco' },
   { pattern: /\btobacco|tabaco|virginia|cuban|cigar|gold\s*leaf\b/i, note: 'Classic Tobacco' },
   { pattern: /\bcustard\b/i, note: 'Vanilla Custard' },
@@ -315,15 +341,7 @@ const detectFlavorNameFromPhotoAI = async (
         }). Return ONLY the exact flavor name or model name printed on the bottle/box. Do NOT include the brand name, ml size, puff count, or nicotine mg. If you cannot clearly read the label, return NONE.`
       })
     });
-    if (res.status === 429) {
-      console.warn('AI photo scan rate-limited (429). Try again in a few seconds.');
-      return null;
-    }
-    if (!res.ok) {
-      const errData = (await res.json().catch(() => ({}))) as { error?: string };
-      console.error('AI photo scan failed:', res.status, errData.error);
-      return null;
-    }
+    if (!res.ok) return null;
     const data = (await res.json()) as { reply?: string };
     const cleaned = (data.reply || '')
       .replace(/^["'`]+|["'`]+$/g, '')
@@ -1103,11 +1121,21 @@ const QUICK_HEAT_RESISTANCES = [
   'Long-Lasting Flavor Purity'
 ];
 
-const DEFAULT_PLACEHOLDER_IMAGE =
-  'https://images.unsplash.com/photo-1527661591475-527312dd65f5?auto=format&fit=crop&w=800&q=80';
-
 const getDraftStorageKey = (product: Product | null) =>
   product?.id ? `dhakaiya_product_draft_${product.id}` : 'dhakaiya_product_draft_new';
+
+async function resolveUploadedImage(file: File): Promise<{ url: string; viaCloud: boolean }> {
+  try {
+    const cloudUrl = await uploadProductImage(file, 'products');
+    if (cloudUrl && isValidImageSource(cloudUrl)) {
+      return { url: cloudUrl, viaCloud: true };
+    }
+  } catch {
+    // Fallback to local compressed WebP data URL if cloud bucket is unavailable
+  }
+  const dataUrl = await compressImageFileToDataUrl(file, 900, 0.82);
+  return { url: dataUrl, viaCloud: false };
+}
 
 export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   isOpen,
@@ -1149,7 +1177,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [rating, setRating] = useState<number>(4.9);
   const [reviewCount, setReviewCount] = useState<number>(12);
 
-  const [mainImage, setMainImage] = useState<string>(DEFAULT_PLACEHOLDER_IMAGE);
+  const [mainImage, setMainImage] = useState<string>(FALLBACK_PRODUCT_IMAGE);
   const [imageUrlInput, setImageUrlInput] = useState<string>('');
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [galleryUrlInput, setGalleryUrlInput] = useState<string>('');
@@ -1228,7 +1256,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setRating(sourceProduct.rating ?? 4.9);
       setReviewCount(sourceProduct.reviewCount ?? 1);
 
-      const primaryImg = sourceProduct.image || DEFAULT_PLACEHOLDER_IMAGE;
+      const primaryImg = sourceProduct.image || FALLBACK_PRODUCT_IMAGE;
       setMainImage(primaryImg);
       setImageUrlInput(primaryImg.startsWith('data:') ? '' : primaryImg);
       const extras = (sourceProduct.images || []).filter((img) => img && img !== primaryImg);
@@ -1283,7 +1311,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setRating(5.0);
       setReviewCount(1);
 
-      setMainImage(DEFAULT_PLACEHOLDER_IMAGE);
+      setMainImage(FALLBACK_PRODUCT_IMAGE);
       setImageUrlInput('');
       setGalleryImages([]);
       setGalleryUrlInput('');
@@ -1341,7 +1369,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     isHydratingRef.current = true;
     clearDraft();
     loadBaseFields(product);
-    setTimeout(() => {
+    window.setTimeout(() => {
       isHydratingRef.current = false;
     }, 50);
   };
@@ -1400,7 +1428,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
           if (typeof draft.isNewArrival === 'boolean') setIsNewArrival(draft.isNewArrival);
           if (typeof draft.rating === 'number') setRating(draft.rating);
           if (typeof draft.reviewCount === 'number') setReviewCount(draft.reviewCount);
-          if (typeof draft.mainImage === 'string' && draft.mainImage) setMainImage(draft.mainImage);
+          if (typeof draft.mainImage === 'string' && draft.mainImage) {
+            setMainImage(draft.mainImage);
+          }
           if (typeof draft.imageUrlInput === 'string') setImageUrlInput(draft.imageUrlInput);
           if (Array.isArray(draft.galleryImages)) setGalleryImages(draft.galleryImages);
           if (typeof draft.description === 'string') setDescription(draft.description);
@@ -1458,7 +1488,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     return () => window.clearTimeout(timer);
   }, [isOpen, product, isNew, draftKey, loadBaseFields]);
 
-  // Auto-save draft for BOTH Single and Bulk modes
+  // Auto-save draft for BOTH Single and Bulk modes without storing bulky data URLs
   useEffect(() => {
     if (!isOpen || isHydratingRef.current) return;
 
@@ -1469,7 +1499,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         bulkRows.some(
           (r) =>
             r.variantName.trim().length > 0 ||
-            r.image.trim().length > 0 ||
+            sanitizeForDraftStorage(r.image).trim().length > 0 ||
             Object.values(r.strengthStock || {}).some((q) => Number(q) > 0)
         ));
 
@@ -1479,9 +1509,8 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       name.trim().length > 0 ||
       brand.trim().length > 0 ||
       description.trim().length > 0 ||
-      mainImage !== DEFAULT_PLACEHOLDER_IMAGE ||
-      galleryImages.length > 0 ||
-      Object.keys(colorImagesMap).length > 0;
+      Boolean(sanitizeForDraftStorage(mainImage)) ||
+      galleryImages.some((g) => Boolean(sanitizeForDraftStorage(g)));
 
     if (!hasMeaningfulInput) return;
 
@@ -1490,8 +1519,13 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       const safeBulkRows = bulkRows.map((r) => ({
         ...r,
         isScanningPhoto: false,
-        image: r.image.startsWith('data:') && r.image.length > 200_000 ? '' : r.image
+        image: sanitizeForDraftStorage(r.image)
       }));
+      const safeColorImagesMap: Record<string, string> = {};
+      for (const [k, v] of Object.entries(colorImagesMap)) {
+        const cleanImg = sanitizeForDraftStorage(v);
+        if (cleanImg) safeColorImagesMap[k] = cleanImg;
+      }
 
       const draftPayload: ProductEditorDraft = {
         savedAt: now.toISOString(),
@@ -1514,9 +1548,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         isNewArrival,
         rating,
         reviewCount,
-        mainImage,
+        mainImage: sanitizeForDraftStorage(mainImage) || FALLBACK_PRODUCT_IMAGE,
         imageUrlInput,
-        galleryImages,
+        galleryImages: galleryImages.map(sanitizeForDraftStorage).filter(Boolean),
         description,
         features,
         strengthOptions,
@@ -1530,7 +1564,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         screenDisplay,
         chargingPort,
         colorOptionsText,
-        colorImagesMap,
+        colorImagesMap: safeColorImagesMap,
         colorStockMap,
         compatibleSeriesText,
         puffCount,
@@ -1550,6 +1584,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         setLastDraftSavedAt(
           now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         );
+        setStorageInfo(getLocalStorageUsage());
       } catch {
         // Ignore if browser storage quota is exceeded
       }
@@ -1795,7 +1830,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
           ? `Available in a ${specParts.join(', ')}, engineered for balanced throat hit and dense vapor.`
           : '';
 
-      body = `Experience ${title}, a premium ${typeLabel} built for everyday flavor lovers. ${flavorSentence}${specSentence ? ` ${specSentence}` : ''}`;
+      body = `Experience ${title}, a premium ${typeLabel} built for everyday flavor lovers. ${flavorSentence}${
+        specSentence ? ` ${specSentence}` : ''
+      }`;
     } else if (category === 'device') {
       const specs = [
         batteryCapacity.trim() ? `a ${batteryCapacity.trim()} battery` : '',
@@ -1822,7 +1859,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
       const colorSentence = colors.length > 0 ? `Available in ${colors.join(', ')}.` : '';
 
-      body = `Meet the ${title} — a dependable ${deviceType.toLowerCase()} built for smooth, hassle-free vaping. ${specSentence}${podSentence ? ` ${podSentence}` : ''}${colorSentence ? ` ${colorSentence}` : ''}`;
+      body = `Meet the ${title} — a dependable ${deviceType.toLowerCase()} built for smooth, hassle-free vaping. ${specSentence}${
+        podSentence ? ` ${podSentence}` : ''
+      }${colorSentence ? ` ${colorSentence}` : ''}`;
     } else if (category === 'disposable') {
       const notes = parseCommaList(targetFlavorNotesText);
       const specs = [
@@ -1837,7 +1876,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
           ? `Packed with bold ${notes.join(', ')} (${targetFlavorProfile}) flavor notes for a crisp, consistent hit.`
           : `Delivers a bold ${targetFlavorProfile.toLowerCase()} flavor profile with zero maintenance required.`;
 
-      body = `Enjoy effortless vaping with ${title}${specs.length > 0 ? `, featuring ${specs.join(', ')}` : ''}. ${flavorSentence}`;
+      body = `Enjoy effortless vaping with ${title}${
+        specs.length > 0 ? `, featuring ${specs.join(', ')}` : ''
+      }. ${flavorSentence}`;
     } else if (category === 'coils-cartridge') {
       const resistances = parseCommaList(resistanceText);
       const devices = parseCommaList(compatibleDevicesText);
@@ -1859,7 +1900,9 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         heatResistance.trim() ? heatResistance.trim() : ''
       ].filter(Boolean);
 
-      body = `Upgrade your rebuildable setup with ${title}${specs.length > 0 ? `, featuring ${specs.join(', ')}` : ''}. Delivers clean, pure flavor with zero break-in taste and reliable dry-hit protection.`;
+      body = `Upgrade your rebuildable setup with ${title}${
+        specs.length > 0 ? `, featuring ${specs.join(', ')}` : ''
+      }. Delivers clean, pure flavor with zero break-in taste and reliable dry-hit protection.`;
     }
 
     const closing = `Order your authentic ${title} from Dhakaiya Smoke today for same-day delivery in Dhaka and fast nationwide shipping across Bangladesh.`;
@@ -1883,19 +1926,33 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       `Category: ${category}`,
       `Price: ৳${price}`,
       category === 'nicsalts' || category === 'freebase'
-        ? `Bottle: ${bottleSize || 'N/A'}, VG/PG: ${vgPgRatio || 'N/A'}, Strengths: ${strengthOptions.join('/') || 'N/A'}, Flavor Profile: ${flavorProfile}, Notes: ${flavorNotesText || 'N/A'}`
+        ? `Bottle: ${bottleSize || 'N/A'}, VG/PG: ${vgPgRatio || 'N/A'}, Strengths: ${
+            strengthOptions.join('/') || 'N/A'
+          }, Flavor Profile: ${flavorProfile}, Notes: ${flavorNotesText || 'N/A'}`
         : '',
       category === 'device'
-        ? `Type: ${deviceType}, Battery: ${batteryCapacity || 'N/A'}, Max Wattage: ${maxWattage || 'N/A'}, Screen: ${screenDisplay || 'N/A'}, Charging: ${chargingPort || 'N/A'}, Colors: ${colorOptionsText || 'N/A'}`
+        ? `Type: ${deviceType}, Battery: ${batteryCapacity || 'N/A'}, Max Wattage: ${
+            maxWattage || 'N/A'
+          }, Screen: ${screenDisplay || 'N/A'}, Charging: ${
+            chargingPort || 'N/A'
+          }, Colors: ${colorOptionsText || 'N/A'}`
         : '',
       category === 'disposable'
-        ? `Puffs: ${puffCount || 'N/A'}, Capacity: ${eLiquidCapacity || 'N/A'}, Coil: ${coilType || 'N/A'}, Nicotine: ${nicotinePercentage || 'N/A'}, Flavor Profile: ${flavorProfile}, Notes: ${flavorNotesText || 'N/A'}`
+        ? `Puffs: ${puffCount || 'N/A'}, Capacity: ${eLiquidCapacity || 'N/A'}, Coil: ${
+            coilType || 'N/A'
+          }, Nicotine: ${
+            nicotinePercentage || 'N/A'
+          }, Flavor Profile: ${flavorProfile}, Notes: ${flavorNotesText || 'N/A'}`
         : '',
       category === 'coils-cartridge'
-        ? `Resistances: ${resistanceText || 'N/A'}, Pack Size: ${packSize || 'N/A'}, Compatible Devices: ${compatibleDevicesText || 'N/A'}`
+        ? `Resistances: ${resistanceText || 'N/A'}, Pack Size: ${
+            packSize || 'N/A'
+          }, Compatible Devices: ${compatibleDevicesText || 'N/A'}`
         : '',
       category === 'cotton'
-        ? `Cotton Type: ${cottonType || 'N/A'}, Wicking: ${wickingSpeed || 'N/A'}, Heat Resistance: ${heatResistance || 'N/A'}`
+        ? `Cotton Type: ${cottonType || 'N/A'}, Wicking: ${
+            wickingSpeed || 'N/A'
+          }, Heat Resistance: ${heatResistance || 'N/A'}`
         : ''
     ]
       .filter(Boolean)
@@ -2038,16 +2095,16 @@ Rules:
     setPhotoError(null);
     setIsUploadingPhoto(true);
     try {
-      const compressed = await compressImageFileToDataUrl(file, {
-        maxWidth: 900,
-        maxHeight: 900,
-        quality: 0.8
-      });
+      const { url, viaCloud } = await resolveUploadedImage(file);
       const fallbackName = cleanFilenameToProductName(file.name);
-      handleUpdateBulkRow(rowId, { image: compressed });
-      setPhotoStatus('Row photo uploaded — scanning label with AI...');
-      await handleScanBulkRowPhoto(rowId, compressed, fallbackName);
-      setPhotoStatus('Row photo uploaded & scanned!');
+      handleUpdateBulkRow(rowId, { image: url });
+      setPhotoStatus(
+        viaCloud
+          ? 'Photo uploaded to cloud — scanning label with AI...'
+          : 'Photo compressed — scanning label with AI...'
+      );
+      await handleScanBulkRowPhoto(rowId, url, fallbackName);
+      setPhotoStatus('Row photo ready & scanned!');
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload row photo.');
     } finally {
@@ -2063,16 +2120,12 @@ Rules:
     try {
       const createdRows: BulkProductRow[] = [];
       for (const file of Array.from(files).slice(0, 30)) {
-        const compressed = await compressImageFileToDataUrl(file, {
-          maxWidth: 900,
-          maxHeight: 900,
-          quality: 0.8
-        });
+        const { url } = await resolveUploadedImage(file);
         const fallbackName = cleanFilenameToProductName(file.name);
         createdRows.push(
           createEmptyBulkRow({
             variantName: fallbackName,
-            image: compressed,
+            image: url,
             isScanningPhoto: true,
             ...(isLiquidCategory && fallbackName.length >= 3
               ? {
@@ -2090,17 +2143,14 @@ Rules:
         return [...existingFilled, ...createdRows];
       });
       setPhotoStatus(
-        `Uploaded ${createdRows.length} photo(s) — AI is scanning flavor names...`
+        `Uploaded ${createdRows.length} photo(s) — scanning labels with AI...`
       );
 
-      // Scan each uploaded photo sequentially to avoid OpenRouter free-tier rate limits
       for (const row of createdRows) {
         await handleScanBulkRowPhoto(row.rowId, row.image, row.variantName);
-        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await new Promise((resolve) => window.setTimeout(resolve, 600));
       }
-      setPhotoStatus(
-        `Uploaded & scanned ${createdRows.length} photo(s)!`
-      );
+      setPhotoStatus(`Uploaded & scanned ${createdRows.length} photo(s)!`);
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload bulk photos.');
     } finally {
@@ -2178,7 +2228,7 @@ Rules:
   const selectedCompatibleDevices = parseCommaList(compatibleDevicesText);
 
   const handleScanMainPhotoAI = async (imageSource: string, fallbackFilename = '') => {
-    if (!imageSource || imageSource === DEFAULT_PLACEHOLDER_IMAGE) return;
+    if (!imageSource || imageSource === FALLBACK_PRODUCT_IMAGE) return;
     setIsScanningMainPhoto(true);
     try {
       const detected = await detectFlavorNameFromPhotoAI(imageSource, category, brand);
@@ -2206,15 +2256,15 @@ Rules:
     setPhotoStatus(null);
     setIsUploadingPhoto(true);
     try {
-      const compressed = await compressImageFileToDataUrl(file, {
-        maxWidth: 900,
-        maxHeight: 900,
-        quality: 0.8
-      });
-      setMainImage(compressed);
-      setImageUrlInput(compressed.startsWith('data:') ? '' : compressed);
-      setPhotoStatus('Photo uploaded — scanning label with AI...');
-      await handleScanMainPhotoAI(compressed, cleanFilenameToProductName(file.name));
+      const { url, viaCloud } = await resolveUploadedImage(file);
+      setMainImage(url);
+      setImageUrlInput(url.startsWith('data:') ? '' : url);
+      setPhotoStatus(
+        viaCloud
+          ? 'Photo uploaded to cloud — scanning label with AI...'
+          : 'Photo compressed — scanning label with AI...'
+      );
+      await handleScanMainPhotoAI(url, cleanFilenameToProductName(file.name));
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload photo.');
     } finally {
@@ -2230,12 +2280,8 @@ Rules:
     try {
       const uploaded: string[] = [];
       for (const file of Array.from(files).slice(0, 6)) {
-        const compressed = await compressImageFileToDataUrl(file, {
-          maxWidth: 760,
-          maxHeight: 760,
-          quality: 0.76
-        });
-        uploaded.push(compressed);
+        const { url } = await resolveUploadedImage(file);
+        uploaded.push(url);
       }
       setGalleryImages((prev) => [...prev, ...uploaded].slice(0, 8));
       setPhotoStatus(`Added ${uploaded.length} gallery photo(s).`);
@@ -2254,7 +2300,7 @@ Rules:
       return;
     }
     setPhotoError(null);
-    setPhotoStatus('External image URL applied.');
+    setPhotoStatus('Image URL applied.');
     setMainImage(trimmed);
   };
 
@@ -2289,12 +2335,8 @@ Rules:
     setPhotoError(null);
     setIsUploadingPhoto(true);
     try {
-      const compressed = await compressImageFileToDataUrl(file, {
-        maxWidth: 800,
-        maxHeight: 800,
-        quality: 0.8
-      });
-      setColorImagesMap((prev) => ({ ...prev, [color]: compressed }));
+      const { url } = await resolveUploadedImage(file);
+      setColorImagesMap((prev) => ({ ...prev, [color]: url }));
       setPhotoStatus(`Photo uploaded for "${color}".`);
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : `Failed to upload photo for ${color}.`);
@@ -2446,7 +2488,7 @@ Rules:
           : isLiquidCategory
           ? detectFlavorNotesFromName(row.variantName) || flavorNotesText
           : flavorNotesText;
-        const rowImage = row.image.trim() || mainImage.trim() || DEFAULT_PLACEHOLDER_IMAGE;
+        const rowImage = row.image.trim() || mainImage.trim() || FALLBACK_PRODUCT_IMAGE;
         const rowSku =
           row.skuOverride.trim() ||
           `DS-${category.substring(0, 3).toUpperCase()}-${Math.floor(
@@ -2524,7 +2566,7 @@ Rules:
       return;
     }
 
-    const finalMainImage = mainImage.trim() || DEFAULT_PLACEHOLDER_IMAGE;
+    const finalMainImage = mainImage.trim() || FALLBACK_PRODUCT_IMAGE;
     const finalGallery = [
       finalMainImage,
       ...galleryImages.filter((g) => g && g !== finalMainImage)
@@ -2667,6 +2709,7 @@ Rules:
             <button
               type="button"
               onClick={onClose}
+              aria-label="Close product editor"
               className="p-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -2722,7 +2765,7 @@ Rules:
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
                   <ImageIcon className="w-4 h-4" />
-                  Product Image Upload (Supabase Storage)
+                  Product Image Upload
                 </h4>
                 <div className="flex items-center gap-2 text-[11px] text-neutral-400 font-mono">
                   <HardDrive className="w-3.5 h-3.5 text-amber-400" />
@@ -2774,7 +2817,7 @@ Rules:
                     <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/75 border border-amber-500/40 text-amber-300 font-bold text-[10px]">
                       Main Photo
                     </span>
-                    {mainImage !== DEFAULT_PLACEHOLDER_IMAGE && (
+                    {mainImage !== FALLBACK_PRODUCT_IMAGE && (
                       <button
                         type="button"
                         disabled={isScanningMainPhoto}
@@ -2800,11 +2843,11 @@ Rules:
                         <Upload className="w-3.5 h-3.5" />
                         Upload Main Image File
                       </span>
-                      {mainImage !== DEFAULT_PLACEHOLDER_IMAGE && (
+                      {mainImage !== FALLBACK_PRODUCT_IMAGE && (
                         <button
                           type="button"
                           onClick={() => {
-                            setMainImage(DEFAULT_PLACEHOLDER_IMAGE);
+                            setMainImage(FALLBACK_PRODUCT_IMAGE);
                             setImageUrlInput('');
                             setPhotoStatus('Reset to default placeholder image.');
                           }}
@@ -2833,17 +2876,18 @@ Rules:
 
                 <div className="md:col-span-7 space-y-4">
                   <div>
-                    <label className="text-neutral-400 font-semibold block mb-1.5">
+                    <label htmlFor="admin-main-photo-url" className="text-neutral-400 font-semibold block mb-1.5">
                       Or Paste Main Photo URL
                     </label>
                     <div className="flex gap-2">
                       <div className="relative flex-1">
                         <Link2 className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
+                          id="admin-main-photo-url"
                           type="text"
                           value={imageUrlInput}
                           onChange={(e) => setImageUrlInput(e.target.value)}
-                          placeholder="https://example.com/vape-photo.jpg"
+                          placeholder="https://example.com/vape-photo.jpg or /hero-device.png"
                           className="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-8 pr-3 py-2 text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
                         />
                       </div>
@@ -3030,7 +3074,7 @@ Rules:
                 </div>
               )}
 
-              {/* Universal Brand Quick Select (All Categories) */}
+              {/* Universal Brand Quick Select */}
               <div className="md:col-span-2 p-3 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
@@ -3095,7 +3139,7 @@ Rules:
                 </div>
               </div>
 
-              {/* Quick Select Models (Devices, Disposables, Coils & Cartridges, Cotton) */}
+              {/* Quick Select Models */}
               {categoryQuickModels.length > 0 && (
                 <div className="md:col-span-2 p-3 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3253,8 +3297,7 @@ Rules:
                   </strong>
                 </span>
                 <span className="text-neutral-400">
-                  Margin:{' '}
-                  <strong className="text-emerald-400">{marginPercent}%</strong>
+                  Margin: <strong className="text-emerald-400">{marginPercent}%</strong>
                 </span>
               </div>
 
@@ -3350,7 +3393,6 @@ Rules:
                 </div>
               </div>
 
-              {/* Quick Paste Multiple Names */}
               <div className="p-3 rounded-xl bg-neutral-900/90 border border-neutral-800 space-y-2">
                 <label className="text-[11px] font-bold text-neutral-300 flex items-center gap-1.5">
                   <ListPlus className="w-3.5 h-3.5 text-amber-400" />
@@ -3361,7 +3403,7 @@ Rules:
                     rows={2}
                     value={bulkQuickPasteText}
                     onChange={(e) => setBulkQuickPasteText(e.target.value)}
-                    placeholder="e.g.&#10;Mango Ice&#10;Watermelon Ice&#10;Green Apple&#10;Grape Mint"
+                    placeholder={'e.g.\nMango Ice\nWatermelon Ice\nGreen Apple\nGrape Mint'}
                     className="flex-1 bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
                   />
                   <button
@@ -3374,7 +3416,6 @@ Rules:
                 </div>
               </div>
 
-              {/* Bulk Rows */}
               <div className="space-y-2.5">
                 {bulkRows.map((row, idx) => {
                   const previewFullName = formatBulkFullName(row.variantName);
@@ -3393,7 +3434,7 @@ Rules:
                         </span>
 
                         <img
-                          src={row.image || mainImage || DEFAULT_PLACEHOLDER_IMAGE}
+                          src={row.image || mainImage || FALLBACK_PRODUCT_IMAGE}
                           alt={row.variantName || `Item ${idx + 1}`}
                           onError={handleImageFallback}
                           className="w-11 h-11 rounded-lg object-cover border border-neutral-700 bg-neutral-950 flex-shrink-0"
@@ -3463,7 +3504,6 @@ Rules:
                         </button>
                       </div>
 
-                      {/* Photo URL + AI Flavor Profile (or Stock/SKU for non-liquids) */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-0 sm:pl-8">
                         <input
                           type="text"
@@ -3530,7 +3570,6 @@ Rules:
                         )}
                       </div>
 
-                      {/* Auto-Detected Flavor Notes per Bulk Row */}
                       {isLiquidCategory && (
                         <div className="pl-0 sm:pl-8">
                           <input
@@ -3547,7 +3586,6 @@ Rules:
                         </div>
                       )}
 
-                      {/* Qty by Nicotine Strength (mg) for Liquids & Disposables */}
                       {isLiquidCategory && activeBulkStrengthChoices.length > 0 && (
                         <div className="pl-0 sm:pl-8 pt-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -3626,7 +3664,9 @@ Rules:
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <label className="text-neutral-400 font-semibold">
-                    {editorMode === 'bulk' ? 'Shared Description (Used for All Rows)' : 'Full Description'}
+                    {editorMode === 'bulk'
+                      ? 'Shared Description (Used for All Rows)'
+                      : 'Full Description'}
                   </label>
                   {editorMode === 'single' && (
                     <div className="flex items-center gap-2">
@@ -3723,7 +3763,6 @@ Rules:
                 : `Category Specifications (${categoryLabelMap[category]})`}
             </h4>
 
-            {/* ---------- NIC SALTS & FREEBASE ---------- */}
             {(category === 'nicsalts' || category === 'freebase') && (
               <div className="space-y-4">
                 {editorMode === 'single' && (
@@ -3957,7 +3996,6 @@ Rules:
               </div>
             )}
 
-            {/* ---------- DEVICES ---------- */}
             {category === 'device' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -4096,7 +4134,6 @@ Rules:
                   </div>
                 </div>
 
-                {/* Color Options + Quick Select Colors */}
                 <div className="sm:col-span-2 space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="text-neutral-400 font-semibold">
@@ -4340,7 +4377,6 @@ Rules:
               </div>
             )}
 
-            {/* ---------- DISPOSABLES ---------- */}
             {category === 'disposable' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -4545,7 +4581,6 @@ Rules:
               </div>
             )}
 
-            {/* ---------- COILS & CARTRIDGES ---------- */}
             {category === 'coils-cartridge' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -4685,7 +4720,6 @@ Rules:
               </div>
             )}
 
-            {/* ---------- COTTON ---------- */}
             {category === 'cotton' && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
