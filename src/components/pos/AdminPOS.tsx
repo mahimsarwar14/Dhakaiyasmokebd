@@ -1,4 +1,3 @@
-import { AIStoreAuditor } from './AIStoreAuditor';
 import React, { useState } from 'react';
 import {
   Calculator,
@@ -18,7 +17,8 @@ import {
   Users,
   Cloud,
   UploadCloud,
-  Sparkles
+  Sparkles,
+  Plus
 } from 'lucide-react';
 import { DhakaiyaLogo } from '../DhakaiyaLogo';
 import {
@@ -44,6 +44,7 @@ import { ReviewModerator } from '../admin/ReviewModerator';
 import { LayoutEditor } from '../admin/LayoutEditor';
 import { OwnerSecuritySettings, ClearDataScope } from '../admin/OwnerSecuritySettings';
 import { AdminAIAssistant } from '../admin/AdminAIAssistant';
+import { AdminProductEditor } from '../admin/AdminProductEditor';
 import { SiteLayoutConfig } from '../../config/layoutConfig';
 
 interface AdminPOSProps {
@@ -141,7 +142,26 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
   const [stockModalOpen, setStockModalOpen] = useState(false);
   const [selectedStockProduct, setSelectedStockProduct] = useState<Product | null>(null);
   const [stockModalType, setStockModalType] = useState<'stock-in' | 'stock-out'>('stock-in');
+
+  // Dedicated Add / Edit Product modal state
+  const [productEditorOpen, setProductEditorOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
   const cashierName = 'Store Owner';
+
+  const handleOpenAddProduct = () => {
+    setActiveTab('inventory');
+    setEditingProduct(null);
+    setProductEditorOpen(true);
+  };
+
+  const handleSaveProductFromEditor = (savedProduct: Product, isNew: boolean) => {
+    if (isNew) {
+      onAddNewProduct(savedProduct);
+    } else {
+      onUpdateProduct(savedProduct);
+    }
+  };
 
   const handleOpenStockModal = (product: Product, type: 'stock-in' | 'stock-out') => {
     setSelectedStockProduct(product);
@@ -271,6 +291,16 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
+              onClick={handleOpenAddProduct}
+              id="pos-quick-add-product-btn"
+              className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              Add Product
+            </button>
+
+            <button
+              type="button"
               disabled={products.length === 0}
               onClick={() => {
                 setSelectedStockProduct(products[0] || null);
@@ -339,10 +369,10 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition-all cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                 title="Preview Customer Storefront"
               >
-                <Store className="w-4 h-4 text-black" />
+                <Store className="w-4 h-4 text-amber-400" />
                 <span>View Shop</span>
               </button>
             )}
@@ -400,13 +430,34 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
       {/* Main Workspace Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
         {activeTab === 'inventory' && (
-          <InventoryManager
-            products={products}
-            onUpdateProduct={onUpdateProduct}
-            onAddNewProduct={onAddNewProduct}
-            onDeleteProduct={onDeleteProduct}
-            onOpenStockModal={handleOpenStockModal}
-          />
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-neutral-900/80 border border-neutral-800 px-4 py-3">
+              <div>
+                <h2 className="text-sm font-black text-white">
+                  Catalog & Product Photos ({products.length})
+                </h2>
+                <p className="text-[11px] text-neutral-400">
+                  Add single products or bulk series with photos, pricing, stock & specs.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenAddProduct}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Add New Product</span>
+              </button>
+            </div>
+
+            <InventoryManager
+              products={products}
+              onUpdateProduct={onUpdateProduct}
+              onAddNewProduct={onAddNewProduct}
+              onDeleteProduct={onDeleteProduct}
+              onOpenStockModal={handleOpenStockModal}
+            />
+          </div>
         )}
 
         {activeTab === 'layout' && (
@@ -503,6 +554,17 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
           />
         )}
       </main>
+
+      {/* Add / Edit Product Editor Modal */}
+      <AdminProductEditor
+        isOpen={productEditorOpen}
+        product={editingProduct}
+        onClose={() => {
+          setProductEditorOpen(false);
+          setEditingProduct(null);
+        }}
+        onSave={handleSaveProductFromEditor}
+      />
 
       {/* Stock In / Out Modal */}
       {stockModalOpen && (
