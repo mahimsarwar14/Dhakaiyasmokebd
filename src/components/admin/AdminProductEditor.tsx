@@ -25,16 +25,8 @@ import {
   ScanEye
 } from 'lucide-react';
 import { Product, NicotineStrength, FlavorProfile } from '../../types';
-import {
-  compressImageFileToDataUrl,
-  isValidImageSource,
-  uploadProductImage
-} from '../../utils/imageUpload';
-import {
-  FALLBACK_PRODUCT_IMAGE,
-  getLocalStorageUsage,
-  handleImageFallback
-} from '../../utils/storage';
+import { compressImageFileToDataUrl, isValidImageSource } from '../../utils/imageUpload';
+import { getLocalStorageUsage, handleImageFallback } from '../../utils/storage';
 
 export interface AdminProductEditorProps {
   isOpen: boolean;
@@ -140,8 +132,7 @@ const cleanFilenameToProductName = (filename: string): string =>
     .trim();
 
 const sanitizeForDraftStorage = (img: string): string => {
-  if (!img) return '';
-  if (img.startsWith('data:')) return '';
+  if (!img || img.startsWith('data:')) return '';
   return img;
 };
 
@@ -1121,20 +1112,30 @@ const QUICK_HEAT_RESISTANCES = [
   'Long-Lasting Flavor Purity'
 ];
 
+const DEFAULT_PLACEHOLDER_IMAGE = '/logo.png';
+
 const getDraftStorageKey = (product: Product | null) =>
   product?.id ? `dhakaiya_product_draft_${product.id}` : 'dhakaiya_product_draft_new';
 
-async function resolveUploadedImage(file: File): Promise<{ url: string; viaCloud: boolean }> {
+async function resolveUploadedImage(file: File): Promise<string> {
   try {
-    const cloudUrl = await uploadProductImage(file, 'products');
-    if (cloudUrl && isValidImageSource(cloudUrl)) {
-      return { url: cloudUrl, viaCloud: true };
-    }
+    const dataUrl = await compressImageFileToDataUrl(file, {
+      maxWidth: 900,
+      maxHeight: 900,
+      quality: 0.8
+    });
+    return dataUrl;
   } catch {
-    // Fallback to local compressed WebP data URL if cloud bucket is unavailable
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () =>
+        typeof reader.result === 'string'
+          ? resolve(reader.result)
+          : reject(new Error('Could not read image file.'));
+      reader.onerror = () => reject(new Error('Could not read image file.'));
+      reader.readAsDataURL(file);
+    });
   }
-  const dataUrl = await compressImageFileToDataUrl(file, 900, 0.82);
-  return { url: dataUrl, viaCloud: false };
 }
 
 export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
@@ -1177,7 +1178,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [rating, setRating] = useState<number>(4.9);
   const [reviewCount, setReviewCount] = useState<number>(12);
 
-  const [mainImage, setMainImage] = useState<string>(FALLBACK_PRODUCT_IMAGE);
+  const [mainImage, setMainImage] = useState<string>(DEFAULT_PLACEHOLDER_IMAGE);
   const [imageUrlInput, setImageUrlInput] = useState<string>('');
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [galleryUrlInput, setGalleryUrlInput] = useState<string>('');
@@ -1256,7 +1257,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setRating(sourceProduct.rating ?? 4.9);
       setReviewCount(sourceProduct.reviewCount ?? 1);
 
-      const primaryImg = sourceProduct.image || FALLBACK_PRODUCT_IMAGE;
+      const primaryImg = sourceProduct.image || DEFAULT_PLACEHOLDER_IMAGE;
       setMainImage(primaryImg);
       setImageUrlInput(primaryImg.startsWith('data:') ? '' : primaryImg);
       const extras = (sourceProduct.images || []).filter((img) => img && img !== primaryImg);
@@ -1311,7 +1312,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       setRating(5.0);
       setReviewCount(1);
 
-      setMainImage(FALLBACK_PRODUCT_IMAGE);
+      setMainImage(DEFAULT_PLACEHOLDER_IMAGE);
       setImageUrlInput('');
       setGalleryImages([]);
       setGalleryUrlInput('');
@@ -1488,7 +1489,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     return () => window.clearTimeout(timer);
   }, [isOpen, product, isNew, draftKey, loadBaseFields]);
 
-  // Auto-save draft for BOTH Single and Bulk modes without storing bulky data URLs
   useEffect(() => {
     if (!isOpen || isHydratingRef.current) return;
 
@@ -1548,7 +1548,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         isNewArrival,
         rating,
         reviewCount,
-        mainImage: sanitizeForDraftStorage(mainImage) || FALLBACK_PRODUCT_IMAGE,
+        mainImage: sanitizeForDraftStorage(mainImage) || DEFAULT_PLACEHOLDER_IMAGE,
         imageUrlInput,
         galleryImages: galleryImages.map(sanitizeForDraftStorage).filter(Boolean),
         description,
@@ -1586,7 +1586,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         );
         setStorageInfo(getLocalStorageUsage());
       } catch {
-        // Ignore if browser storage quota is exceeded
+        // Ignore storage quota errors
       }
     }, 350);
 
@@ -2095,14 +2095,10 @@ Rules:
     setPhotoError(null);
     setIsUploadingPhoto(true);
     try {
-      const { url, viaCloud } = await resolveUploadedImage(file);
+      const url = await resolveUploadedImage(file);
       const fallbackName = cleanFilenameToProductName(file.name);
       handleUpdateBulkRow(rowId, { image: url });
-      setPhotoStatus(
-        viaCloud
-          ? 'Photo uploaded to cloud — scanning label with AI...'
-          : 'Photo compressed — scanning label with AI...'
-      );
+      setPhotoStatus('Row photo uploaded — scanning label with AI...');
       await handleScanBulkRowPhoto(rowId, url, fallbackName);
       setPhotoStatus('Row photo ready & scanned!');
     } catch (err) {
@@ -2120,7 +2116,7 @@ Rules:
     try {
       const createdRows: BulkProductRow[] = [];
       for (const file of Array.from(files).slice(0, 30)) {
-        const { url } = await resolveUploadedImage(file);
+        const url = await resolveUploadedImage(file);
         const fallbackName = cleanFilenameToProductName(file.name);
         createdRows.push(
           createEmptyBulkRow({
@@ -2142,9 +2138,7 @@ Rules:
         const existingFilled = prev.filter((r) => r.variantName.trim() || r.image.trim());
         return [...existingFilled, ...createdRows];
       });
-      setPhotoStatus(
-        `Uploaded ${createdRows.length} photo(s) — scanning labels with AI...`
-      );
+      setPhotoStatus(`Uploaded ${createdRows.length} photo(s) — scanning labels with AI...`);
 
       for (const row of createdRows) {
         await handleScanBulkRowPhoto(row.rowId, row.image, row.variantName);
@@ -2228,7 +2222,7 @@ Rules:
   const selectedCompatibleDevices = parseCommaList(compatibleDevicesText);
 
   const handleScanMainPhotoAI = async (imageSource: string, fallbackFilename = '') => {
-    if (!imageSource || imageSource === FALLBACK_PRODUCT_IMAGE) return;
+    if (!imageSource || imageSource === DEFAULT_PLACEHOLDER_IMAGE) return;
     setIsScanningMainPhoto(true);
     try {
       const detected = await detectFlavorNameFromPhotoAI(imageSource, category, brand);
@@ -2256,14 +2250,10 @@ Rules:
     setPhotoStatus(null);
     setIsUploadingPhoto(true);
     try {
-      const { url, viaCloud } = await resolveUploadedImage(file);
+      const url = await resolveUploadedImage(file);
       setMainImage(url);
       setImageUrlInput(url.startsWith('data:') ? '' : url);
-      setPhotoStatus(
-        viaCloud
-          ? 'Photo uploaded to cloud — scanning label with AI...'
-          : 'Photo compressed — scanning label with AI...'
-      );
+      setPhotoStatus('Photo uploaded — scanning label with AI...');
       await handleScanMainPhotoAI(url, cleanFilenameToProductName(file.name));
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload photo.');
@@ -2280,7 +2270,7 @@ Rules:
     try {
       const uploaded: string[] = [];
       for (const file of Array.from(files).slice(0, 6)) {
-        const { url } = await resolveUploadedImage(file);
+        const url = await resolveUploadedImage(file);
         uploaded.push(url);
       }
       setGalleryImages((prev) => [...prev, ...uploaded].slice(0, 8));
@@ -2335,7 +2325,7 @@ Rules:
     setPhotoError(null);
     setIsUploadingPhoto(true);
     try {
-      const { url } = await resolveUploadedImage(file);
+      const url = await resolveUploadedImage(file);
       setColorImagesMap((prev) => ({ ...prev, [color]: url }));
       setPhotoStatus(`Photo uploaded for "${color}".`);
     } catch (err) {
@@ -2470,7 +2460,6 @@ Rules:
       : undefined;
     const cleanedFeatures = features.filter((f) => f.trim().length > 0);
 
-    // ==================== BULK MODE SUBMIT ====================
     if (isNew && editorMode === 'bulk') {
       if (validBulkRows.length === 0) {
         setFormError('Add at least one flavor / model name in the Bulk Product List.');
@@ -2488,7 +2477,7 @@ Rules:
           : isLiquidCategory
           ? detectFlavorNotesFromName(row.variantName) || flavorNotesText
           : flavorNotesText;
-        const rowImage = row.image.trim() || mainImage.trim() || FALLBACK_PRODUCT_IMAGE;
+        const rowImage = row.image.trim() || mainImage.trim() || DEFAULT_PLACEHOLDER_IMAGE;
         const rowSku =
           row.skuOverride.trim() ||
           `DS-${category.substring(0, 3).toUpperCase()}-${Math.floor(
@@ -2560,13 +2549,12 @@ Rules:
       return;
     }
 
-    // ==================== SINGLE MODE SUBMIT ====================
     if (!name.trim()) {
       setFormError('Product name is required.');
       return;
     }
 
-    const finalMainImage = mainImage.trim() || FALLBACK_PRODUCT_IMAGE;
+    const finalMainImage = mainImage.trim() || DEFAULT_PLACEHOLDER_IMAGE;
     const finalGallery = [
       finalMainImage,
       ...galleryImages.filter((g) => g && g !== finalMainImage)
@@ -2638,7 +2626,6 @@ Rules:
         onClick={(e) => e.stopPropagation()}
         className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-4xl max-h-[94vh] flex flex-col text-white shadow-2xl overflow-hidden"
       >
-        {/* Modal Header */}
         <div className="bg-neutral-950 px-5 py-4 border-b border-neutral-800 flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -2817,7 +2804,7 @@ Rules:
                     <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/75 border border-amber-500/40 text-amber-300 font-bold text-[10px]">
                       Main Photo
                     </span>
-                    {mainImage !== FALLBACK_PRODUCT_IMAGE && (
+                    {mainImage !== DEFAULT_PLACEHOLDER_IMAGE && (
                       <button
                         type="button"
                         disabled={isScanningMainPhoto}
@@ -2843,11 +2830,11 @@ Rules:
                         <Upload className="w-3.5 h-3.5" />
                         Upload Main Image File
                       </span>
-                      {mainImage !== FALLBACK_PRODUCT_IMAGE && (
+                      {mainImage !== DEFAULT_PLACEHOLDER_IMAGE && (
                         <button
                           type="button"
                           onClick={() => {
-                            setMainImage(FALLBACK_PRODUCT_IMAGE);
+                            setMainImage(DEFAULT_PLACEHOLDER_IMAGE);
                             setImageUrlInput('');
                             setPhotoStatus('Reset to default placeholder image.');
                           }}
@@ -2876,7 +2863,10 @@ Rules:
 
                 <div className="md:col-span-7 space-y-4">
                   <div>
-                    <label htmlFor="admin-main-photo-url" className="text-neutral-400 font-semibold block mb-1.5">
+                    <label
+                      htmlFor="admin-main-photo-url"
+                      className="text-neutral-400 font-semibold block mb-1.5"
+                    >
                       Or Paste Main Photo URL
                     </label>
                     <div className="flex gap-2">
@@ -3074,7 +3064,6 @@ Rules:
                 </div>
               )}
 
-              {/* Universal Brand Quick Select */}
               <div className="md:col-span-2 p-3 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
@@ -3139,7 +3128,6 @@ Rules:
                 </div>
               </div>
 
-              {/* Quick Select Models */}
               {categoryQuickModels.length > 0 && (
                 <div className="md:col-span-2 p-3 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3434,7 +3422,7 @@ Rules:
                         </span>
 
                         <img
-                          src={row.image || mainImage || FALLBACK_PRODUCT_IMAGE}
+                          src={row.image || mainImage || DEFAULT_PLACEHOLDER_IMAGE}
                           alt={row.variantName || `Item ${idx + 1}`}
                           onError={handleImageFallback}
                           className="w-11 h-11 rounded-lg object-cover border border-neutral-700 bg-neutral-950 flex-shrink-0"
