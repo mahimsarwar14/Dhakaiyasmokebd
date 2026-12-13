@@ -105,17 +105,11 @@ import {
   syncAllStoreDataCloud
 } from './services/cloudApi';
 
-// Code-split heavy admin, chatbot, and modal modules for faster initial load
 const AdminPOS = lazy(() =>
   import('./components/pos/AdminPOS').then((m) => ({ default: m.AdminPOS }))
 );
 const AdminLoginModal = lazy(() =>
   import('./components/admin/AdminLoginModal').then((m) => ({ default: m.AdminLoginModal }))
-);
-const VisualTweakerPanel = lazy(() =>
-  import('./components/admin/VisualTweakerPanel').then((m) => ({
-    default: m.VisualTweakerPanel
-  }))
 );
 const VapeAIChatbot = lazy(() =>
   import('./components/VapeAIChatbot').then((m) => ({ default: m.VapeAIChatbot }))
@@ -288,7 +282,6 @@ export default function App() {
   const [layoutConfig, setLayoutConfig] = useState<SiteLayoutConfig>(
     () => initialBootstrap?.layoutConfig || loadLayoutConfig()
   );
-  const [isVisualTweakerOpen, setIsVisualTweakerOpen] = useState<boolean>(false);
   const activeVisualTweaks = useMemo<VisualTweaksConfig>(
     () => ({ ...DEFAULT_VISUAL_TWEAKS, ...(layoutConfig.visualTweaks || {}) }),
     [layoutConfig.visualTweaks]
@@ -453,9 +446,9 @@ export default function App() {
     styleEl.textContent = t.customCss || '';
   }, [activeVisualTweaks]);
 
-  // Apply persisted double-click inline text overrides
   useEffect(() => {
-    const overrides = activeVisualTweaks.textOverrides || {};
+    const overrides = activeVisualTweaks.textOverrides;
+    if (!overrides || Object.keys(overrides).length === 0) return;
     Object.entries(overrides).forEach(([selector, text]) => {
       try {
         const el = document.querySelector(selector) as HTMLElement | null;
@@ -468,7 +461,6 @@ export default function App() {
     });
   }, [activeVisualTweaks.textOverrides, activeCategory]);
 
-  // Dynamic SEO page title
   useEffect(() => {
     const storeName = layoutConfig.store.name || 'Dhakaiya Smoke';
     const categoryTitle = isPrivacyPage
@@ -495,13 +487,11 @@ export default function App() {
     };
   }, []);
 
-  // Cloud-backed store collections (kept in memory, persisted in Supabase)
   const [products, setProducts] = useState<Product[]>(
     () => initialBootstrap?.products || []
   );
   const [orders, setOrders] = useState<Order[]>([]);
 
-  // Inject Product ItemList JSON-LD for search engines once catalog loads
   useEffect(() => {
     if (products.length === 0) return;
     let script = document.getElementById('ds-products-jsonld') as HTMLScriptElement | null;
@@ -673,7 +663,6 @@ export default function App() {
     () => initialBootstrap?.reviews || []
   );
 
-  // Read ?category= and ?product= from URL on initial load
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const cat = params.get('category') as ProductCategory | null;
@@ -692,7 +681,6 @@ export default function App() {
     }
   }, [products]);
 
-  // Keep URL in sync when category or quick-view product changes
   useEffect(() => {
     if (activeCategory === 'admin-pos' || isPrivacyPage) return;
     const url = new URL(window.location.href);
@@ -1946,7 +1934,6 @@ export default function App() {
   const handleOwnerLogout = () => {
     setOwnerSessionActive(false);
     setIsAdminLoggedIn(false);
-    setIsVisualTweakerOpen(false);
     setAdminLoginOpen(false);
     setActiveCategory('all');
     clearOwnerAccessUrl();
@@ -2783,7 +2770,6 @@ export default function App() {
         onSecretOwnerTrigger={openPrivateOwnerEntrance}
       />
 
-      {/* Quick Privacy Policy trigger in bottom-left when not in Owner Preview */}
       {!isAdminLoggedIn && (
         <div
           className={`fixed left-3 z-40 ${
@@ -2801,81 +2787,30 @@ export default function App() {
       )}
 
       {isAdminLoggedIn && (
-        <>
-          <div
-            className={`vibe-detent fixed left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl backdrop-blur-md ${
-              isMobile ? 'bottom-20' : 'bottom-5'
-            }`}
+        <div
+          className={`vibe-detent fixed left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl backdrop-blur-md ${
+            isMobile ? 'bottom-20' : 'bottom-5'
+          }`}
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">
+            Owner Preview
+          </span>
+          <button
+            type="button"
+            onClick={() => setActiveCategory('admin-pos')}
+            className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] cursor-pointer"
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">
-              Owner Preview
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsVisualTweakerOpen((v) => !v)}
-              className="px-3 py-1 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-amber-500/40 font-bold text-[11px] cursor-pointer"
-            >
-              {isVisualTweakerOpen ? 'Hide Tweaker' : 'Tweak UI'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveCategory('admin-pos')}
-              className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] cursor-pointer"
-            >
-              Back to Owner Studio
-            </button>
-            <button
-              type="button"
-              onClick={handleOwnerLogout}
-              className="px-2 py-1 rounded-xl bg-neutral-800 hover:bg-red-900/60 text-neutral-300 hover:text-red-300 font-bold text-[11px] cursor-pointer"
-            >
-              Lock
-            </button>
-          </div>
-
-          {isVisualTweakerOpen && (
-            <Suspense fallback={null}>
-              <VisualTweakerPanel
-                isOpen={isVisualTweakerOpen}
-                onClose={() => setIsVisualTweakerOpen(false)}
-                tweaks={activeVisualTweaks}
-                onChange={(nextTweaksUpdater) => {
-                  commitLayoutConfig((prev) => {
-                    const prevTweaks = {
-                      ...DEFAULT_VISUAL_TWEAKS,
-                      ...(prev.visualTweaks || {})
-                    };
-                    const nextTweaks =
-                      typeof nextTweaksUpdater === 'function'
-                        ? nextTweaksUpdater(prevTweaks)
-                        : nextTweaksUpdater;
-                    return { ...prev, visualTweaks: nextTweaks };
-                  });
-                }}
-                onSaveLive={(latestTweaks) => {
-                  const current = latestLayoutConfigRef.current;
-                  const finalConfig: SiteLayoutConfig = {
-                    ...current,
-                    visualTweaks: latestTweaks
-                      ? { ...DEFAULT_VISUAL_TWEAKS, ...latestTweaks }
-                      : { ...DEFAULT_VISUAL_TWEAKS, ...(current.visualTweaks || {}) }
-                  };
-                  commitLayoutConfig(finalConfig, true);
-                  showToast('Visual tweaks saved live!');
-                }}
-                onReset={() => {
-                  const nextConfig: SiteLayoutConfig = {
-                    ...latestLayoutConfigRef.current,
-                    visualTweaks: DEFAULT_VISUAL_TWEAKS
-                  };
-                  commitLayoutConfig(nextConfig, true);
-                  showToast('Visual tweaks reset to default.');
-                }}
-              />
-            </Suspense>
-          )}
-        </>
+            Back to Owner Studio
+          </button>
+          <button
+            type="button"
+            onClick={handleOwnerLogout}
+            className="px-2 py-1 rounded-xl bg-neutral-800 hover:bg-red-900/60 text-neutral-300 hover:text-red-300 font-bold text-[11px] cursor-pointer"
+          >
+            Lock
+          </button>
+        </div>
       )}
 
       {isMobile && (
