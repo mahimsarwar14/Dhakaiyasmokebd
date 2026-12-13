@@ -35,16 +35,27 @@
     />
     <meta name="twitter:image" content="https://dhakaiyasmokebd.com/hero-device.png" />
 
-    <!-- Performance: Preload LCP Image & Preconnect Fonts -->
+    <!-- Performance: Preload LCP Image & Preconnect Origins -->
     <link rel="preload" as="image" href="/hero-device.png" fetchpriority="high" />
+    <link rel="preconnect" href="https://vnnbuifessrhgbndrulk.supabase.co" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Londrina+Solid:wght@400;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poiret+One&display=swap"
-      rel="stylesheet"
-    />
 
-<!-- Google Tag (GTM-5FLXFP43) & GA4 (G-C4W4J9YPJ7) - Deferred for faster mobile LCP -->
+    <!-- Non-render-blocking Google Fonts -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Londrina+Solid:wght@400;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poiret+One&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Londrina+Solid:wght@400;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poiret+One&display=swap"
+      />
+    </noscript>
+
+    <!-- Google Tag (GTM-5FLXFP43) & GA4 (G-C4W4J9YPJ7) - Deferred for faster mobile LCP -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
