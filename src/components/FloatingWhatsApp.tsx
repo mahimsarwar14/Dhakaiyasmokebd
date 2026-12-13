@@ -81,8 +81,10 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1 rounded-lg bg-black/20 hover:bg-black/40 text-white"
+                aria-label="Close WhatsApp chat assistant"
+                className="p-1 rounded-lg bg-black/20 hover:bg-black/40 text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -116,6 +118,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
                   {quickMessages.map((q, idx) => (
                     <motion.button
                       key={idx}
+                      type="button"
                       variants={{
                         hidden: { opacity: 0, y: 10, scale: 0.96 },
                         visible: {
@@ -142,7 +145,11 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
 
               {/* Custom input */}
               <div className="flex gap-2 pt-2 border-t border-neutral-800">
+                <label htmlFor="whatsapp-custom-message-input" className="sr-only">
+                  Type a message for WhatsApp
+                </label>
                 <input
+                  id="whatsapp-custom-message-input"
                   type="text"
                   value={customMsg}
                   onChange={(e) => setCustomMsg(e.target.value)}
@@ -151,7 +158,9 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
                   className="flex-1 bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500"
                 />
                 <button
+                  type="button"
                   onClick={() => handleSend(customMsg)}
+                  aria-label="Send WhatsApp message"
                   className="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shadow-md"
                 >
                   <Send className="w-4 h-4" />
@@ -179,7 +188,9 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
         </div>
 
         <motion.button
+          type="button"
           id="floating-whatsapp-btn"
+          aria-label="Open WhatsApp chat assistant"
           onClick={() => setIsOpen(!isOpen)}
           animate={{
             scale: [1, 1.05, 1],
@@ -208,12 +219,12 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
           whileTap={{ scale: 0.95 }}
           className="relative flex items-center gap-2 p-3.5 sm:px-4 sm:py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold shadow-xl shadow-emerald-500/25 transition-colors duration-200 cursor-pointer"
         >
-          <MessageCircle className="w-6 h-6 text-black fill-black" />
+          <MessageCircle className="w-6 h-6 text-black fill-black" aria-hidden="true" />
           <span className="hidden sm:inline text-xs font-black tracking-wide">
             WhatsApp Order
           </span>
           {/* Pulse indicator */}
-          <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+          <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5" aria-hidden="true">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-amber-500 border-2 border-neutral-950" />
           </span>
