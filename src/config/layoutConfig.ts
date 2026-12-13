@@ -35,7 +35,14 @@ export interface HeroBentoCard {
   title: string;
   description: string;
   ctaText: string;
-  targetCategory: 'nicsalts' | 'freebase' | 'device' | 'disposable' | 'coils-cartridge' | 'cotton' | 'all';
+  targetCategory:
+    | 'nicsalts'
+    | 'freebase'
+    | 'device'
+    | 'disposable'
+    | 'coils-cartridge'
+    | 'cotton'
+    | 'all';
   accent: 'amber' | 'emerald' | 'blue' | 'purple';
 }
 
@@ -46,21 +53,53 @@ export interface CategoryLabelConfig {
 }
 
 export interface VisualTweaksConfig {
-  heroDeviceScaleMobile: number;   // 0.6 to 1.4 (default 1)
-  heroDeviceScaleDesktop: number;  // 0.6 to 1.4 (default 1)
-  heroSmokeOpacity: number;        // 0 to 1 (default 0.5)
-  heroSmokeBottomMobile: number;   // -40 to 40 (%) (default -18)
-  whatsAppBottomMobilePx: number;  // 64 to 220 (px) (default 144)
-  productTitleScale: number;       // 0.8 to 1.4 (default 1)
+  heroDeviceScaleMobile: number;
+  heroDeviceScaleDesktop: number;
+  heroDeviceOffsetY: number;
+  heroSmokeOpacity: number;
+  heroSmokeScale: number;
+  heroSmokeBottomMobile: number;
+  heroSmokeSpeedSec: number;
+  accentColor: string;
+  bgColor: string;
+  cardBgColor: string;
+  glowIntensity: number;
+  globalFontScale: number;
+  heroHeadlineScale: number;
+  productTitleScale: number;
+  headingLetterSpacing: number;
+  cardRadiusPx: number;
+  gridGapPx: number;
+  whatsAppBottomMobilePx: number;
+  whatsAppRightMobilePx: number;
+  whatsAppScale: number;
+  customCss: string;
+  textOverrides?: Record<string, string>;
 }
 
 export const DEFAULT_VISUAL_TWEAKS: VisualTweaksConfig = {
   heroDeviceScaleMobile: 1,
   heroDeviceScaleDesktop: 1,
+  heroDeviceOffsetY: 0,
   heroSmokeOpacity: 0.5,
+  heroSmokeScale: 1,
   heroSmokeBottomMobile: -18,
+  heroSmokeSpeedSec: 9,
+  accentColor: '#E5B85B',
+  bgColor: '#09090B',
+  cardBgColor: '#141417',
+  glowIntensity: 1,
+  globalFontScale: 1,
+  heroHeadlineScale: 1,
+  productTitleScale: 1,
+  headingLetterSpacing: 0,
+  cardRadiusPx: 16,
+  gridGapPx: 20,
   whatsAppBottomMobilePx: 144,
-  productTitleScale: 1
+  whatsAppRightMobilePx: 16,
+  whatsAppScale: 1,
+  customCss: '',
+  textOverrides: {}
 };
 
 export type EditableCategoryKey =
@@ -77,24 +116,23 @@ export type EditableCategoryKey =
 export interface SiteLayoutConfig {
   // 1. Store Identity
   store: {
-    name: 'Dhakaiya Smoke',
-    tagline: 'Your Trusted Vape Destination in Bangladesh',
-    logoUrl: './logo.png',
-    contactPhone: '+880 1810-955688',
-    whatsAppNumber: '8801810955688',
-    supportEmail: 'order@dhakaiyasmoke.com',
-    hubLocation: 'Dhaka, Bangladesh',
-    deliveryNotice: 'Fast Same-Day Delivery across Dhaka & Express Courier to all 64 districts in Bangladesh'
-  },
+    name: string;
+    tagline: string;
+    logoUrl: string;
+    contactPhone: string;
+    whatsAppNumber: string;
+    supportEmail: string;
+    hubLocation: string;
+    deliveryNotice: string;
+  };
 
- // 2. Payment Settings (Update bkashNumber & bank details with your real accounts)
+  // 2. Payment Settings (bKash / Bank / COD)
   payments: {
-    bkashEnabled: true,
-    bkashNumber: '01810955688',
-    bkashAccountType: 'Personal',
-    bkashInstructions: 'Open your bKash app, select "Send Money", send the exact order total, and enter your Sender Number and Transaction ID (TrxID) below.',
-    // ...keep your bank & COD fields here
-   bankEnabled: boolean;
+    bkashEnabled: boolean;
+    bkashNumber: string;
+    bkashAccountType: string;
+    bkashInstructions: string;
+    bankEnabled: boolean;
     bankName: string;
     bankAccountName: string;
     bankAccountNumber: string;
@@ -104,7 +142,7 @@ export interface SiteLayoutConfig {
     codEnabled: boolean;
     codInstructions: string;
   };
-   
+
   // 3. DELIVERY ZONES & FEES
   delivery: {
     insideDhakaFee: number;
@@ -127,10 +165,10 @@ export interface SiteLayoutConfig {
 
   // 5. Intro Splash Logo Animation (Disabled by default for fast LCP on mobile)
   splashAnimation: {
-    enabled: false,
-    durationSeconds: 1,
-    subtitle: 'Fast Nationwide Delivery • 100% Authentic Imports'
-  },
+    enabled: boolean;
+    durationSeconds: number;
+    subtitle: string;
+  };
 
   // 6. HERO BANNER SECTION
   hero: {
@@ -220,28 +258,32 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
     name: 'Dhakaiya Smoke',
     tagline: 'Your Trusted Vape Destination in Bangladesh',
     logoUrl: './logo.png',
-    contactPhone: '+880 1712-345678',
-    whatsAppNumber: '8801712345678',
+    contactPhone: '+880 1810-955688',
+    whatsAppNumber: '8801810955688',
     supportEmail: 'order@dhakaiyasmoke.com',
     hubLocation: 'Dhaka, Bangladesh',
-    deliveryNotice: 'Fast Same-Day Delivery across Dhaka & Express Courier to all 64 districts in Bangladesh'
+    deliveryNotice:
+      'Fast Same-Day Delivery across Dhaka & Express Courier to all 64 districts in Bangladesh'
   },
 
   // 2. Payment Settings (bKash / Bank / COD)
   payments: {
     bkashEnabled: true,
-    bkashNumber: '01712345678',
+    bkashNumber: '01810955688',
     bkashAccountType: 'Personal',
-    bkashInstructions: 'Open your bKash app, select "Send Money", send the exact order total, and enter your Sender Number and Transaction ID (TrxID) below.',
+    bkashInstructions:
+      'Open your bKash app, select "Send Money", send the exact order total, and enter your Sender Number and Transaction ID (TrxID) below.',
     bankEnabled: true,
     bankName: 'City Bank PLC',
     bankAccountName: 'Dhakaiya Smoke Enterprise',
     bankAccountNumber: '1203456789001',
     bankBranch: 'Dhanmondi Branch, Dhaka',
     bankRoutingNumber: '225261189',
-    bankInstructions: 'Transfer the total amount via NPSB / BEFTN / EFT or Mobile Banking App, then enter your Account Holder Name and Transaction Reference below.',
+    bankInstructions:
+      'Transfer the total amount via NPSB / BEFTN / EFT or Mobile Banking App, then enter your Account Holder Name and Transaction Reference below.',
     codEnabled: true,
-    codInstructions: 'Pay in cash to the delivery rider when your package arrives. Our team will confirm via phone before dispatch.'
+    codInstructions:
+      'Pay in cash to the delivery rider when your package arrives. Our team will confirm via phone before dispatch.'
   },
 
   // 3. Delivery Fees & Thresholds
@@ -266,8 +308,8 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
 
   // 5. Intro Splash Logo Animation
   splashAnimation: {
-    enabled: true,
-    durationSeconds: 5,
+    enabled: false,
+    durationSeconds: 1,
     subtitle: 'Fast Nationwide Delivery • 100% Authentic Imports'
   },
 
@@ -353,15 +395,18 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
     order: { label: 'Quick Order', sub: 'bKash / Bank / COD' },
     feedback: { label: 'Customer Feedback', sub: 'Verified Reviews' }
   },
+
   productCatalog: {
     sectionTitleAll: 'All Authentic Vape Products',
-    sectionSubtitle: 'Showing genuine factory-sealed stock • Available for same-day delivery across Dhaka & Bangladesh',
+    sectionSubtitle:
+      'Showing genuine factory-sealed stock • Available for same-day delivery across Dhaka & Bangladesh',
     gridColumnsDesktop: 4,
     showStrengthFilter: true,
     showFlavorFilter: true,
     showInStockFilter: true,
     showSorting: true
   },
+
   trustBadges: {
     enabled: true,
     items: [
@@ -391,10 +436,12 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
       }
     ]
   },
+
   compatibilityChecker: {
     enabled: true,
     title: 'Smart Pod & Coil Compatibility Finder',
-    subtitle: 'Select your vape device model to find 100% compatible replacement pods, coils, and recommended e-juices.',
+    subtitle:
+      'Select your vape device model to find 100% compatible replacement pods, coils, and recommended e-juices.',
     devices: [
       {
         id: 'dev-1',
@@ -408,7 +455,12 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
         id: 'dev-2',
         brand: 'Vaporesso',
         deviceName: 'XROS 4 / XROS 3 / XROS Pro',
-        compatiblePodsCoils: ['XROS Corex 2.0 0.4Ω Pod', 'XROS 0.6Ω Mesh Pod', 'XROS 0.8Ω Mesh Pod', 'XROS 1.0Ω Pod'],
+        compatiblePodsCoils: [
+          'XROS Corex 2.0 0.4Ω Pod',
+          'XROS 0.6Ω Mesh Pod',
+          'XROS 0.8Ω Mesh Pod',
+          'XROS 1.0Ω Pod'
+        ],
         recommendedJuice: '20mg – 50mg Nic Salt (0.4Ω also supports 70/30 Freebase)',
         wattageRange: '11W – 30W'
       },
@@ -416,7 +468,12 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
         id: 'dev-3',
         brand: 'OXVA',
         deviceName: 'XLIM Pro / XLIM Pro 2 / SQ Pro',
-        compatiblePodsCoils: ['XLIM V3 Top-Fill 0.4Ω Pod', 'XLIM V3 0.6Ω Pod', 'XLIM V3 0.8Ω Pod', 'XLIM V3 1.2Ω Pod'],
+        compatiblePodsCoils: [
+          'XLIM V3 Top-Fill 0.4Ω Pod',
+          'XLIM V3 0.6Ω Pod',
+          'XLIM V3 0.8Ω Pod',
+          'XLIM V3 1.2Ω Pod'
+        ],
         recommendedJuice: '25mg – 50mg Nic Salt',
         wattageRange: '5W – 30W'
       },
@@ -424,31 +481,42 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
         id: 'dev-4',
         brand: 'Voopoo',
         deviceName: 'Argus G2 / Argus P2',
-        compatiblePodsCoils: ['Argus Top-Fill 0.4Ω Cartridge', 'Argus Top-Fill 0.7Ω Cartridge', 'Argus 1.2Ω Pod'],
+        compatiblePodsCoils: [
+          'Argus Top-Fill 0.4Ω Cartridge',
+          'Argus Top-Fill 0.7Ω Cartridge',
+          'Argus 1.2Ω Pod'
+        ],
         recommendedJuice: '25mg – 50mg Nic Salt / 3mg Freebase (0.4Ω)',
         wattageRange: '5W – 30W'
       }
     ]
   },
+
   testimonials: {
     enabled: true,
     title: 'Vaper Reviews & Testimonials',
-    subtitle: 'Authentic reviews from fellow vapers in Dhaka, Chittagong, Sylhet, and across Bangladesh.',
+    subtitle:
+      'Authentic reviews from fellow vapers in Dhaka, Chittagong, Sylhet, and across Bangladesh.',
     allowCustomerSubmissions: true
   },
+
   floatingWhatsApp: {
     enabled: true,
     assistantName: 'Dhakaiya Smoke Assistant',
     greetingTitle: 'Need help choosing a device or flavor?',
-    greetingBody: 'Assalamu Alaikum! 👋 Welcome to Dhakaiya Smoke. How can we help you with your vape order today?',
+    greetingBody:
+      'Assalamu Alaikum! 👋 Welcome to Dhakaiya Smoke. How can we help you with your vape order today?',
     defaultMessage: 'Hi Dhakaiya Smoke! I would like to place an order or check product stock.'
   },
+
   footer: {
     enabled: true,
-    aboutDescription: 'Welcome to Dhakaiya Smoke. Your trusted online vape shop delivering authentic devices, e-juices, and accessories straight to your doorstep. From sleek starter kits to high performance mods and signature flavors, we elevate your vaping experience.',
+    aboutDescription:
+      'Welcome to Dhakaiya Smoke. Your trusted online vape shop delivering authentic devices, e-juices, and accessories straight to your doorstep. From sleek starter kits to high performance mods and signature flavors, we elevate your vaping experience.',
     copyright: '© 2026 Dhakaiya Smoke. All Rights Reserved.',
     showPaymentIcons: true,
     showAgeWarning: true
   },
+
   visualTweaks: DEFAULT_VISUAL_TWEAKS
 };
