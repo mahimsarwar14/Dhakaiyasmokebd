@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, memo } from 'react';
 import {
   Star,
   ShoppingBag,
@@ -33,7 +33,7 @@ interface ProductCardProps {
   storeName?: string;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
+const ProductCardComponent: React.FC<ProductCardProps> = ({
   product,
   onAddToCart,
   onQuickView,
@@ -152,6 +152,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <img
             src={imgSrc}
             alt={selectedColor ? `${product.name} - ${selectedColor}` : product.name}
+            width={400}
+            height={400}
+            loading="lazy"
+            decoding="async"
             onError={() => {
               if (product.image && imgSrc !== product.image) {
                 setImgSrc(product.image);
@@ -162,7 +166,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${
               !isAvailableToBuy ? 'opacity-60 grayscale-[20%]' : 'opacity-95 group-hover:opacity-100'
             }`}
-            loading="lazy"
           />
 
           {/* Subtle bottom fade into card surface */}
@@ -249,7 +252,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 </span>
                 {product.bottleSize && (
                   <span className="text-[11px] text-neutral-500 flex-shrink-0">
-                    • {product.bottleSize}
+                    - {product.bottleSize}
                   </span>
                 )}
               </div>
@@ -443,3 +446,5 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     </SpotlightCard>
   );
 };
+
+export const ProductCard = memo(ProductCardComponent);
