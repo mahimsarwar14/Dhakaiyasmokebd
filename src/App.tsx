@@ -82,6 +82,7 @@ import { trackAddToCart, trackPurchase, trackEvent } from './utils/analytics';
 import { useFirebase } from './contexts/FirebaseContext';
 import {
   fetchPublicBootstrap,
+  readCachedPublicBootstrap,
   submitOrderToCloud,
   submitReviewToCloud,
   updateUserProfileInCloud,
@@ -282,7 +283,10 @@ const isValidCustomerRecord = (v: unknown): v is CustomerRecord =>
 
 export default function App() {
   const { isMobile } = useDeviceMode();
-  const [layoutConfig, setLayoutConfig] = useState<SiteLayoutConfig>(() => loadLayoutConfig());
+  const initialBootstrap = useMemo(() => readCachedPublicBootstrap(), []);
+  const [layoutConfig, setLayoutConfig] = useState<SiteLayoutConfig>(
+    () => initialBootstrap?.layoutConfig || loadLayoutConfig()
+  );
   const [isVisualTweakerOpen, setIsVisualTweakerOpen] = useState<boolean>(false);
   const activeVisualTweaks = layoutConfig.visualTweaks || DEFAULT_VISUAL_TWEAKS;
 
@@ -290,9 +294,7 @@ export default function App() {
     () => window.location.pathname === '/privacy-policy'
   );
 
-  const [showSplash, setShowSplash] = useState<boolean>(
-    () => !isOwnerAccessRoute() && window.location.pathname !== '/privacy-policy'
-  );
+  const [showSplash, setShowSplash] = useState<boolean>(false);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => isOwnerSessionActive());
   const [adminLoginOpen, setAdminLoginOpen] = useState<boolean>(
     () => isOwnerAccessRoute() && !isOwnerSessionActive()
@@ -331,11 +333,14 @@ export default function App() {
       .then((token) => {
         if (token) return op(token);
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.error('Admin cloud operation failed:', err);
+      });
   };
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const lastBootstrapFetchRef = useRef<number>(0);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -368,8 +373,13 @@ export default function App() {
   };
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setShouldMountChatbot(true), 1500);
-    return () => window.clearTimeout(timer);
+    const enableChat = () => setShouldMountChatbot(true);
+    window.addEventListener('pointerdown', enableChat, { once: true, passive: true });
+    window.addEventListener('scroll', enableChat, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', enableChat);
+      window.removeEventListener('scroll', enableChat);
+    };
   }, []);
 
   useEffect(() => {
@@ -444,7 +454,9 @@ export default function App() {
   }, []);
 
   // Cloud-backed store collections (kept in memory, persisted in Supabase)
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<Product[]>(
+    () => initialBootstrap?.products || []
+  );
   const [orders, setOrders] = useState<Order[]>([]);
 
   // Inject Product ItemList JSON-LD for search engines once catalog loads
@@ -581,7 +593,9 @@ export default function App() {
     }
   };
 
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>(
+    () => initialBootstrap?.coupons || []
+  );
   const [posSales, setPosSales] = useState<POSSale[]>([]);
   const [stockMovements, setStockMovements] = useState<StockMovement[]>([]);
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
@@ -613,7 +627,9 @@ export default function App() {
   const [compareDevices, setCompareDevices] = useState<Product[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState<boolean>(false);
 
-  const [reviews, setReviews] = useState<CustomerReview[]>([]);
+  const [reviews, setReviews] = useState<CustomerReview[]>(
+    () => initialBootstrap?.reviews || []
+  );
 
   // Read ?category= and ?product= from URL on initial load
   useEffect(() => {
@@ -666,7 +682,12 @@ export default function App() {
   useEffect(() => {
     let active = true;
 
-    const loadPublicCloudStore = async () => {
+    const loadPublicCloudStore = async (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastBootstrapFetchRef.current < 3 * 60 * 1000) {
+        return;
+      }
+      lastBootstrapFetchRef.current = now;
       try {
         const data = await fetchPublicBootstrap();
         if (!active || !data.hasCloudData) return;
@@ -681,11 +702,11 @@ export default function App() {
       }
     };
 
-    void loadPublicCloudStore();
+    void loadPublicCloudStore(true);
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible' && activeCategory !== 'admin-pos') {
-        void loadPublicCloudStore();
+        void loadPublicCloudStore(false);
       }
     };
 
@@ -946,7 +967,9 @@ export default function App() {
     if (firebaseUser && account.id === firebaseUser.uid) {
       void getIdToken().then((token) => {
         if (token) {
-          void updateUserProfileInCloud(account, token).catch(() => {});
+          void updateUserProfileInCloud(account, token).catch((err) => {
+            console.error('Failed to sync profile:', err);
+          });
         }
       });
     }
@@ -971,7 +994,9 @@ export default function App() {
     if (firebaseUser && updated.id === firebaseUser.uid) {
       void getIdToken().then((token) => {
         if (token) {
-          void updateUserProfileInCloud(updated, token).catch(() => {});
+          void updateUserProfileInCloud(updated, token).catch((err) => {
+            console.error('Failed to update profile:', err);
+          });
         }
       });
     }
@@ -1413,31 +1438,44 @@ export default function App() {
 
     setPosSales((prev) => [newPOSSale, ...prev]);
 
-    void getIdToken().then((token) => {
-      void submitOrderToCloud(finalizedOrder, sourceLabel, token)
-        .then((res) => {
-          if (res.updatedAccount) {
-            const syncedAcc = res.updatedAccount;
-            setCustomerAccounts((prev) =>
-              prev.map((a) => (a.id === syncedAcc.id ? syncedAcc : a))
-            );
-          }
-        })
-        .catch(() => {});
+    void getIdToken()
+      .catch(() => null)
+      .then((token) => {
+        void submitOrderToCloud(finalizedOrder, sourceLabel, token)
+          .then((res) => {
+            if (res.updatedAccount) {
+              const syncedAcc = res.updatedAccount;
+              setCustomerAccounts((prev) =>
+                prev.map((a) => (a.id === syncedAcc.id ? syncedAcc : a))
+              );
+            }
+          })
+          .catch((err) => {
+            console.error('Failed to sync order to cloud:', err);
+            showToast('Order recorded locally, but cloud sync had an issue.');
+          });
 
-      if (isFirebaseAdmin && token) {
-        if (updatedCouponForCloud) {
-          void saveCouponCloud(updatedCouponForCloud, token).catch(() => {});
+        if (isFirebaseAdmin && token) {
+          if (updatedCouponForCloud) {
+            void saveCouponCloud(updatedCouponForCloud, token).catch((err) => {
+              console.error('Failed to sync coupon usage:', err);
+            });
+          }
+          updatedProductsForCloud.forEach((p) => {
+            void saveProductCloud(p, token).catch((err) => {
+              console.error('Failed to sync product stock:', err);
+            });
+          });
+          newMovements.forEach((m) => {
+            void saveStockMovementCloud(m, token).catch((err) => {
+              console.error('Failed to sync stock movement:', err);
+            });
+          });
+          void savePOSSaleCloud(newPOSSale, token).catch((err) => {
+            console.error('Failed to sync POS sale:', err);
+          });
         }
-        updatedProductsForCloud.forEach((p) => {
-          void saveProductCloud(p, token).catch(() => {});
-        });
-        newMovements.forEach((m) => {
-          void saveStockMovementCloud(m, token).catch(() => {});
-        });
-        void savePOSSaleCloud(newPOSSale, token).catch(() => {});
-      }
-    });
+      });
 
     return finalizedOrder;
   };
