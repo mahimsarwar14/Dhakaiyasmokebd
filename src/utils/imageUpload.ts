@@ -92,31 +92,22 @@ export async function uploadProductImage(
   }
 
   const webpBlob = await compressToWebP(fileOrDataUrl);
-  const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
+  const contentType = webpBlob.type || 'image/webp';
+  const ext = contentType.includes('png') ? 'png' : 'webp';
+  const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-  const { error } = await supabase.storage
+  const uploadResult = await supabase.storage
     .from(BUCKET)
     .upload(fileName, webpBlob, {
-      contentType: 'image/webp',
+      contentType,
       cacheControl: '31536000',
       upsert: true
     });
 
-  if (error) {
-    throw new Error(`Image upload failed: ${error.message}`);
+  if (uploadResult.error) {
+    throw new Error(`Image upload failed: ${uploadResult.error.message}`);
   }
 
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(fileName);
-  return data.publicUrl;
+  const publicUrlResult = supabase.storage.from(BUCKET).getPublicUrl(fileName);
+  return publicUrlResult.data.publicUrl;
 }
-const contentType = webpBlob.type || 'image/webp';
-const ext = contentType.includes('png') ? 'png' : 'webp';
-const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-
-const { error } = await supabase.storage
-  .from(BUCKET)
-  .upload(fileName, webpBlob, {
-    contentType,
-    cacheControl: '31536000',
-    upsert: true
-  });
