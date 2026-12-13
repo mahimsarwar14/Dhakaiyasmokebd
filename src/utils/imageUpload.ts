@@ -109,3 +109,14 @@ export async function uploadProductImage(
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(fileName);
   return data.publicUrl;
 }
+const contentType = webpBlob.type || 'image/webp';
+const ext = contentType.includes('png') ? 'png' : 'webp';
+const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+const { error } = await supabase.storage
+  .from(BUCKET)
+  .upload(fileName, webpBlob, {
+    contentType,
+    cacheControl: '31536000',
+    upsert: true
+  });
