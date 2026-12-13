@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Search,
   Plus,
@@ -25,6 +25,7 @@ interface InventoryManagerProps {
   onAddNewProduct: (product: Product) => void;
   onDeleteProduct: (productId: string) => void;
   onOpenStockModal: (product: Product, type: 'stock-in' | 'stock-out') => void;
+  triggerAddKey?: number;
 }
 
 export const InventoryManager: React.FC<InventoryManagerProps> = ({
@@ -32,7 +33,8 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
   onUpdateProduct,
   onAddNewProduct,
   onDeleteProduct,
-  onOpenStockModal
+  onOpenStockModal,
+  triggerAddKey = 0
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -52,6 +54,13 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
 
   // Inline delete confirmation
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (triggerAddKey > 0) {
+      setEditingProduct(null);
+      setEditorOpen(true);
+    }
+  }, [triggerAddKey]);
 
   const startQuickEdit = (p: Product) => {
     setQuickEditId(p.id);
@@ -139,7 +148,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
     }
   };
 
-  // Filter products
   const filteredProducts = products.filter((p) => {
     const stock = p.stockCount ?? 20;
     const minAlert = p.minStockAlert || 8;
@@ -161,7 +169,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
     return matchesQuery && matchesCategory && matchesStock;
   });
 
-  // Global Inventory Metrics
   const totalUnits = products.reduce((acc, p) => acc + (p.stockCount ?? 20), 0);
   const totalCostValuation = products.reduce(
     (acc, p) => acc + (p.stockCount ?? 20) * (p.costPrice || Math.round(p.price * 0.68)),
@@ -246,7 +253,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
 
       {/* Filter and Action Bar */}
       <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        {/* Search */}
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
           <input
@@ -258,7 +264,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
           />
         </div>
 
-        {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={selectedCategory}
@@ -353,7 +358,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                       isQuickEditing ? 'bg-neutral-800/40 ring-1 ring-amber-500/30' : ''
                     }`}
                   >
-                    {/* Thumbnail + Name */}
                     <td className="py-3 px-4 max-w-xs">
                       <div className="flex items-center gap-3">
                         <button
@@ -400,7 +404,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                       </div>
                     </td>
 
-                    {/* SKU & Brand */}
                     <td className="py-3 px-4 whitespace-nowrap">
                       <div className="text-neutral-200 font-semibold">{p.brand}</div>
                       <div className="font-mono text-[10px] text-amber-400/80">
@@ -408,7 +411,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                       </div>
                     </td>
 
-                    {/* Stock & Per-Color Breakdown */}
                     <td className="py-3 px-4 text-center">
                       {isQuickEditing ? (
                         <div className="space-y-1.5 min-w-[140px]">
@@ -470,7 +472,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                       )}
                     </td>
 
-                    {/* Cost Price */}
                     <td className="py-3 px-4 text-right font-mono">
                       {isQuickEditing ? (
                         <input
@@ -484,7 +485,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                       )}
                     </td>
 
-                    {/* Selling Price */}
                     <td className="py-3 px-4 text-right font-mono">
                       {isQuickEditing ? (
                         <input
@@ -505,7 +505,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                       )}
                     </td>
 
-                    {/* Margin */}
                     <td className="py-3 px-4 text-right font-mono">
                       <span
                         className={`font-bold ${
@@ -516,7 +515,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                       </span>
                     </td>
 
-                    {/* Status */}
                     <td className="py-3 px-4 text-center">
                       {isOutOfStock ? (
                         <span className="inline-block px-2 py-0.5 rounded-md bg-red-500/20 text-red-400 font-bold text-[10px] border border-red-500/30">
@@ -533,7 +531,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                       )}
                     </td>
 
-                    {/* Actions */}
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
                         {isQuickEditing ? (
