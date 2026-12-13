@@ -208,19 +208,35 @@ export const trackOrderInCloud = async (orderId: string): Promise<SanitizedOrder
 // Customer Orders & Reviews
 export const submitOrderToCloud = async (
   order: Order,
-  _sourceLabel: string,
+  sourceLabel: string,
   _token: string | null
 ): Promise<{ order: Order; updatedAccount: CustomerAccount | null }> => {
   const { data: sessionData } = await supabase.auth.getSession();
-  const userId = sessionData.session?.user?.id || order.customerAccountId || null;
+  const userId = sessionData.session?.user?.id || order.customerAccountId || '';
   const normalizedOrder = normalizeOrder(order);
 
-  const { error } = await supabase.from('orders').insert({
-    order_id: normalizedOrder.orderId,
-    user_id: userId,
-    data: normalizedOrder
+  const { error: rpcError } = await supabase.rpc('place_online_order', {
+    p_order_id: normalizedOrder.orderId,
+    p_user_id: userId,
+    p_order_data: normalizedOrder,
+    p_source_label: sourceLabel || 'Online Web Store'
   });
 
+  if (rpcError) {
+    const { error: insertError } = await supabase.from('orders').insert({
+      order_id: normalizedOrder.orderId,
+      user_id: userId || null,
+      data: normalizedOrder
+    });
+    if (insertError) throw new Error(insertError.message);
+  }
+
+  try {
+    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch {}
+
+  return { order: normalizedOrder, updatedAccount: null };
+};
   if (error) throw new Error(error.message);
   return { order: normalizedOrder, updatedAccount: null };
 };
