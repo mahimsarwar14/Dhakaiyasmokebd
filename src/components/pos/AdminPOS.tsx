@@ -44,7 +44,6 @@ import { ReviewModerator } from '../admin/ReviewModerator';
 import { LayoutEditor } from '../admin/LayoutEditor';
 import { OwnerSecuritySettings, ClearDataScope } from '../admin/OwnerSecuritySettings';
 import { AdminAIAssistant } from '../admin/AdminAIAssistant';
-import { AdminProductEditor } from '../admin/AdminProductEditor';
 import { SiteLayoutConfig } from '../../config/layoutConfig';
 
 interface AdminPOSProps {
@@ -142,25 +141,13 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
   const [stockModalOpen, setStockModalOpen] = useState(false);
   const [selectedStockProduct, setSelectedStockProduct] = useState<Product | null>(null);
   const [stockModalType, setStockModalType] = useState<'stock-in' | 'stock-out'>('stock-in');
-
-  // Dedicated Add / Edit Product modal state
-  const [productEditorOpen, setProductEditorOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [addProductTrigger, setAddProductTrigger] = useState(0);
 
   const cashierName = 'Store Owner';
 
   const handleOpenAddProduct = () => {
     setActiveTab('inventory');
-    setEditingProduct(null);
-    setProductEditorOpen(true);
-  };
-
-  const handleSaveProductFromEditor = (savedProduct: Product, isNew: boolean) => {
-    if (isNew) {
-      onAddNewProduct(savedProduct);
-    } else {
-      onUpdateProduct(savedProduct);
-    }
+    setAddProductTrigger((prev) => prev + 1);
   };
 
   const handleOpenStockModal = (product: Product, type: 'stock-in' | 'stock-out') => {
@@ -263,7 +250,6 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
       {/* Top Owner Header Bar */}
       <div className="bg-neutral-900 border-b border-neutral-800 px-4 sm:px-6 py-3 sticky top-0 z-30 shadow-md">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Brand & Badge */}
           <div className="flex items-center gap-3">
             <DhakaiyaLogo
               variant="horizontal"
@@ -287,7 +273,6 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
             </div>
           </div>
 
-          {/* Quick Actions */}
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
@@ -430,34 +415,14 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
       {/* Main Workspace Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
         {activeTab === 'inventory' && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-neutral-900/80 border border-neutral-800 px-4 py-3">
-              <div>
-                <h2 className="text-sm font-black text-white">
-                  Catalog & Product Photos ({products.length})
-                </h2>
-                <p className="text-[11px] text-neutral-400">
-                  Add single products or bulk series with photos, pricing, stock & specs.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleOpenAddProduct}
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Add New Product</span>
-              </button>
-            </div>
-
-            <InventoryManager
-              products={products}
-              onUpdateProduct={onUpdateProduct}
-              onAddNewProduct={onAddNewProduct}
-              onDeleteProduct={onDeleteProduct}
-              onOpenStockModal={handleOpenStockModal}
-            />
-          </div>
+          <InventoryManager
+            products={products}
+            onUpdateProduct={onUpdateProduct}
+            onAddNewProduct={onAddNewProduct}
+            onDeleteProduct={onDeleteProduct}
+            onOpenStockModal={handleOpenStockModal}
+            triggerAddKey={addProductTrigger}
+          />
         )}
 
         {activeTab === 'layout' && (
@@ -554,17 +519,6 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
           />
         )}
       </main>
-
-      {/* Add / Edit Product Editor Modal */}
-      <AdminProductEditor
-        isOpen={productEditorOpen}
-        product={editingProduct}
-        onClose={() => {
-          setProductEditorOpen(false);
-          setEditingProduct(null);
-        }}
-        onSave={handleSaveProductFromEditor}
-      />
 
       {/* Stock In / Out Modal */}
       {stockModalOpen && (
