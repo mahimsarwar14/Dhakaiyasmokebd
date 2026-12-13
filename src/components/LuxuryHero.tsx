@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowUpRight,
   Clock,
@@ -40,8 +40,6 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   visualTweaks = DEFAULT_VISUAL_TWEAKS,
   isMobile = false
 }) => {
-  const [imgSrc, setImgSrc] = useState(deviceImageUrl || '/hero-device.png');
-
   const deviceScale = isMobile
     ? visualTweaks.heroDeviceScaleMobile
     : visualTweaks.heroDeviceScaleDesktop;
@@ -65,6 +63,9 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               playsInline
               preload="metadata"
               aria-hidden="true"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
               style={{
                 opacity: visualTweaks.heroSmokeOpacity,
                 transform: `scale(${visualTweaks.heroSmokeScale ?? 1})`,
@@ -124,16 +125,14 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
                 }}
               >
                 <img
-                  src={imgSrc}
+                  src={deviceImageUrl || '/hero-device.png'}
                   alt="Flagship Luxury Pod Device"
                   width={500}
                   height={537}
                   decoding="async"
                   fetchPriority="high"
-                  onError={() => {
-                    if (imgSrc !== '/logo.png') {
-                      setImgSrc('/logo.png');
-                    }
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
                   }}
                   className="animate-float-device w-64 sm:w-80 md:w-[440px] lg:w-[500px] max-w-none object-contain drop-shadow-[0_32px_50px_rgba(0,0,0,0.95)] select-none pointer-events-none"
                 />
