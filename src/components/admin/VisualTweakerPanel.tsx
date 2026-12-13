@@ -151,10 +151,11 @@ function serializeOverridesToCss(overrides: Record<string, ElementOverride>): st
 }
 
 function parseOverridesFromCss(css: string): Record<string, ElementOverride> {
+  if (!css || !css.includes(OVERRIDE_BLOCK_START)) return {};
   const regex = new RegExp(
     `${escapeRegex(OVERRIDE_BLOCK_START)}([\\s\\S]*?)${escapeRegex(OVERRIDE_BLOCK_END)}`
   );
-  const match = (css || '').match(regex);
+  const match = css.match(regex);
   if (!match) return {};
 
   const block = match[1];
@@ -229,8 +230,8 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
   const [activeTab, setActiveTab] = useState<TabKey>('pick');
   const [isCompact, setIsCompact] = useState(false);
 
-  // Canva-style Canvas Design Mode (active by default when Pick tab is open)
-  const [isCanvasMode, setIsCanvasMode] = useState(true);
+  // Off by default until clicked so hover/pointer listeners don't run unnecessarily
+  const [isCanvasMode, setIsCanvasMode] = useState(false);
   const [selectedSelector, setSelectedSelector] = useState<string>('');
   const [selectedLabel, setSelectedLabel] = useState<string>('');
   const [hoverRect, setHoverRect] = useState<DOMRect | null>(null);
@@ -241,7 +242,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
     parseOverridesFromCss(tweaks?.customCss || '')
   );
 
-  // Undo / Redo history stacks
   const [undoStack, setUndoStack] = useState<VisualTweaksConfig[]>([]);
   const [redoStack, setRedoStack] = useState<VisualTweaksConfig[]>([]);
 
@@ -262,7 +262,7 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
         const base = { ...DEFAULT_VISUAL_TWEAKS, ...prev };
         const next = updater(base);
         if (recordHistory) {
-          setUndoStack((u) => [...u.slice(-29), base]);
+          setUndoStack((u) => [...u.slice(-19), base]);
           setRedoStack([]);
         }
         latestTweaksRef.current = next;
@@ -343,7 +343,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
     });
   };
 
-  // Keep selection bounding box synced with DOM geometry
   const refreshSelectedRect = useCallback(() => {
     if (!selectedSelector) {
       setSelectedRect(null);
@@ -351,47 +350,54 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
     }
     try {
       const el = document.querySelector(selectedSelector) as HTMLElement | null;
-      if (el) {
-        setSelectedRect(el.getBoundingClientRect());
-      } else {
-        setSelectedRect(null);
-      }
+      setSelectedRect(el ? el.getBoundingClientRect() : null);
     } catch {
       setSelectedRect(null);
     }
   }, [selectedSelector]);
 
   useEffect(() => {
+    if (!isOpen || !isCanvasMode || !selectedSelector) return;
     refreshSelectedRect();
-    const id = window.requestAnimationFrame(refreshSelectedRect);
-    window.addEventListener('scroll', refreshSelectedRect, true);
-    window.addEventListener('resize', refreshSelectedRect);
+    window.addEventListener('scroll', refreshSelectedRect, { passive: true, capture: true });
+    window.addEventListener('resize', refreshSelectedRect, { passive: true });
     return () => {
-      window.cancelAnimationFrame(id);
       window.removeEventListener('scroll', refreshSelectedRect, true);
       window.removeEventListener('resize', refreshSelectedRect);
     };
-  }, [refreshSelectedRect, tweaks]);
+  }, [isOpen, isCanvasMode, selectedSelector, refreshSelectedRect, tweaks]);
 
-  // Canva-style click-to-select, hover outline, and double-click inline text edit
+  // Throttled click-to-select, hover highlight, and double-click inline text edit
   useEffect(() => {
     if (!isOpen || !isCanvasMode) {
       setHoverRect(null);
       return;
     }
 
+    let rafId: number | null = null;
+    let lastTarget: HTMLElement | null = null;
+
     const handleMouseMove = (e: MouseEvent) => {
-      if (isInlineEditingText) return;
+      if (isInlineEditingText || rafId !== null) return;
       const target = e.target as HTMLElement | null;
       if (
         !target ||
         target.closest('[data-visual-tweaker="true"]') ||
         target.closest('[data-canva-overlay="true"]')
       ) {
-        setHoverRect(null);
+        if (lastTarget) {
+          lastTarget = null;
+          setHoverRect(null);
+        }
         return;
       }
-      setHoverRect(target.getBoundingClientRect());
+      if (target === lastTarget) return;
+
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        lastTarget = target;
+        setHoverRect(target.getBoundingClientRect());
+      });
     };
 
     const handleClick = (e: MouseEvent) => {
@@ -422,12 +428,11 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
       if (
         !target ||
         target.closest('[data-visual-tweaker="true"]') ||
-        target.closest('[data-canva-overlay="true"]')
+        target.closest('[data-canva-overlay="true"]') ||
+        target.children.length > 2
       ) {
         return;
       }
-      // Allow inline editing on leaf/text elements
-      if (target.children.length > 2) return;
 
       e.preventDefault();
       e.stopPropagation();
@@ -468,20 +473,20 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
       );
     };
 
-    document.addEventListener('mousemove', handleMouseMove, true);
+    document.addEventListener('mousemove', handleMouseMove, { passive: true, capture: true });
     document.addEventListener('click', handleClick, true);
     document.addEventListener('dblclick', handleDoubleClick, true);
 
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       document.removeEventListener('mousemove', handleMouseMove, true);
       document.removeEventListener('click', handleClick, true);
       document.removeEventListener('dblclick', handleDoubleClick, true);
     };
   }, [isOpen, isCanvasMode, isInlineEditingText, commitTweaksWithHistory, refreshSelectedRect]);
 
-  // Keyboard shortcuts: Ctrl/Cmd+Z Undo, Ctrl/Cmd+Shift+Z Redo, Arrow keys to nudge
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !isCanvasMode) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isInlineEditingText) return;
@@ -522,9 +527,8 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isInlineEditingText, selectedSelector, applyElementOverride, handleUndo, handleRedo]);
+  }, [isOpen, isCanvasMode, isInlineEditingText, selectedSelector, applyElementOverride, handleUndo, handleRedo]);
 
-  // Drag-to-move handler on the Canva selection box
   const startDragMove = (e: React.PointerEvent) => {
     if (!selectedSelector || isInlineEditingText) return;
     e.preventDefault();
@@ -536,7 +540,7 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
     const baseX = initialOv.x ?? 0;
     const baseY = initialOv.y ?? 0;
 
-    setUndoStack((u) => [...u.slice(-29), latestTweaksRef.current]);
+    setUndoStack((u) => [...u.slice(-19), latestTweaksRef.current]);
     setRedoStack([]);
 
     const onMove = (pe: PointerEvent) => {
@@ -550,11 +554,10 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
       window.removeEventListener('pointerup', onUp);
     };
 
-    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp);
   };
 
-  // Drag corner handle to resize width / scale
   const startCornerResize = (e: React.PointerEvent) => {
     if (!selectedSelector || !selectedRect) return;
     e.preventDefault();
@@ -565,7 +568,7 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
     const baseScale = initialOv.scale ?? 1;
     const baseWidth = selectedRect.width || 120;
 
-    setUndoStack((u) => [...u.slice(-29), latestTweaksRef.current]);
+    setUndoStack((u) => [...u.slice(-19), latestTweaksRef.current]);
     setRedoStack([]);
 
     const onMove = (pe: PointerEvent) => {
@@ -580,7 +583,7 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
       window.removeEventListener('pointerup', onUp);
     };
 
-    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp);
   };
 
@@ -621,7 +624,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
 
   return (
     <>
-      {/* CANVA-STYLE LIVE CANVAS HOVER & SELECTION BOUNDING BOX */}
       {isCanvasMode && hoverRect && !isInlineEditingText && (
         <div
           data-canva-overlay="true"
@@ -634,7 +636,7 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
             pointerEvents: 'none',
             zIndex: 64
           }}
-          className="border border-dashed border-amber-400/80 rounded transition-all duration-75"
+          className="border border-dashed border-amber-400/80 rounded"
         />
       )}
 
@@ -651,7 +653,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
           }}
           className="border-2 border-amber-400 shadow-[0_0_0_1px_rgba(0,0,0,0.6)] pointer-events-none"
         >
-          {/* Floating Canva Mini-Toolbar above selected element */}
           <div
             style={{ pointerEvents: 'auto' }}
             className="absolute -top-9 left-0 flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900/95 border border-amber-500/50 shadow-xl text-[10px] font-bold text-neutral-100 whitespace-nowrap"
@@ -701,14 +702,12 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
             </button>
           </div>
 
-          {/* Draggable interior area */}
           <div
             onPointerDown={startDragMove}
             style={{ pointerEvents: 'auto' }}
             className="w-full h-full cursor-move"
           />
 
-          {/* 4 Canva Corner Resize Handles */}
           {[
             '-top-1.5 -left-1.5 cursor-nwse-resize',
             '-top-1.5 -right-1.5 cursor-nesw-resize',
@@ -725,12 +724,10 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
         </div>
       )}
 
-      {/* INSPECTOR & TWEAKER DRAWER */}
       <div
         data-visual-tweaker="true"
         className="fixed top-16 right-3 sm:right-5 z-[70] w-[calc(100vw-1.5rem)] max-w-sm rounded-2xl bg-neutral-950/92 backdrop-blur-xl border border-amber-500/40 shadow-2xl text-neutral-100 overflow-hidden"
       >
-        {/* Header with Undo / Redo */}
         <div className="px-4 py-3 bg-neutral-900/90 border-b border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-amber-400" />
@@ -782,7 +779,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
 
         {!isCompact && (
           <>
-            {/* 6 Tabs */}
             <div className="grid grid-cols-6 border-b border-neutral-800 bg-neutral-900/60 text-[10px] font-bold">
               {[
                 { id: 'pick', label: 'Canvas', icon: MousePointer2 },
@@ -812,7 +808,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
               })}
             </div>
 
-            {/* Tab Body */}
             <div className="p-4 space-y-4 max-h-[56vh] overflow-y-auto text-xs">
               {activeTab === 'pick' && (
                 <div className="space-y-3.5">
@@ -834,7 +829,7 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
                     <MousePointer2 className="w-4 h-4" />
                     {isCanvasMode
                       ? 'Canvas Edit Mode: ON (Click, Drag, Double-Click)'
-                      : 'Enable Canvas Edit Mode'}
+                      : 'Start Canvas Edit Mode'}
                   </button>
 
                   {selectedSelector ? (
@@ -858,7 +853,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
                         </button>
                       </div>
 
-                      {/* Position X / Y */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="bg-neutral-900 px-2.5 py-1.5 rounded-lg border border-neutral-800 flex items-center justify-between">
                           <span className="text-[11px] text-neutral-400">X Offset</span>
@@ -880,7 +874,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
                         </div>
                       </div>
 
-                      {/* Scale */}
                       <div className="space-y-1">
                         <div className="flex justify-between text-neutral-300 font-semibold">
                           <span>Element Scale</span>
@@ -899,7 +892,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
                         />
                       </div>
 
-                      {/* Font Size */}
                       <div className="space-y-1">
                         <div className="flex justify-between text-neutral-300 font-semibold">
                           <span>Font Size</span>
@@ -920,7 +912,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
                         />
                       </div>
 
-                      {/* Padding */}
                       <div className="space-y-1">
                         <div className="flex justify-between text-neutral-300 font-semibold">
                           <span>Padding</span>
@@ -943,7 +934,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
                         />
                       </div>
 
-                      {/* Roundness */}
                       <div className="space-y-1">
                         <div className="flex justify-between text-neutral-300 font-semibold">
                           <span>Corner Roundness</span>
@@ -966,7 +956,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
                         />
                       </div>
 
-                      {/* Layer Z-Index */}
                       <div className="flex items-center justify-between bg-neutral-900 px-2.5 py-1.5 rounded-lg border border-neutral-800">
                         <span className="text-[11px] text-neutral-300">Layer Order (z-index)</span>
                         <div className="flex items-center gap-1.5">
@@ -994,7 +983,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
                         </div>
                       </div>
 
-                      {/* Colors */}
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         <label className="flex items-center justify-between bg-neutral-900 px-2.5 py-1.5 rounded-lg border border-neutral-800">
                           <span className="text-[11px] text-neutral-300">Text</span>
@@ -1032,11 +1020,10 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
                   ) : (
                     <div className="text-[11px] text-neutral-400 space-y-1.5 py-3 px-2 bg-neutral-900/50 rounded-xl border border-neutral-800/80">
                       <p className="font-semibold text-neutral-200">Canva-Style Controls:</p>
-                      <p>• <strong>Click</strong> any element on the page to select it.</p>
-                      <p>• <strong>Drag</strong> the selection box or use <strong>Arrow keys</strong> to move it.</p>
-                      <p>• <strong>Drag corner dots</strong> to resize proportionally.</p>
-                      <p>• <strong>Double-click</strong> any text to edit it inline.</p>
-                      <p>• <strong>Ctrl/Cmd + Z</strong> to undo any change.</p>
+                      <p>• Turn on <strong>Canvas Edit Mode</strong>, then click any element.</p>
+                      <p>• Drag the selection box or press <strong>Arrow keys</strong> to move it.</p>
+                      <p>• Drag corner dots to resize proportionally.</p>
+                      <p>• Double-click text to edit inline, or press <strong>Ctrl/Cmd+Z</strong> to undo.</p>
                     </div>
                   )}
                 </div>
@@ -1146,7 +1133,6 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
               )}
             </div>
 
-            {/* Footer Actions */}
             <div className="px-4 py-3 bg-neutral-900/90 border-t border-neutral-800 flex items-center justify-between gap-2">
               <button
                 type="button"
