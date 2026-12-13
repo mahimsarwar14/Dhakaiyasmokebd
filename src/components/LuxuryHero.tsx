@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowUpRight,
   Clock,
@@ -40,6 +40,8 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   visualTweaks = DEFAULT_VISUAL_TWEAKS,
   isMobile = false
 }) => {
+  const [imgSrc, setImgSrc] = useState(deviceImageUrl || '/hero-device.png');
+
   const deviceScale = isMobile
     ? visualTweaks.heroDeviceScaleMobile
     : visualTweaks.heroDeviceScaleDesktop;
@@ -51,7 +53,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
         <div className="relative rounded-3xl overflow-hidden border border-[#E5B85B]/25 bg-gradient-to-br from-[#14120F] via-[#0B0B0D] to-[#09090B] px-6 py-8 sm:px-10 sm:py-12 lg:px-14 lg:py-14 shadow-2xl">
           {/* === LIVE VIDEO SMOKE BEHIND DEVICE === */}
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            {/* Warm Champagne Backlight (gives the white smoke a subtle gold tint) */}
+            {/* Warm Champagne Backlight */}
             <div className="absolute left-1/2 -translate-x-1/2 bottom-6 md:left-auto md:translate-x-0 md:right-[6%] md:top-1/2 md:-translate-y-1/2 w-80 h-80 sm:w-[460px] sm:h-[460px] rounded-full bg-[#E5B85B]/15 blur-[95px]" />
 
             {/* Live Looping Smoke Video */}
@@ -61,6 +63,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               loop
               muted
               playsInline
+              preload="metadata"
               aria-hidden="true"
               style={{
                 opacity: visualTweaks.heroSmokeOpacity,
@@ -79,7 +82,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             {/* Left Copy */}
             <div className="col-span-12 md:col-span-6 relative z-20 space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.05] border border-[#E5B85B]/35 text-[#F3D28B] text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase">
-                <Sparkles className="w-3.5 h-3.5 text-[#E5B85B]" />
+                <Sparkles className="w-3.5 h-3.5 text-[#E5B85B]" aria-hidden="true" />
                 <span>Dhaka&apos;s Flagship Vape Boutique</span>
               </div>
 
@@ -104,7 +107,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
                   className="inline-flex items-center gap-2.5 px-7 py-3.5 sm:px-8 sm:py-4 rounded-full bg-gradient-to-r from-[#F2CA7B] via-[#DFAC50] to-[#C78F2F] hover:brightness-110 text-black font-black text-xs sm:text-sm md:text-base tracking-wide shadow-[0_0_32px_rgba(229,184,91,0.38)] transition-all active:scale-95 cursor-pointer"
                 >
                   <span>Explore Collection</span>
-                  <ArrowUpRight className="w-5 h-5 stroke-[2.5]" />
+                  <ArrowUpRight className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -121,8 +124,17 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
                 }}
               >
                 <img
-                  src={deviceImageUrl}
+                  src={imgSrc}
                   alt="Flagship Luxury Pod Device"
+                  width={500}
+                  height={537}
+                  decoding="async"
+                  fetchPriority="high"
+                  onError={() => {
+                    if (imgSrc !== '/logo.png') {
+                      setImgSrc('/logo.png');
+                    }
+                  }}
                   className="animate-float-device w-64 sm:w-80 md:w-[440px] lg:w-[500px] max-w-none object-contain drop-shadow-[0_32px_50px_rgba(0,0,0,0.95)] select-none pointer-events-none"
                 />
               </div>
@@ -134,7 +146,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
           <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-[#E5B85B]/30 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
             <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/25 flex items-center justify-center text-[#E8C170]">
-              <Clock className="w-4 h-4" />
+              <Clock className="w-4 h-4" aria-hidden="true" />
             </div>
             <p className="text-[11px] sm:text-sm font-extrabold text-[#F3D28B] leading-tight">
               2-4 Hours
@@ -146,7 +158,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
 
           <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
             <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/20 flex items-center justify-center text-[#E8C170]">
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
             </div>
             <p className="text-[11px] sm:text-sm font-extrabold text-[#F3D28B] leading-tight">
               100% Authentic
@@ -158,7 +170,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
 
           <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
             <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/20 flex items-center justify-center text-[#E8C170]">
-              <Tag className="w-4 h-4" />
+              <Tag className="w-4 h-4" aria-hidden="true" />
             </div>
             <p className="text-[11px] sm:text-sm font-extrabold text-[#F3D28B] leading-tight">
               bKash / Bank
@@ -184,7 +196,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
                     : 'bg-white/[0.03] border-white/10 text-neutral-300 hover:border-white/25 hover:text-white'
                 }`}
               >
-                {isActive && <Sparkles className="w-3.5 h-3.5 text-[#E5B85B]" />}
+                {isActive && <Sparkles className="w-3.5 h-3.5 text-[#E5B85B]" aria-hidden="true" />}
                 <span>{cat.label}</span>
               </button>
             );
