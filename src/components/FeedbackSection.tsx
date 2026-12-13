@@ -50,45 +50,45 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
     }, 60);
   };
 
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  const trimmedName = author.trim();
-  const trimmedComment = comment.trim();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = author.trim();
+    const trimmedComment = comment.trim();
 
-  if (!trimmedName) {
-    setError('Please enter your name.');
-    return;
-  }
-  if (trimmedComment.length < 5) {
-    setError('Please write a short review (at least 5 characters).');
-    return;
-  }
+    if (!trimmedName) {
+      setError('Please enter your name.');
+      return;
+    }
+    if (trimmedComment.length < 5) {
+      setError('Please write a short review (at least 5 characters).');
+      return;
+    }
 
-  const newReview: CustomerReview = {
-    id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    author: trimmedName,
-    rating,
-    comment: trimmedComment,
-    date: new Date().toISOString().split('T')[0],
-    verifiedBuyer: false,
-    likes: 0
+    const newReview: CustomerReview = {
+      id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      author: trimmedName,
+      rating,
+      comment: trimmedComment,
+      date: new Date().toISOString().split('T')[0],
+      verifiedBuyer: false,
+      likes: 0
+    };
+
+    try {
+      setError(null);
+      await onAddReview(newReview);
+      setAuthor('');
+      setComment('');
+      setRating(5);
+      setSubmitted(true);
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not save your review right now. Please try again.';
+      setError(message);
+    }
   };
-
-  try {
-    setError(null);
-    await onAddReview(newReview);
-    setAuthor('');
-    setComment('');
-    setRating(5);
-    setSubmitted(true);
-  } catch (err) {
-    const message =
-      err instanceof Error && err.message
-        ? err.message
-        : 'Could not save your review right now. Please try again.';
-    setError(message);
-  }
-};
 
   return (
     <section
@@ -286,10 +286,15 @@ const handleSubmit = async (e: React.FormEvent) => {
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-0.5" aria-label={`${rev.rating || 5} out of 5 stars`}>
+                      <div
+                        role="img"
+                        className="flex items-center gap-0.5"
+                        aria-label={`${rev.rating || 5} out of 5 stars`}
+                      >
                         {[1, 2, 3, 4, 5].map((s) => (
                           <Star
                             key={s}
+                            aria-hidden="true"
                             className={`w-3.5 h-3.5 ${
                               s <= (Number(rev.rating) || 5)
                                 ? 'fill-amber-400 text-amber-400'
