@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import { FloatingReviewButton } from './components/FloatingReviewButton';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import {
@@ -53,7 +53,8 @@ import './styles/deviceModes.css';
 import {
   DEFAULT_LAYOUT_CONFIG,
   DEFAULT_VISUAL_TWEAKS,
-  SiteLayoutConfig
+  SiteLayoutConfig,
+  VisualTweaksConfig
 } from './config/layoutConfig';
 import {
   loadLayoutConfig,
@@ -288,7 +289,10 @@ export default function App() {
     () => initialBootstrap?.layoutConfig || loadLayoutConfig()
   );
   const [isVisualTweakerOpen, setIsVisualTweakerOpen] = useState<boolean>(false);
-  const activeVisualTweaks = layoutConfig.visualTweaks || DEFAULT_VISUAL_TWEAKS;
+  const activeVisualTweaks = useMemo<VisualTweaksConfig>(
+    () => ({ ...DEFAULT_VISUAL_TWEAKS, ...(layoutConfig.visualTweaks || {}) }),
+    [layoutConfig.visualTweaks]
+  );
 
   const [isPrivacyPage, setIsPrivacyPage] = useState<boolean>(
     () => window.location.pathname === '/privacy-policy'
@@ -327,20 +331,43 @@ export default function App() {
   } = useFirebase();
   const [isCloudSyncing, setIsCloudSyncing] = useState<boolean>(false);
 
-  const runAdminCloudOp = (op: (token: string) => Promise<unknown>) => {
-    if (!isFirebaseAdmin) return;
-    void getIdToken()
-      .then((token) => {
-        if (token) return op(token);
-      })
-      .catch((err) => {
-        console.error('Admin cloud operation failed:', err);
-      });
-  };
+  const runAdminCloudOp = useCallback(
+    (op: (token: string) => Promise<unknown>) => {
+      if (!isFirebaseAdmin) return;
+      void getIdToken()
+        .then((token) => {
+          if (token) return op(token);
+        })
+        .catch((err) => {
+          console.error('Admin cloud operation failed:', err);
+        });
+    },
+    [isFirebaseAdmin, getIdToken]
+  );
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const lastBootstrapFetchRef = useRef<number>(0);
+
+  const latestLayoutConfigRef = useRef<SiteLayoutConfig>(layoutConfig);
+  latestLayoutConfigRef.current = layoutConfig;
+  const lastLocalLayoutEditAtRef = useRef<number>(0);
+
+  const commitLayoutConfig = useCallback(
+    (updater: React.SetStateAction<SiteLayoutConfig>, persistCloud = false) => {
+      setLayoutConfig((prev) => {
+        const next = typeof updater === 'function' ? updater(prev) : updater;
+        latestLayoutConfigRef.current = next;
+        lastLocalLayoutEditAtRef.current = Date.now();
+        safeWriteJSON('dhakaiya_layout_config', next);
+        if (persistCloud) {
+          runAdminCloudOp((token) => saveStorefrontConfigCloud(next, token));
+        }
+        return next;
+      });
+    },
+    [runAdminCloudOp]
+  );
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -425,6 +452,21 @@ export default function App() {
     }
     styleEl.textContent = t.customCss || '';
   }, [activeVisualTweaks]);
+
+  // Apply persisted double-click inline text overrides
+  useEffect(() => {
+    const overrides = activeVisualTweaks.textOverrides || {};
+    Object.entries(overrides).forEach(([selector, text]) => {
+      try {
+        const el = document.querySelector(selector) as HTMLElement | null;
+        if (el && el.innerText !== text) {
+          el.innerText = text;
+        }
+      } catch {
+        // Ignore invalid selector
+      }
+    });
+  }, [activeVisualTweaks.textOverrides, activeCategory]);
 
   // Dynamic SEO page title
   useEffect(() => {
@@ -687,11 +729,16 @@ export default function App() {
       if (!force && now - lastBootstrapFetchRef.current < 3 * 60 * 1000) {
         return;
       }
+      if (!force && now - lastLocalLayoutEditAtRef.current < 15000) {
+        return;
+      }
       lastBootstrapFetchRef.current = now;
       try {
         const data = await fetchPublicBootstrap();
         if (!active || !data.hasCloudData) return;
-        if (data.layoutConfig) setLayoutConfig(data.layoutConfig);
+        if (data.layoutConfig && Date.now() - lastLocalLayoutEditAtRef.current > 15000) {
+          setLayoutConfig(data.layoutConfig);
+        }
         setProducts(data.products);
         setReviews(data.reviews);
         if (!isFirebaseAdmin) {
@@ -765,7 +812,9 @@ export default function App() {
       try {
         const bundle = await fetchAdminBundleFromCloud(token);
         if (!active || !bundle.hasCloudData) return;
-        if (bundle.layoutConfig) setLayoutConfig(bundle.layoutConfig);
+        if (bundle.layoutConfig && Date.now() - lastLocalLayoutEditAtRef.current > 15000) {
+          setLayoutConfig(bundle.layoutConfig);
+        }
         bundle.orders.forEach((o) => knownOrderIdsRef.current.add(o.orderId));
         setProducts(bundle.products);
         setOrders(bundle.orders);
@@ -1747,7 +1796,7 @@ export default function App() {
     runAdminCloudOp((token) =>
       syncAllStoreDataCloud(
         {
-          layoutConfig,
+          layoutConfig: latestLayoutConfigRef.current,
           products: sampleProducts,
           coupons: sampleCoupons,
           reviews: sampleReviews,
@@ -1769,7 +1818,7 @@ export default function App() {
         return { ok: false, message: 'Invalid backup file format.' };
       }
       let nextProducts = products;
-      let nextLayout = layoutConfig;
+      let nextLayout = latestLayoutConfigRef.current;
       let nextOrders = orders;
       let nextCustomers = customers;
       let nextCoupons = coupons;
@@ -1784,7 +1833,7 @@ export default function App() {
       if (isRecord(parsed.layoutConfig)) {
         safeWriteJSON('dhakaiya_layout_config', parsed.layoutConfig);
         nextLayout = loadLayoutConfig();
-        setLayoutConfig(nextLayout);
+        commitLayoutConfig(nextLayout, false);
       }
       if (Array.isArray(parsed.orders)) {
         nextOrders = parsed.orders.filter(isValidOrder);
@@ -1873,7 +1922,7 @@ export default function App() {
       }
       await syncAllStoreDataCloud(
         {
-          layoutConfig,
+          layoutConfig: latestLayoutConfigRef.current,
           products,
           coupons,
           reviews,
@@ -2129,14 +2178,12 @@ export default function App() {
             reviews={reviews}
             layoutConfig={layoutConfig}
             onUpdateLayoutConfig={(newConfig) => {
-              setLayoutConfig(newConfig);
-              runAdminCloudOp((token) => saveStorefrontConfigCloud(newConfig, token));
+              commitLayoutConfig(newConfig, true);
               showToast('Store & layout changes saved live!');
             }}
             onResetLayoutConfig={() => {
-              setLayoutConfig(DEFAULT_LAYOUT_CONFIG);
               safeRemoveStorageItem('dhakaiya_layout_config');
-              runAdminCloudOp((token) => saveStorefrontConfigCloud(DEFAULT_LAYOUT_CONFIG, token));
+              commitLayoutConfig(DEFAULT_LAYOUT_CONFIG, true);
               showToast('Layout reset to defaults.');
             }}
             onCompleteSale={handlePOSSaleComplete}
@@ -2793,17 +2840,36 @@ export default function App() {
                 isOpen={isVisualTweakerOpen}
                 onClose={() => setIsVisualTweakerOpen(false)}
                 tweaks={activeVisualTweaks}
-                onChange={(nextTweaks) =>
-                  setLayoutConfig((prev) => ({ ...prev, visualTweaks: nextTweaks }))
-                }
-                onSaveLive={() => {
-                  runAdminCloudOp((token) => saveStorefrontConfigCloud(layoutConfig, token));
+                onChange={(nextTweaksUpdater) => {
+                  commitLayoutConfig((prev) => {
+                    const prevTweaks = {
+                      ...DEFAULT_VISUAL_TWEAKS,
+                      ...(prev.visualTweaks || {})
+                    };
+                    const nextTweaks =
+                      typeof nextTweaksUpdater === 'function'
+                        ? nextTweaksUpdater(prevTweaks)
+                        : nextTweaksUpdater;
+                    return { ...prev, visualTweaks: nextTweaks };
+                  });
+                }}
+                onSaveLive={(latestTweaks) => {
+                  const current = latestLayoutConfigRef.current;
+                  const finalConfig: SiteLayoutConfig = {
+                    ...current,
+                    visualTweaks: latestTweaks
+                      ? { ...DEFAULT_VISUAL_TWEAKS, ...latestTweaks }
+                      : { ...DEFAULT_VISUAL_TWEAKS, ...(current.visualTweaks || {}) }
+                  };
+                  commitLayoutConfig(finalConfig, true);
                   showToast('Visual tweaks saved live!');
                 }}
                 onReset={() => {
-                  const nextConfig = { ...layoutConfig, visualTweaks: DEFAULT_VISUAL_TWEAKS };
-                  setLayoutConfig(nextConfig);
-                  runAdminCloudOp((token) => saveStorefrontConfigCloud(nextConfig, token));
+                  const nextConfig: SiteLayoutConfig = {
+                    ...latestLayoutConfigRef.current,
+                    visualTweaks: DEFAULT_VISUAL_TWEAKS
+                  };
+                  commitLayoutConfig(nextConfig, true);
                   showToast('Visual tweaks reset to default.');
                 }}
               />
