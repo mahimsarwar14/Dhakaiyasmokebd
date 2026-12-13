@@ -50,19 +50,48 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
     }, 60);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedName = author.trim();
-    const trimmedComment = comment.trim();
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
 
-    if (!trimmedName) {
-      setError('Please enter your name.');
-      return;
-    }
-    if (trimmedComment.length < 5) {
-      setError('Please write a short review (at least 5 characters).');
-      return;
-    }
+  const trimmedAuthor = author.trim();
+  const trimmedComment = comment.trim();
+
+  if (!trimmedAuthor) {
+    setError('Please enter your name.');
+    return;
+  }
+
+  if (trimmedComment.length < 5) {
+    setError('Please write a short review (at least 5 characters).');
+    return;
+  }
+
+  const reviewPayload: CustomerReview = {
+    id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    author: trimmedAuthor,
+    rating,
+    comment: trimmedComment,
+    date: new Date().toISOString().split('T')[0],
+    verifiedBuyer: false,
+    likes: 0
+  };
+
+  setError(null);
+
+  try {
+    await onAddReview(reviewPayload);
+    setAuthor('');
+    setComment('');
+    setRating(5);
+    setSubmitted(true);
+  } catch (err) {
+    setError(
+      err instanceof Error && err.message
+        ? err.message
+        : 'Could not save your review right now. Please try again.'
+    );
+  }
+};
 
     const newReview: CustomerReview = {
       id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
