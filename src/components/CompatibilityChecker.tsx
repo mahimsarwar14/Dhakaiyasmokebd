@@ -77,7 +77,6 @@ const isCoilCompatibleWithDevice = (device: Product, coil: Product): boolean => 
   const deviceSeriesList = (device.compatibleSeries || []).map(normalizeText).filter(Boolean);
   const coilDevicesList = (coil.compatibleDevices || []).map(normalizeText).filter(Boolean);
 
-  // 1. Direct substring match between coil.compatibleDevices and device name
   for (const listedDev of coilDevicesList) {
     if (
       listedDev.includes(deviceNameNorm) ||
@@ -88,7 +87,6 @@ const isCoilCompatibleWithDevice = (device: Product, coil: Product): boolean => 
     }
   }
 
-  // 2. Direct substring match between device.compatibleSeries and coil name or listed devices
   for (const series of deviceSeriesList) {
     if (coilNameNorm.includes(series) || series.includes(coilNameNorm)) {
       return true;
@@ -106,7 +104,6 @@ const isCoilCompatibleWithDevice = (device: Product, coil: Product): boolean => 
     }
   }
 
-  // 3. Same brand + shared model family token (e.g. "caliburn" + "g3"/"gpp", "xros", "xlim", "argus")
   if (deviceBrandNorm && coilBrandNorm && deviceBrandNorm === coilBrandNorm) {
     const devTokens = extractSignificantTokens(device.name);
     const coilAllTokens = new Set([
@@ -190,7 +187,7 @@ export const CompatibilityChecker: React.FC<CompatibilityCheckerProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[11px] font-bold uppercase tracking-wider mb-2">
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{(cfg.badgeText as string) || 'Pod & Coil Compatibility Checker'}</span>
             </div>
             <h2 className="text-lg sm:text-2xl font-extrabold text-white">
@@ -205,19 +202,35 @@ export const CompatibilityChecker: React.FC<CompatibilityCheckerProps> = ({
 
         {/* Search & Select Device */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-5 relative">
-            <Search className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={deviceQuery}
-              onChange={(e) => setDeviceQuery(e.target.value)}
-              placeholder="Search device (e.g. Caliburn G5, XROS, Xlim)..."
-              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
-            />
+          <div className="md:col-span-5">
+            <label
+              htmlFor="compatibility-device-search"
+              className="block text-[11px] font-semibold text-neutral-400 mb-1"
+            >
+              Filter Devices
+            </label>
+            <div className="relative">
+              <Search className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              <input
+                id="compatibility-device-search"
+                type="text"
+                value={deviceQuery}
+                onChange={(e) => setDeviceQuery(e.target.value)}
+                placeholder="Search device (e.g. Caliburn G5, XROS, Xlim)..."
+                className="w-full bg-neutral-950 border border-neutral-800 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
+              />
+            </div>
           </div>
 
           <div className="md:col-span-7">
+            <label
+              htmlFor="compatibility-device-select"
+              className="block text-[11px] font-semibold text-neutral-400 mb-1"
+            >
+              Select Vape Device
+            </label>
             <select
+              id="compatibility-device-select"
               value={selectedDevice?.id || ''}
               onChange={(e) => setSelectedDeviceId(e.target.value)}
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white font-semibold focus:outline-none focus:border-amber-500 cursor-pointer"
@@ -288,7 +301,7 @@ export const CompatibilityChecker: React.FC<CompatibilityCheckerProps> = ({
 
               <div className="space-y-2">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-amber-400" />
+                  <Layers className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
                   Official Compatible Pod / Coil Series
                 </div>
                 {selectedDevice.compatibleSeries && selectedDevice.compatibleSeries.length > 0 ? (
@@ -298,7 +311,7 @@ export const CompatibilityChecker: React.FC<CompatibilityCheckerProps> = ({
                         key={series}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                         {series}
                       </span>
                     ))}
@@ -315,7 +328,7 @@ export const CompatibilityChecker: React.FC<CompatibilityCheckerProps> = ({
                 onClick={() => onQuickView(selectedDevice)}
                 className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-xs font-bold text-neutral-200 flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Eye className="w-3.5 h-3.5 text-amber-400" />
+                <Eye className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
                 View Device Details
               </button>
             </div>
@@ -384,7 +397,7 @@ export const CompatibilityChecker: React.FC<CompatibilityCheckerProps> = ({
                           onClick={() => onAddToCart(coil)}
                           className="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-neutral-800 disabled:text-neutral-500 text-black font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <ShoppingBag className="w-3.5 h-3.5" />
+                          <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
                           {coil.inStock ? 'Add to Cart' : 'Out of Stock'}
                         </button>
                         <button
@@ -401,7 +414,7 @@ export const CompatibilityChecker: React.FC<CompatibilityCheckerProps> = ({
               ) : (
                 <div className="p-5 rounded-xl bg-neutral-950 border border-neutral-800 text-center space-y-3">
                   <div className="w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
-                    <AlertCircle className="w-5 h-5" />
+                    <AlertCircle className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm font-bold text-white">
@@ -420,7 +433,7 @@ export const CompatibilityChecker: React.FC<CompatibilityCheckerProps> = ({
                     onClick={handleAskWhatsApp}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer"
                   >
-                    <MessageCircle className="w-4 h-4" />
+                    <MessageCircle className="w-4 h-4" aria-hidden="true" />
                     Check Pod/Coil Stock on WhatsApp
                   </button>
                 </div>
