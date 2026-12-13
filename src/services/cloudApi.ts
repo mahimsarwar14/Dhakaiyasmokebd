@@ -237,9 +237,6 @@ export const submitOrderToCloud = async (
 
   return { order: normalizedOrder, updatedAccount: null };
 };
-  if (error) throw new Error(error.message);
-  return { order: normalizedOrder, updatedAccount: null };
-};
 
 export const submitReviewToCloud = async (
   review: CustomerReview,
@@ -655,35 +652,4 @@ export const syncAllStoreDataCloud = async (
   } catch {}
 
   return { ok: true };
-};
-export const submitOrderToCloud = async (
-  order: Order,
-  sourceLabel: string,
-  _token: string | null
-): Promise<{ order: Order; updatedAccount: CustomerAccount | null }> => {
-  const { data: sessionData } = await supabase.auth.getSession();
-  const userId = sessionData.session?.user?.id || order.customerAccountId || '';
-  const normalizedOrder = normalizeOrder(order);
-
-  const { error: rpcError } = await supabase.rpc('place_online_order', {
-    p_order_id: normalizedOrder.orderId,
-    p_user_id: userId,
-    p_order_data: normalizedOrder,
-    p_source_label: sourceLabel || 'Online Web Store'
-  });
-
-  if (rpcError) {
-    const { error: insertError } = await supabase.from('orders').insert({
-      order_id: normalizedOrder.orderId,
-      user_id: userId || null,
-      data: normalizedOrder
-    });
-    if (insertError) throw new Error(insertError.message);
-  }
-
-  try {
-    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
-  } catch {}
-
-  return { order: normalizedOrder, updatedAccount: null };
 };
