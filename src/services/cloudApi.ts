@@ -11,6 +11,7 @@ import {
   CartItem
 } from '../types';
 import { SiteLayoutConfig } from '../config/layoutConfig';
+import { uploadProductImage } from '../utils/imageUpload';
 
 export interface PublicBootstrapResponse {
   hasCloudData: boolean;
@@ -44,6 +45,8 @@ export interface SanitizedOrderTracking {
   paymentMethod: Order['paymentMethod'];
   itemCount: number;
 }
+
+const PUBLIC_CACHE_KEY = 'ds_public_bootstrap_v1';
 
 const normalizeProduct = (raw: Product): Product => {
   const cleanColorOptions = Array.isArray(raw.colorOptions)
@@ -106,6 +109,39 @@ const normalizeOrder = (raw: Order): Order => ({
   items: Array.isArray(raw.items) ? raw.items.map(normalizeOrderItem) : []
 });
 
+const migrateProductImagesToStorage = async (product: Product): Promise<Product> => {
+  let image = product.image;
+  if (typeof image === 'string' && image.startsWith('data:image/')) {
+    image = await uploadProductImage(image, `products/${product.id}`);
+  }
+
+  const colorImages = product.colorImages ? { ...product.colorImages } : undefined;
+  if (colorImages) {
+    for (const [color, val] of Object.entries(colorImages)) {
+      if (typeof val === 'string' && val.startsWith('data:image/')) {
+        colorImages[color] = await uploadProductImage(val, `products/${product.id}`);
+      }
+    }
+  }
+
+  return {
+    ...product,
+    image,
+    ...(colorImages ? { colorImages } : {})
+  };
+};
+
+export const readCachedPublicBootstrap = (): PublicBootstrapResponse | null => {
+  try {
+    const raw = sessionStorage.getItem(PUBLIC_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PublicBootstrapResponse;
+    return parsed && parsed.hasCloudData ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
 // Public Storefront Reads
 export const fetchPublicBootstrap = async (): Promise<PublicBootstrapResponse> => {
   const [configRes, prodRes, revRes, coupRes] = await Promise.all([
@@ -125,7 +161,21 @@ export const fetchPublicBootstrap = async (): Promise<PublicBootstrapResponse> =
   const hasCloudData =
     !!layoutConfig || products.length > 0 || reviews.length > 0 || coupons.length > 0;
 
-  return { hasCloudData, layoutConfig, products, reviews, coupons };
+  const result: PublicBootstrapResponse = {
+    hasCloudData,
+    layoutConfig,
+    products,
+    reviews,
+    coupons
+  };
+
+  try {
+    sessionStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify(result));
+  } catch {
+    // Ignore storage quota errors if legacy base64 images are still large
+  }
+
+  return result;
 };
 
 export const trackOrderInCloud = async (orderId: string): Promise<SanitizedOrderTracking> => {
@@ -297,6 +347,9 @@ export const saveStorefrontConfigCloud = async (
     updated_at: new Date().toISOString()
   });
   if (error) throw new Error(error.message);
+  try {
+    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch {}
   return { ok: true };
 };
 
@@ -304,13 +357,17 @@ export const saveProductCloud = async (
   product: Product,
   _token: string
 ): Promise<{ ok: boolean }> => {
-  const normalized = normalizeProduct(product);
+  const withHostedImages = await migrateProductImagesToStorage(product);
+  const normalized = normalizeProduct(withHostedImages);
   const { error } = await supabase.from('products').upsert({
     id: normalized.id,
     data: normalized,
     updated_at: new Date().toISOString()
   });
   if (error) throw new Error(error.message);
+  try {
+    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch {}
   return { ok: true };
 };
 
@@ -320,6 +377,9 @@ export const deleteProductCloud = async (
 ): Promise<{ ok: boolean }> => {
   const { error } = await supabase.from('products').delete().eq('id', productId);
   if (error) throw new Error(error.message);
+  try {
+    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch {}
   return { ok: true };
 };
 
@@ -364,6 +424,9 @@ export const saveCouponCloud = async (
     updated_at: new Date().toISOString()
   });
   if (error) throw new Error(error.message);
+  try {
+    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch {}
   return { ok: true };
 };
 
@@ -373,6 +436,9 @@ export const deleteCouponCloud = async (
 ): Promise<{ ok: boolean }> => {
   const { error } = await supabase.from('coupons').delete().eq('id', couponId);
   if (error) throw new Error(error.message);
+  try {
+    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch {}
   return { ok: true };
 };
 
@@ -396,6 +462,9 @@ export const toggleReviewVerifiedCloud = async (
     .eq('id', reviewId);
 
   if (error) throw new Error(error.message);
+  try {
+    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch {}
   return { ok: true };
 };
 
@@ -405,6 +474,9 @@ export const deleteReviewCloud = async (
 ): Promise<{ ok: boolean }> => {
   const { error } = await supabase.from('reviews').delete().eq('id', reviewId);
   if (error) throw new Error(error.message);
+  try {
+    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch {}
   return { ok: true };
 };
 
@@ -476,6 +548,10 @@ export const clearDataScopeCloud = async (
   if (scope === 'all' || scope === 'coupons') await clearTable('coupons');
   if (scope === 'all' || scope === 'reviews') await clearTable('reviews');
 
+  try {
+    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch {}
+
   return { ok: true };
 };
 
@@ -502,11 +578,15 @@ export const syncAllStoreDataCloud = async (
   if (configError) throw new Error(configError.message);
 
   if (payload.products.length > 0) {
+    const migratedProducts = await Promise.all(
+      payload.products.map(async (p) => normalizeProduct(await migrateProductImagesToStorage(p)))
+    );
     const { error } = await supabase.from('products').upsert(
-      payload.products.map((p) => {
-        const clean = normalizeProduct(p);
-        return { id: clean.id, data: clean, updated_at: now };
-      })
+      migratedProducts.map((clean) => ({
+        id: clean.id,
+        data: clean,
+        updated_at: now
+      }))
     );
     if (error) throw new Error(error.message);
   }
@@ -553,6 +633,10 @@ export const syncAllStoreDataCloud = async (
     );
     if (error) throw new Error(error.message);
   }
+
+  try {
+    sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch {}
 
   return { ok: true };
 };
