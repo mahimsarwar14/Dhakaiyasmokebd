@@ -167,6 +167,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => onSearchChange('')}
+                  aria-label="Clear search query"
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -237,6 +238,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               id="navbar-cart-btn"
               onClick={onOpenCart}
+              aria-label={`Open shopping cart, ${cartItemCount} items, subtotal ৳${(
+                Number(cartSubtotal) || 0
+              ).toLocaleString()}`}
               className="relative flex items-center gap-2 sm:gap-2.5 h-10 px-3 sm:px-4 rounded-xl bg-gradient-to-r from-[#F2CA7B] via-[#DFAC50] to-[#C78F2F] hover:brightness-110 text-black font-black text-xs sm:text-sm shadow-[0_0_20px_rgba(229,184,91,0.28)] transition-all duration-200 active:scale-95 cursor-pointer"
             >
               <div className="relative">
@@ -286,6 +290,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
+                aria-label="Clear mobile search query"
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
               >
                 <X className="w-4 h-4" />
@@ -373,7 +378,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {currentCustomer ? `${currentCustomer.fullName} (My Account)` : 'Sign In / Sign Up (OTP)'}
                 </span>
                 {currentCustomer && (
-                  <span className="px-2 py-0.5 rounded-md bg-[#E5B85B]/15 text-[#F5D38E] font-mono text-xs font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-[#E5B85B]/15 text-[#F3D28B] font-mono text-xs font-bold">
                     {currentCustomer.pointsBalance} pts
                   </span>
                 )}
