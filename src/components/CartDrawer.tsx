@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ShoppingBag, Trash2, Plus, Minus, MessageCircle, ArrowRight } from 'lucide-react';
 import { CartItem, Product, NicotineStrength } from '../types';
 import { FALLBACK_PRODUCT_IMAGE, handleImageFallback } from '../utils/storage';
@@ -39,7 +40,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   freeDeliveryThreshold = 3000,
   insideDhakaFee = 80
 }) => {
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const subtotal = items.reduce(
     (sum, item) => sum + (Number(item.product.price) || 0) * item.quantity,
@@ -49,21 +59,38 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const estimatedDelivery =
     subtotal === 0 ? 0 : remainingForFreeDelivery === 0 ? 0 : insideDhakaFee;
 
-  return (
+  return createPortal(
     <div
       id="cart-drawer-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label="Shopping Cart"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex justify-end bg-black/75"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100vw',
+        height: '100dvh',
+        zIndex: 99999,
+        display: 'flex',
+        justifyContent: 'flex-end',
+        backgroundColor: 'rgba(0, 0, 0, 0.75)',
+        backdropFilter: 'none',
+        filter: 'none'
+      }}
     >
       <div
         id="cart-drawer-panel"
         onClick={(e) => e.stopPropagation()}
-        style={{ opacity: 1, filter: 'none' }}
-        className="w-full max-w-md h-full bg-neutral-900 border-l border-neutral-800 text-neutral-100 flex flex-col shadow-2xl"
+        style={{
+          opacity: 1,
+          filter: 'none',
+          transform: 'none',
+          height: '100dvh'
+        }}
+        className="w-full max-w-md bg-neutral-900 border-l border-neutral-800 text-neutral-100 flex flex-col shadow-2xl overflow-hidden"
       >
+        {/* Pinned Header */}
         <div className="px-4 py-3.5 bg-neutral-950 border-b border-neutral-800 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-4 h-4 text-amber-400" aria-hidden="true" />
@@ -90,7 +117,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {/* Scrollable Items List */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
           {freeDeliveryThreshold > 0 && items.length > 0 && (
             <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200">
               {remainingForFreeDelivery === 0 ? (
@@ -179,6 +207,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           )}
         </div>
 
+        {/* Pinned Bottom Checkout Footer */}
         {items.length > 0 && (
           <div className="p-4 bg-neutral-950 border-t border-neutral-800 space-y-2.5 flex-shrink-0">
             <div className="space-y-1 text-xs">
@@ -217,6 +246,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
