@@ -101,7 +101,13 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
 
   const safePrice = Number(product.price) || 0;
   const safeOriginalPrice = product.originalPrice ? Number(product.originalPrice) : 0;
-  const flavorNotesText = (product as Product & { flavorNotes?: string }).flavorNotes;
+
+  const rawFlavorNotes = product.flavorNotes as unknown;
+  const flavorNotesText = Array.isArray(rawFlavorNotes)
+    ? rawFlavorNotes.filter(Boolean).join(', ')
+    : typeof rawFlavorNotes === 'string'
+    ? rawFlavorNotes
+    : '';
 
   const handleAddToCartClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -168,29 +174,27 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
             }`}
           />
 
-          {/* Subtle bottom fade into card surface */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#111114] via-[#111114]/40 to-transparent" />
 
-          {/* Luxury Pill Badges */}
           <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10">
             {!product.inStock ? (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-red-600/90 backdrop-blur-md text-white shadow-md">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-red-600/90 text-white shadow-md">
                 Out of Stock
               </span>
             ) : isSelectedColorOutOfStock ? (
-              <span className="font-londrina px-2.5 py-0.5 rounded-full text-xs tracking-wide bg-red-600/90 backdrop-blur-md text-white shadow-md">
+              <span className="font-londrina px-2.5 py-0.5 rounded-full text-xs tracking-wide bg-red-600/90 text-white shadow-md">
                 Color Out of Stock
               </span>
             ) : null}
             {product.isBestSeller && (
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-[#F2CA7B] to-[#C78F2F] text-black shadow-md flex items-center gap-1">
-                <Flame className="w-3 h-3" />
+                <Flame className="w-3 h-3" aria-hidden="true" />
                 Best Seller
               </span>
             )}
             {product.isNewArrival && (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#0E1612]/90 backdrop-blur-md border border-emerald-400/40 text-emerald-300 shadow-md flex items-center gap-1">
-                <Sparkles className="w-3 h-3" />
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#0E1612]/90 border border-emerald-400/40 text-emerald-300 shadow-md flex items-center gap-1">
+                <Sparkles className="w-3 h-3" aria-hidden="true" />
                 New Drop
               </span>
             )}
@@ -201,7 +205,6 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          {/* Quick View Hover Button */}
           <div className="absolute inset-0 bg-[#09090B]/45 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-2">
             <button
               type="button"
@@ -210,9 +213,9 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
                 onQuickView(product);
               }}
               id={`quick-view-btn-${product.id}`}
-              className="vibe-detent px-3.5 py-2 rounded-full bg-[#111114]/90 text-neutral-100 hover:text-[#F3D28B] border border-[#E5B85B]/30 shadow-xl text-xs font-bold flex items-center gap-1.5 backdrop-blur-md cursor-pointer"
+              className="vibe-detent px-3.5 py-2 rounded-full bg-[#111114]/95 text-neutral-100 hover:text-[#F3D28B] border border-[#E5B85B]/30 shadow-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
-              <Eye className="w-4 h-4 text-[#E5B85B]" />
+              <Eye className="w-4 h-4 text-[#E5B85B]" aria-hidden="true" />
               Quick Specs
             </button>
           </div>
@@ -221,21 +224,19 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
         {/* Body Content */}
         <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-3">
           <div className="space-y-1.5">
-            {/* Brand & Rating */}
             <div className="flex items-center justify-between text-xs">
               <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-[#E5B85B] truncate">
                 {product.brand || (product.category || 'product').replace('-', ' ')}
               </span>
               <div className="flex items-center gap-1 text-[#F3D28B] font-bold flex-shrink-0">
-                <Star className="w-3.5 h-3.5 fill-[#E5B85B] text-[#E5B85B]" />
-                <span className="tabular-nums">{product.rating}</span>
+                <Star className="w-3.5 h-3.5 fill-[#E5B85B] text-[#E5B85B]" aria-hidden="true" />
+                <span className="tabular-nums">{product.rating ?? 5}</span>
                 <span className="text-[10px] text-neutral-400 font-normal">
-                  ({product.reviewCount})
+                  ({product.reviewCount ?? 0})
                 </span>
               </div>
             </div>
 
-            {/* Product Title — Londrina Solid */}
             <h3
               onClick={() => onQuickView(product)}
               className="font-londrina text-lg sm:text-xl font-normal text-neutral-50 hover:text-[#F3D28B] line-clamp-2 transition-colors cursor-pointer leading-snug tracking-wide"
@@ -243,10 +244,9 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
               {product.name}
             </h3>
 
-            {/* Flavor Profile & Flavor Notes — Londrina Solid */}
             {product.flavorProfile && (
               <div className="flex items-center gap-1.5 text-sm text-neutral-300">
-                <Droplets className="w-3.5 h-3.5 text-[#E5B85B] flex-shrink-0" />
+                <Droplets className="w-3.5 h-3.5 text-[#E5B85B] flex-shrink-0" aria-hidden="true" />
                 <span className="font-londrina tracking-wide truncate">
                   {product.flavorProfile}
                 </span>
@@ -266,7 +266,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
 
             {product.puffCount && (
               <div className="text-[11px] sm:text-xs text-emerald-400 font-semibold">
-                ⚡ {product.puffCount.toLocaleString()} Puffs •{' '}
+                ⚡ {Number(product.puffCount).toLocaleString()} Puffs •{' '}
                 <span className="font-londrina text-sm tracking-wide">
                   {product.nicotinePercentage}
                 </span>
@@ -286,7 +286,6 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          {/* Strengths Selector — Londrina Solid */}
           {product.strengthOptions && product.strengthOptions.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {product.strengthOptions.map((st) => (
@@ -328,7 +327,6 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
             </div>
           )}
 
-          {/* Color Name Selector — Londrina Solid */}
           {product.colorOptions && product.colorOptions.length > 0 && (
             <div className="space-y-1">
               <div className="flex flex-wrap gap-1.5">
@@ -369,7 +367,6 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
             </div>
           )}
 
-          {/* Price and Actions */}
           <div className="pt-2.5 border-t border-white/[0.07] flex flex-col gap-2.5">
             <div className="flex items-baseline justify-between">
               <div className="flex items-baseline gap-2">
@@ -393,7 +390,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
                       : 'text-neutral-400 hover:text-neutral-200'
                   }`}
                 >
-                  <Layers className="w-3.5 h-3.5" />
+                  <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                   {isCompared ? 'Comparing' : 'Compare'}
                 </button>
               )}
@@ -415,14 +412,14 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
               >
                 {isAddedRecently ? (
                   <>
-                    <Check className="w-4 h-4 stroke-[3]" />
+                    <Check className="w-4 h-4 stroke-[3]" aria-hidden="true" />
                     Added!
                   </>
                 ) : isSelectedColorOutOfStock ? (
                   'Color Out'
                 ) : product.inStock ? (
                   <>
-                    <ShoppingBag className="w-3.5 h-3.5 stroke-[2.3]" />
+                    <ShoppingBag className="w-3.5 h-3.5 stroke-[2.3]" aria-hidden="true" />
                     Add to Cart
                   </>
                 ) : (
@@ -435,9 +432,10 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
                 id={`whatsapp-buy-btn-${product.id}`}
                 onClick={handleWhatsAppBuy}
                 title="Buy directly via WhatsApp"
+                aria-label="Buy directly via WhatsApp"
                 className="vibe-detent col-span-1 h-10 rounded-full bg-white/[0.04] hover:bg-emerald-600 text-emerald-400 hover:text-white border border-white/10 hover:border-emerald-500 flex items-center justify-center transition-all cursor-pointer"
               >
-                <MessageCircle className="w-4 h-4" />
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
