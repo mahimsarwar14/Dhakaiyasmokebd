@@ -31,6 +31,7 @@ import { BrandSubBar } from './components/BrandSubBar';
 import { ProductCard } from './components/ProductCard';
 import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import { CartDrawer } from './components/CartDrawer';
+import { AdminLoginModal } from './components/admin/AdminLoginModal';
 import { CompatibilityChecker } from './components/CompatibilityChecker';
 import { FeedbackSection } from './components/FeedbackSection';
 import { AgeGateModal } from './components/AgeGateModal';
@@ -110,9 +111,6 @@ import {
 
 const AdminPOS = lazy(() =>
   import('./components/pos/AdminPOS').then((m) => ({ default: m.AdminPOS }))
-);
-const AdminLoginModal = lazy(() =>
-  import('./components/admin/AdminLoginModal').then((m) => ({ default: m.AdminLoginModal }))
 );
 const VapeAIChatbot = lazy(() =>
   import('./components/VapeAIChatbot').then((m) => ({ default: m.VapeAIChatbot }))
@@ -287,9 +285,9 @@ export default function App() {
   );
 
   const [showSplash, setShowSplash] = useState<boolean>(false);
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => isOwnerSessionActive());
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => Boolean(isOwnerSessionActive()));
   const [adminLoginOpen, setAdminLoginOpen] = useState<boolean>(
-    () => isOwnerAccessRoute() && !isOwnerSessionActive()
+    () => Boolean(isOwnerAccessRoute() && !isOwnerSessionActive())
   );
 
   const [shouldMountChatbot, setShouldMountChatbot] = useState<boolean>(false);
@@ -358,7 +356,7 @@ export default function App() {
   );
 
   const showToast = (msg: string) => {
-    setToastMessage(msg);
+    setToastMessage(String(msg || ''));
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
@@ -457,7 +455,7 @@ export default function App() {
   }, [activeVisualTweaks.textOverrides, activeCategory]);
 
   useEffect(() => {
-    const storeName = layoutConfig.store.name || 'Dhakaiya Smoke';
+    const storeName = layoutConfig.store?.name || 'Dhakaiya Smoke';
     const categoryTitle = isPrivacyPage
       ? `Privacy Policy | ${storeName}`
       : activeCategory === 'all'
@@ -465,12 +463,12 @@ export default function App() {
       : activeCategory === 'admin-pos'
       ? `Owner Studio | ${storeName}`
       : `${
-          layoutConfig.categoryLabels[
+          layoutConfig.categoryLabels?.[
             activeCategory as keyof typeof layoutConfig.categoryLabels
           ]?.label || activeCategory
         } | ${storeName}`;
     document.title = categoryTitle;
-  }, [activeCategory, layoutConfig.store.name, layoutConfig.categoryLabels, isPrivacyPage]);
+  }, [activeCategory, layoutConfig.store?.name, layoutConfig.categoryLabels, isPrivacyPage]);
 
   useEffect(() => {
     LEGACY_CLOUD_MIRROR_KEYS.forEach((key) => safeRemoveStorageItem(key));
@@ -575,7 +573,7 @@ export default function App() {
     setLatestNewOrder(newest);
     setUnseenOrderCount((prev) => prev + incomingOrders.length);
     playNewOrderChime();
-    showBrowserOrderNotification(newest, layoutConfig.store.name);
+    showBrowserOrderNotification(newest, layoutConfig.store?.name || 'Dhakaiya Smoke');
     showToast(
       `New order #${newest.orderId} from ${newest.customer?.fullName || 'Customer'}!`
     );
@@ -605,7 +603,7 @@ export default function App() {
           .catch(() => {});
       });
     }
-  }, [orders, layoutConfig.store.name]);
+  }, [orders, layoutConfig.store?.name]);
 
   const handleRequestBrowserPermission = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
@@ -825,7 +823,9 @@ export default function App() {
   const openPrivateOwnerEntrance = () => {
     setIsPrivacyPage(false);
     setShowSplash(false);
-    if (isAdminLoggedIn) {
+    if (isOwnerSessionActive()) {
+      setIsAdminLoggedIn(true);
+      setAdminLoginOpen(false);
       setActiveCategory('admin-pos');
     } else {
       setAdminLoginOpen(true);
@@ -854,6 +854,7 @@ export default function App() {
         setShowSplash(false);
         if (isOwnerSessionActive()) {
           setIsAdminLoggedIn(true);
+          setAdminLoginOpen(false);
           setActiveCategory('admin-pos');
         } else {
           setAdminLoginOpen(true);
@@ -867,6 +868,7 @@ export default function App() {
         setShowSplash(false);
         if (isOwnerSessionActive()) {
           setIsAdminLoggedIn(true);
+          setAdminLoginOpen(false);
           setActiveCategory('admin-pos');
         } else {
           setAdminLoginOpen(true);
@@ -1007,7 +1009,7 @@ export default function App() {
     }
     showToast(
       isNewAccount
-        ? `Welcome to ${layoutConfig.store.name}, ${account.fullName}! Your account is verified.`
+        ? `Welcome to ${layoutConfig.store?.name || 'Dhakaiya Smoke'}, ${account.fullName}! Your account is verified.`
         : `Welcome back, ${account.fullName}! (${account.pointsBalance} pts available)`
     );
   };
@@ -1885,8 +1887,9 @@ export default function App() {
       showToast('Signed in, but this Google account is not authorized as a Store Owner.');
       return;
     }
-    setOwnerSessionActive(true);
+    setOwnerSessionActive(true, res.user.email || '');
     setIsAdminLoggedIn(true);
+    setAdminLoginOpen(false);
     showToast(
       'Signed in as verified Store Owner! Your edits now publish live to all visitors.'
     );
@@ -2049,8 +2052,8 @@ export default function App() {
   };
 
   const handleOrderViaWhatsApp = () => {
-    const waNum = layoutConfig.store.whatsAppNumber || '8801810955688';
-    const storeName = layoutConfig.store.name || 'Dhakaiya Smoke';
+    const waNum = layoutConfig.store?.whatsAppNumber || '8801810955688';
+    const storeName = layoutConfig.store?.name || 'Dhakaiya Smoke';
     trackEvent('whatsapp_order_click', {
       cart_value: cartSubtotal,
       item_count: cartTotalQuantity
@@ -2088,20 +2091,20 @@ export default function App() {
     if (!isAdminLoggedIn) {
       return (
         <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black">
-          <Suspense fallback={null}>
-            <AdminLoginModal
-              isOpen={true}
-              logoUrl={layoutConfig.store.logoUrl}
-              storeName={layoutConfig.store.name}
-              onClose={() => {
-                clearOwnerAccessUrl();
-                setActiveCategory('all');
-              }}
-              onSuccess={() => {
-                setIsAdminLoggedIn(true);
-              }}
-            />
-          </Suspense>
+          <AdminLoginModal
+            isOpen={true}
+            logoUrl={layoutConfig.store?.logoUrl}
+            storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
+            onClose={() => {
+              clearOwnerAccessUrl();
+              setAdminLoginOpen(false);
+              setActiveCategory('all');
+            }}
+            onSuccess={() => {
+              setIsAdminLoggedIn(true);
+              setAdminLoginOpen(false);
+            }}
+          />
         </div>
       );
     }
@@ -2201,7 +2204,7 @@ export default function App() {
     );
   }
 
-  const isHeroVisible = layoutConfig.hero.enabled && activeCategory === 'all' && !searchQuery;
+  const isHeroVisible = Boolean(layoutConfig.hero?.enabled && activeCategory === 'all' && !searchQuery);
   const CatalogHeadingTag = isHeroVisible ? 'h2' : 'h1';
 
   return (
@@ -2235,20 +2238,20 @@ export default function App() {
         }}
       />
 
-      {layoutConfig.splashAnimation.enabled && showSplash && (
+      {layoutConfig.splashAnimation?.enabled && showSplash && (
         <SplashIntroAnimation
           durationSeconds={layoutConfig.splashAnimation.durationSeconds}
           subtitle={layoutConfig.splashAnimation.subtitle}
-          logoUrl={layoutConfig.store.logoUrl}
-          storeName={layoutConfig.store.name}
+          logoUrl={layoutConfig.store?.logoUrl}
+          storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
           onComplete={() => setShowSplash(false)}
         />
       )}
 
       <AgeGateModal
         onVerified={() => {}}
-        logoUrl={layoutConfig.store.logoUrl}
-        storeName={layoutConfig.store.name}
+        logoUrl={layoutConfig.store?.logoUrl}
+        storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
       />
 
       <Navbar
@@ -2266,11 +2269,11 @@ export default function App() {
         onOpenAuthChecker={() => setIsAuthCheckerOpen(true)}
         onOpenCompare={() => setIsCompareOpen(true)}
         compareCount={compareDevices.length}
-        whatsAppNumber={layoutConfig.store.whatsAppNumber}
-        contactPhone={layoutConfig.store.contactPhone}
-        logoUrl={layoutConfig.store.logoUrl}
-        storeName={layoutConfig.store.name}
-        tagline={layoutConfig.store.tagline}
+        whatsAppNumber={layoutConfig.store?.whatsAppNumber || '8801810955688'}
+        contactPhone={layoutConfig.store?.contactPhone || '+880 1810-955688'}
+        logoUrl={layoutConfig.store?.logoUrl}
+        storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
+        tagline={layoutConfig.store?.tagline}
         categoryLabels={layoutConfig.categoryLabels}
         currentCustomer={currentCustomer}
         onOpenCustomerAccount={() => setIsCustomerAccountOpen(true)}
@@ -2291,7 +2294,7 @@ export default function App() {
         />
       )}
 
-      {layoutConfig.navigation.showCategoryNav && (
+      {layoutConfig.navigation?.showCategoryNav && (
         <CategoryNav
           activeCategory={activeCategory}
           onSelectCategory={handleSelectCategory}
@@ -2301,7 +2304,7 @@ export default function App() {
         />
       )}
 
-      {layoutConfig.navigation.showBrandSubBar && (
+      {layoutConfig.navigation?.showBrandSubBar && (
         <BrandSubBar
           activeCategory={activeCategory}
           selectedBrand={selectedBrand}
@@ -2320,8 +2323,8 @@ export default function App() {
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse" aria-hidden="true" />
                 <CatalogHeadingTag className="text-xl sm:text-2xl font-extrabold text-white capitalize">
                   {activeCategory === 'all'
-                    ? layoutConfig.productCatalog.sectionTitleAll || 'All Authentic Vape Products'
-                    : activeCategory in layoutConfig.categoryLabels
+                    ? layoutConfig.productCatalog?.sectionTitleAll || 'All Authentic Vape Products'
+                    : activeCategory in (layoutConfig.categoryLabels || {})
                     ? layoutConfig.categoryLabels[
                         activeCategory as keyof typeof layoutConfig.categoryLabels
                       ]?.label
@@ -2337,7 +2340,7 @@ export default function App() {
               </div>
               <p className="text-xs text-neutral-400 mt-1">
                 Showing <VariantSwapBadge value={String(filteredProducts.length)} /> items •{' '}
-                {layoutConfig.productCatalog.sectionSubtitle ||
+                {layoutConfig.productCatalog?.sectionSubtitle ||
                   'Available for same-day delivery across Dhaka'}
               </p>
             </div>
@@ -2359,7 +2362,7 @@ export default function App() {
                   '• 1+'}
               </button>
 
-              {layoutConfig.productCatalog.showSorting !== false && (
+              {layoutConfig.productCatalog?.showSorting !== false && (
                 <div className="relative flex items-center gap-2 bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-1.5 text-xs text-neutral-300">
                   <ArrowUpDown className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
                   <label htmlFor="catalog-sort" className="text-neutral-400 hidden sm:inline">
@@ -2394,11 +2397,11 @@ export default function App() {
             </div>
           </div>
 
-          {(layoutConfig.productCatalog.showStrengthFilter !== false ||
-            layoutConfig.productCatalog.showFlavorFilter !== false ||
-            layoutConfig.productCatalog.showInStockFilter !== false) && (
+          {(layoutConfig.productCatalog?.showStrengthFilter !== false ||
+            layoutConfig.productCatalog?.showFlavorFilter !== false ||
+            layoutConfig.productCatalog?.showInStockFilter !== false) && (
             <div className="hidden sm:flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-800/80">
-              {layoutConfig.productCatalog.showStrengthFilter !== false &&
+              {layoutConfig.productCatalog?.showStrengthFilter !== false &&
                 (activeCategory === 'nicsalts' ||
                   activeCategory === 'freebase' ||
                   activeCategory === 'all') && (
@@ -2444,7 +2447,7 @@ export default function App() {
                   </div>
                 )}
 
-              {layoutConfig.productCatalog.showFlavorFilter !== false &&
+              {layoutConfig.productCatalog?.showFlavorFilter !== false &&
                 (activeCategory === 'nicsalts' ||
                   activeCategory === 'freebase' ||
                   activeCategory === 'disposable' ||
@@ -2474,7 +2477,7 @@ export default function App() {
                   </div>
                 )}
 
-              {layoutConfig.productCatalog.showInStockFilter !== false && (
+              {layoutConfig.productCatalog?.showInStockFilter !== false && (
                 <button
                   type="button"
                   onClick={() => setShowInStockOnly(!showInStockOnly)}
@@ -2549,7 +2552,7 @@ export default function App() {
                   </select>
                 </div>
 
-                {layoutConfig.productCatalog.showStrengthFilter !== false && (
+                {layoutConfig.productCatalog?.showStrengthFilter !== false && (
                   <div>
                     <label htmlFor="mobile-filter-strength" className="text-[11px] text-neutral-400 block mb-1">
                       Strength:
@@ -2574,7 +2577,7 @@ export default function App() {
                   </div>
                 )}
 
-                {layoutConfig.productCatalog.showFlavorFilter !== false && (
+                {layoutConfig.productCatalog?.showFlavorFilter !== false && (
                   <div>
                     <label htmlFor="mobile-filter-flavor" className="text-[11px] text-neutral-400 block mb-1">
                       Flavor Profile:
@@ -2596,7 +2599,7 @@ export default function App() {
                 )}
 
                 <div className="pt-2 flex justify-between items-center">
-                  {layoutConfig.productCatalog.showInStockFilter !== false ? (
+                  {layoutConfig.productCatalog?.showInStockFilter !== false ? (
                     <label className="text-xs text-neutral-300 flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -2633,7 +2636,7 @@ export default function App() {
             className={`grid ${
               isMobile
                 ? 'grid-cols-2 gap-3'
-                : layoutConfig.productCatalog.gridColumnsDesktop === 3
+                : layoutConfig.productCatalog?.gridColumnsDesktop === 3
                 ? 'grid-cols-3 gap-6'
                 : 'grid-cols-3 lg:grid-cols-4 gap-6'
             }`}
@@ -2646,8 +2649,8 @@ export default function App() {
                 onQuickView={(p) => setQuickViewProduct(p)}
                 onToggleCompare={handleToggleCompare}
                 isCompared={compareDevices.some((d) => d.id === product.id)}
-                whatsAppNumber={layoutConfig.store.whatsAppNumber}
-                storeName={layoutConfig.store.name}
+                whatsAppNumber={layoutConfig.store?.whatsAppNumber || '8801810955688'}
+                storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
               />
             ))}
           </div>
@@ -2660,12 +2663,13 @@ export default function App() {
               </div>
               <h3 className="text-lg font-bold text-white">Store Catalog Being Prepared</h3>
               <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto">
-                Fresh authentic stock is being added to {layoutConfig.store.name}. Check back soon or
-                reach out to us directly on WhatsApp for instant availability and orders.
+                Fresh authentic stock is being added to {layoutConfig.store?.name || 'Dhakaiya Smoke'}.
+                Check back soon or reach out to us directly on WhatsApp for instant availability and
+                orders.
               </p>
               <div className="flex justify-center gap-3 pt-2">
                 <a
-                  href={`https://wa.me/${layoutConfig.store.whatsAppNumber}`}
+                  href={`https://wa.me/${layoutConfig.store?.whatsAppNumber || '8801810955688'}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="vibe-detent px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5"
@@ -2705,7 +2709,7 @@ export default function App() {
                   Reset All Filters
                 </button>
                 <a
-                  href={`https://wa.me/${layoutConfig.store.whatsAppNumber}`}
+                  href={`https://wa.me/${layoutConfig.store?.whatsAppNumber || '8801810955688'}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="vibe-detent px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5"
@@ -2721,7 +2725,7 @@ export default function App() {
 
       <TrustBadges config={layoutConfig.trustBadges} />
 
-      {layoutConfig.compatibilityChecker.enabled &&
+      {layoutConfig.compatibilityChecker?.enabled &&
         (activeCategory === 'all' ||
           activeCategory === 'coils-cartridge' ||
           activeCategory === 'device') && (
@@ -2730,12 +2734,12 @@ export default function App() {
             onAddToCart={handleAddToCart}
             onQuickView={(p) => setQuickViewProduct(p)}
             config={layoutConfig.compatibilityChecker}
-            whatsAppNumber={layoutConfig.store.whatsAppNumber}
-            storeName={layoutConfig.store.name}
+            whatsAppNumber={layoutConfig.store?.whatsAppNumber || '8801810955688'}
+            storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
           />
         )}
 
-      {layoutConfig.testimonials.enabled && (
+      {layoutConfig.testimonials?.enabled && (
         <FeedbackSection
           reviews={reviews}
           onAddReview={async (newRev) => {
@@ -2837,7 +2841,7 @@ export default function App() {
         />
       )}
 
-      {layoutConfig.testimonials.enabled && (
+      {layoutConfig.testimonials?.enabled && (
         <FloatingReviewButton
           isMobile={isMobile}
           isAdminBarVisible={isAdminLoggedIn}
@@ -2846,7 +2850,7 @@ export default function App() {
 
       <FloatingWhatsApp
         config={layoutConfig.floatingWhatsApp}
-        phone={layoutConfig.store.whatsAppNumber}
+        phone={layoutConfig.store?.whatsAppNumber || '8801810955688'}
         mobileBottomPx={activeVisualTweaks.whatsAppBottomMobilePx}
         mobileRightPx={activeVisualTweaks.whatsAppRightMobilePx}
         scale={activeVisualTweaks.whatsAppScale}
@@ -2858,8 +2862,8 @@ export default function App() {
           product={quickViewProduct}
           onClose={() => setQuickViewProduct(null)}
           onAddToCart={handleAddToCart}
-          whatsAppNumber={layoutConfig.store.whatsAppNumber}
-          storeName={layoutConfig.store.name}
+          whatsAppNumber={layoutConfig.store?.whatsAppNumber || '8801810955688'}
+          storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
         />
       )}
 
@@ -2878,15 +2882,33 @@ export default function App() {
             setIsCheckoutOpen(true);
           }}
           onOrderViaWhatsApp={handleOrderViaWhatsApp}
-          freeDeliveryThreshold={layoutConfig.delivery.freeDeliveryThreshold ?? 3000}
-          insideDhakaFee={layoutConfig.delivery.insideDhakaFee ?? 80}
-          outsideDhakaFee={layoutConfig.delivery.outsideDhakaFee ?? 130}
+          freeDeliveryThreshold={layoutConfig.delivery?.freeDeliveryThreshold ?? 3000}
+          insideDhakaFee={layoutConfig.delivery?.insideDhakaFee ?? 80}
+          outsideDhakaFee={layoutConfig.delivery?.outsideDhakaFee ?? 130}
         />
       )}
 
+      <AdminLoginModal
+        isOpen={adminLoginOpen}
+        logoUrl={layoutConfig.store?.logoUrl}
+        storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
+        onClose={() => {
+          setAdminLoginOpen(false);
+          clearOwnerAccessUrl();
+        }}
+        onSuccess={() => {
+          setIsAdminLoggedIn(true);
+          setAdminLoginOpen(false);
+          setActiveCategory('admin-pos');
+        }}
+      />
+
       <Suspense fallback={null}>
         {shouldMountChatbot && (
-          <VapeAIChatbot products={products} storeName={layoutConfig.store.name} />
+          <VapeAIChatbot
+            products={products}
+            storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
+          />
         )}
 
         {isCheckoutOpen && (
@@ -2897,11 +2919,11 @@ export default function App() {
             products={products}
             coupons={coupons}
             onOrderPlaced={handleOrderPlaced}
-            whatsAppNumber={layoutConfig.store.whatsAppNumber}
+            whatsAppNumber={layoutConfig.store?.whatsAppNumber || '8801810955688'}
             paymentConfig={layoutConfig.payments}
             deliveryConfig={layoutConfig.delivery}
-            logoUrl={layoutConfig.store.logoUrl}
-            storeName={layoutConfig.store.name}
+            logoUrl={layoutConfig.store?.logoUrl}
+            storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
             currentCustomer={currentCustomer}
             customerAccounts={customerAccounts}
             onCustomerAuthenticated={handleCustomerAuthenticated}
@@ -2919,8 +2941,8 @@ export default function App() {
             currentCustomer={currentCustomer}
             accounts={customerAccounts}
             orders={orders}
-            logoUrl={layoutConfig.store.logoUrl}
-            storeName={layoutConfig.store.name}
+            logoUrl={layoutConfig.store?.logoUrl}
+            storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
             onAuthenticated={handleCustomerAuthenticated}
             onUpdateProfile={handleUpdateCustomerProfile}
             onSignOut={handleCustomerSignOut}
@@ -2931,31 +2953,14 @@ export default function App() {
           />
         )}
 
-        {adminLoginOpen && (
-          <AdminLoginModal
-            isOpen={adminLoginOpen}
-            logoUrl={layoutConfig.store.logoUrl}
-            storeName={layoutConfig.store.name}
-            onClose={() => {
-              setAdminLoginOpen(false);
-              clearOwnerAccessUrl();
-            }}
-            onSuccess={() => {
-              setIsAdminLoggedIn(true);
-              setAdminLoginOpen(false);
-              setActiveCategory('admin-pos');
-            }}
-          />
-        )}
-
         {completedOrder && (
           <OrderSuccessModal
             order={completedOrder}
             onClose={() => setCompletedOrder(null)}
             onTrackOrder={handleTrackFromSuccess}
-            whatsAppNumber={layoutConfig.store.whatsAppNumber}
-            logoUrl={layoutConfig.store.logoUrl}
-            storeName={layoutConfig.store.name}
+            whatsAppNumber={layoutConfig.store?.whatsAppNumber || '8801810955688'}
+            logoUrl={layoutConfig.store?.logoUrl}
+            storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
           />
         )}
 
@@ -2965,7 +2970,7 @@ export default function App() {
             onClose={() => setIsTrackerOpen(false)}
             defaultOrderId={trackingOrderId}
             orders={orders}
-            whatsAppNumber={layoutConfig.store.whatsAppNumber}
+            whatsAppNumber={layoutConfig.store?.whatsAppNumber || '8801810955688'}
           />
         )}
 
