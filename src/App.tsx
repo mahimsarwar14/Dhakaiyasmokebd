@@ -32,7 +32,7 @@ import { ProductCard } from './components/ProductCard';
 import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import { CartDrawer } from './components/CartDrawer';
 import { AdminLoginModal } from './components/admin/AdminLoginModal';
-import { AdminPOS } from './components/pos/AdminPOS';
+import AdminPOS from './components/pos/AdminPOS';
 import { CompatibilityChecker } from './components/CompatibilityChecker';
 import { FeedbackSection } from './components/FeedbackSection';
 import { AgeGateModal } from './components/AgeGateModal';
