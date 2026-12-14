@@ -32,6 +32,7 @@ import { ProductCard } from './components/ProductCard';
 import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import { CartDrawer } from './components/CartDrawer';
 import { AdminLoginModal } from './components/admin/AdminLoginModal';
+import { AdminPOS } from './components/pos/AdminPOS';
 import { CompatibilityChecker } from './components/CompatibilityChecker';
 import { FeedbackSection } from './components/FeedbackSection';
 import { AgeGateModal } from './components/AgeGateModal';
@@ -109,9 +110,6 @@ import {
   syncAllStoreDataCloud
 } from './services/cloudApi';
 
-const AdminPOS = lazy(() =>
-  import('./components/pos/AdminPOS').then((m) => ({ default: m.AdminPOS }))
-);
 const VapeAIChatbot = lazy(() =>
   import('./components/VapeAIChatbot').then((m) => ({ default: m.VapeAIChatbot }))
 );
@@ -2146,60 +2144,52 @@ export default function App() {
           />
         </div>
 
-        <Suspense
-          fallback={
-            <div className="flex-1 flex items-center justify-center text-xs text-neutral-400">
-              Loading Owner Studio...
-            </div>
-          }
-        >
-          <AdminPOS
-            products={products}
-            sales={posSales}
-            movements={stockMovements}
-            orders={orders}
-            customers={customers}
-            customerAccounts={customerAccounts}
-            coupons={coupons}
-            reviews={reviews}
-            layoutConfig={layoutConfig}
-            onUpdateLayoutConfig={(newConfig) => {
-              commitLayoutConfig(newConfig, true);
-              showToast('Store & layout changes saved live!');
-            }}
-            onResetLayoutConfig={() => {
-              safeRemoveStorageItem('dhakaiya_layout_config');
-              commitLayoutConfig(DEFAULT_LAYOUT_CONFIG, true);
-              showToast('Layout reset to defaults.');
-            }}
-            onCompleteSale={handlePOSSaleComplete}
-            onUpdateProduct={handleProductUpdated}
-            onAddNewProduct={handleNewProductAdded}
-            onDeleteProduct={handleDeleteProduct}
-            onAddMovement={handleStockMovementAdded}
-            onUpdateOrderStatus={handleUpdateOrderStatus}
-            onSaveCustomer={handleSaveCustomerRecord}
-            onDeleteCustomer={handleDeleteCustomerRecord}
-            onCreateAssistedOrder={handleAssistedOrderPlaced}
-            onAddCoupon={handleAddCoupon}
-            onToggleCoupon={handleToggleCoupon}
-            onDeleteCoupon={handleDeleteCoupon}
-            onToggleReviewVerified={handleToggleReviewVerified}
-            onDeleteReview={handleDeleteReview}
-            onClearData={handleClearData}
-            onRestoreSampleData={() => void handleRestoreSampleData()}
-            onImportBackup={handleImportBackup}
-            isCloudConnected={isFirebaseAdmin}
-            isCloudSyncing={isCloudSyncing}
-            onConnectCloud={handleConnectOwnerCloud}
-            onSyncLocalToCloud={handleSyncLocalToCloud}
-            onLogout={handleOwnerLogout}
-            onClose={() => {
-              clearOwnerAccessUrl();
-              setActiveCategory('all');
-            }}
-          />
-        </Suspense>
+        <AdminPOS
+          products={products}
+          sales={posSales}
+          movements={stockMovements}
+          orders={orders}
+          customers={customers}
+          customerAccounts={customerAccounts}
+          coupons={coupons}
+          reviews={reviews}
+          layoutConfig={layoutConfig}
+          onUpdateLayoutConfig={(newConfig) => {
+            commitLayoutConfig(newConfig, true);
+            showToast('Store & layout changes saved live!');
+          }}
+          onResetLayoutConfig={() => {
+            safeRemoveStorageItem('dhakaiya_layout_config');
+            commitLayoutConfig(DEFAULT_LAYOUT_CONFIG, true);
+            showToast('Layout reset to defaults.');
+          }}
+          onCompleteSale={handlePOSSaleComplete}
+          onUpdateProduct={handleProductUpdated}
+          onAddNewProduct={handleNewProductAdded}
+          onDeleteProduct={handleDeleteProduct}
+          onAddMovement={handleStockMovementAdded}
+          onUpdateOrderStatus={handleUpdateOrderStatus}
+          onSaveCustomer={handleSaveCustomerRecord}
+          onDeleteCustomer={handleDeleteCustomerRecord}
+          onCreateAssistedOrder={handleAssistedOrderPlaced}
+          onAddCoupon={handleAddCoupon}
+          onToggleCoupon={handleToggleCoupon}
+          onDeleteCoupon={handleDeleteCoupon}
+          onToggleReviewVerified={handleToggleReviewVerified}
+          onDeleteReview={handleDeleteReview}
+          onClearData={handleClearData}
+          onRestoreSampleData={() => void handleRestoreSampleData()}
+          onImportBackup={handleImportBackup}
+          isCloudConnected={isFirebaseAdmin}
+          isCloudSyncing={isCloudSyncing}
+          onConnectCloud={handleConnectOwnerCloud}
+          onSyncLocalToCloud={handleSyncLocalToCloud}
+          onLogout={handleOwnerLogout}
+          onClose={() => {
+            clearOwnerAccessUrl();
+            setActiveCategory('all');
+          }}
+        />
       </div>
     );
   }
