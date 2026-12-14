@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { FloatingReviewButton } from './components/FloatingReviewButton';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import {
@@ -7,8 +8,7 @@ import {
   ArrowUpDown,
   MessageCircle,
   Filter,
-  ShoppingBag,
-  ShieldCheck
+  ShoppingBag
 } from 'lucide-react';
 import {
   ProductCategory,
@@ -30,6 +30,7 @@ import { CategoryNav } from './components/CategoryNav';
 import { BrandSubBar } from './components/BrandSubBar';
 import { ProductCard } from './components/ProductCard';
 import { ProductQuickViewModal } from './components/ProductQuickViewModal';
+import { CartDrawer } from './components/CartDrawer';
 import { CompatibilityChecker } from './components/CompatibilityChecker';
 import { FeedbackSection } from './components/FeedbackSection';
 import { AgeGateModal } from './components/AgeGateModal';
@@ -115,9 +116,6 @@ const AdminLoginModal = lazy(() =>
 );
 const VapeAIChatbot = lazy(() =>
   import('./components/VapeAIChatbot').then((m) => ({ default: m.VapeAIChatbot }))
-);
-const CartDrawer = lazy(() =>
-  import('./components/CartDrawer').then((m) => ({ default: m.CartDrawer }))
 );
 const CheckoutModal = lazy(() =>
   import('./components/CheckoutModal').then((m) => ({ default: m.CheckoutModal }))
@@ -1114,7 +1112,7 @@ export default function App() {
   );
 
   const cartSubtotal = useMemo(() => {
-    return cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    return cartItems.reduce((sum, item) => sum + (Number(item.product.price) || 0) * item.quantity, 0);
   }, [cartItems]);
 
   const cartTotalQuantity = useMemo(() => {
@@ -2070,7 +2068,7 @@ export default function App() {
         (i) =>
           `• ${i.quantity}x ${i.product.name} ${
             i.selectedStrength ? `(${i.selectedStrength})` : ''
-          } = ৳${i.product.price * i.quantity}`
+          } = ৳${(Number(i.product.price) || 0) * i.quantity}`
       )
       .join('\n');
     const msg = `*${storeName} WhatsApp Order*\n\n${itemsList}\n\n*Subtotal: ৳${cartSubtotal}*\nPlease send payment details and confirm delivery!`;
@@ -2276,7 +2274,6 @@ export default function App() {
         categoryLabels={layoutConfig.categoryLabels}
         currentCustomer={currentCustomer}
         onOpenCustomerAccount={() => setIsCustomerAccountOpen(true)}
-        onOpenAdmin={openPrivateOwnerEntrance}
       />
 
       {isHeroVisible && (
@@ -2771,7 +2768,7 @@ export default function App() {
 
       {!isAdminLoggedIn && (
         <div
-          className={`fixed left-3 z-40 flex items-center gap-2 ${
+          className={`fixed left-3 z-40 ${
             isMobile ? 'bottom-16' : 'bottom-3'
           }`}
         >
@@ -2782,44 +2779,46 @@ export default function App() {
           >
             Privacy Policy
           </a>
-          <button
-            type="button"
-            id="floating-admin-panel-btn"
-            onClick={openPrivateOwnerEntrance}
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 hover:text-amber-200 bg-neutral-900/90 border border-amber-500/30 px-2.5 py-1 rounded shadow cursor-pointer"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-            Admin Panel
-          </button>
         </div>
       )}
 
-      {isAdminLoggedIn && (
-        <div
-          className={`vibe-detent fixed left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl ${
-            isMobile ? 'bottom-20' : 'bottom-5'
-          }`}
-        >
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">
-            Owner Preview
-          </span>
-          <button
-            type="button"
-            onClick={() => setActiveCategory('admin-pos')}
-            className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] cursor-pointer"
+      {isAdminLoggedIn &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            id="owner-preview-floating-bar"
+            style={{
+              position: 'fixed',
+              bottom: isMobile ? '84px' : '20px',
+              left: isMobile ? '12px' : '20px',
+              zIndex: 99985,
+              opacity: 1,
+              filter: 'none',
+              transform: 'none'
+            }}
+            className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900 border border-amber-500/50 shadow-2xl"
           >
-            Back to Owner Studio
-          </button>
-          <button
-            type="button"
-            onClick={handleOwnerLogout}
-            className="px-2 py-1 rounded-xl bg-neutral-800 hover:bg-red-900/60 text-neutral-300 hover:text-red-300 font-bold text-[11px] cursor-pointer"
-          >
-            Lock
-          </button>
-        </div>
-      )}
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+            <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">
+              Owner Preview
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveCategory('admin-pos')}
+              className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] cursor-pointer"
+            >
+              Back to Owner Studio
+            </button>
+            <button
+              type="button"
+              onClick={handleOwnerLogout}
+              className="px-2 py-1 rounded-xl bg-neutral-800 hover:bg-red-900/60 text-neutral-300 hover:text-red-300 font-bold text-[11px] cursor-pointer"
+            >
+              Lock
+            </button>
+          </div>,
+          document.body
+        )}
 
       {isMobile && (
         <MobileBottomNav
@@ -2854,7 +2853,6 @@ export default function App() {
         isMobile={isMobile}
       />
 
-      {/* Quick View Modal mounts immediately without Suspense blanking */}
       {quickViewProduct && (
         <ProductQuickViewModal
           product={quickViewProduct}
@@ -2865,29 +2863,30 @@ export default function App() {
         />
       )}
 
+      {isCartOpen && (
+        <CartDrawer
+          isOpen={isCartOpen}
+          onClose={() => setIsCartOpen(false)}
+          items={cartItems}
+          products={products}
+          onAddToCart={handleAddToCart}
+          onUpdateQuantity={handleUpdateQuantity}
+          onRemoveItem={handleRemoveFromCart}
+          onClearCart={handleClearCart}
+          onProceedToCheckout={() => {
+            setIsCartOpen(false);
+            setIsCheckoutOpen(true);
+          }}
+          onOrderViaWhatsApp={handleOrderViaWhatsApp}
+          freeDeliveryThreshold={layoutConfig.delivery.freeDeliveryThreshold ?? 3000}
+          insideDhakaFee={layoutConfig.delivery.insideDhakaFee ?? 80}
+          outsideDhakaFee={layoutConfig.delivery.outsideDhakaFee ?? 130}
+        />
+      )}
+
       <Suspense fallback={null}>
         {shouldMountChatbot && (
           <VapeAIChatbot products={products} storeName={layoutConfig.store.name} />
-        )}
-
-        {isCartOpen && (
-          <CartDrawer
-            isOpen={isCartOpen}
-            onClose={() => setIsCartOpen(false)}
-            items={cartItems}
-            products={products}
-            onAddToCart={handleAddToCart}
-            onUpdateQuantity={handleUpdateQuantity}
-            onRemoveItem={handleRemoveFromCart}
-            onClearCart={handleClearCart}
-            onProceedToCheckout={() => {
-              setIsCartOpen(false);
-              setIsCheckoutOpen(true);
-            }}
-            onOrderViaWhatsApp={handleOrderViaWhatsApp}
-            freeDeliveryThreshold={layoutConfig.delivery.freeDeliveryThreshold}
-            insideDhakaFee={layoutConfig.delivery.insideDhakaFee}
-          />
         )}
 
         {isCheckoutOpen && (
