@@ -36,6 +36,7 @@ interface NavbarProps {
   categoryLabels?: SiteLayoutConfig['categoryLabels'];
   currentCustomer?: CustomerAccount | null;
   onOpenCustomerAccount?: () => void;
+  onOpenAdmin?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -57,7 +58,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   tagline,
   categoryLabels,
   currentCustomer,
-  onOpenCustomerAccount
+  onOpenCustomerAccount,
+  onOpenAdmin
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -91,10 +93,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               Express Delivery
             </span>
             <span className="hidden sm:inline text-neutral-300 text-[11px]">
-              Dhaka Same-Day & Nationwide • 100% Authentic Imports
+              Dhaka Same-Day &amp; Nationwide • 100% Authentic Imports
             </span>
             <span className="sm:hidden text-neutral-300 text-[11px] truncate">
-              Dhaka & Nationwide
+              Dhaka &amp; Nationwide
             </span>
           </div>
 
@@ -127,7 +129,6 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Main Header Row */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
         <div className="flex items-center justify-between gap-3 sm:gap-4">
-          {/* Brand Logo */}
           <button
             type="button"
             onClick={() => handleCategoryClick('all')}
@@ -145,7 +146,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
           </button>
 
-          {/* Desktop Frosted Pill Search */}
+          {/* Desktop Search */}
           <div className="hidden lg:flex flex-1 max-w-md mx-6">
             <div
               className={`relative w-full transition-all duration-200 rounded-full ${
@@ -178,7 +179,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-2">
-            {/* Authenticity Check */}
             <button
               type="button"
               onClick={onOpenAuthChecker}
@@ -190,7 +190,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="hidden xl:inline">100% Genuine</span> Check
             </button>
 
-            {/* Customer Account */}
+            {onOpenAdmin && (
+              <button
+                type="button"
+                id="navbar-owner-studio-btn"
+                onClick={onOpenAdmin}
+                title="Open Owner Studio / Admin Panel"
+                className="flex items-center justify-center gap-1.5 h-10 px-2.5 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer bg-[#E5B85B]/10 hover:bg-[#E5B85B]/20 border-[#E5B85B]/40 text-[#F3D28B]"
+              >
+                <ShieldCheck className="w-4 h-4 text-[#E5B85B]" />
+                <span className="hidden md:inline">Admin Panel</span>
+              </button>
+            )}
+
             {onOpenCustomerAccount && (
               <button
                 type="button"
@@ -220,7 +232,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
-            {/* Compare Devices */}
             {compareCount > 0 && (
               <button
                 type="button"
@@ -233,7 +244,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
-            {/* Champagne Gold Cart Button */}
             <button
               type="button"
               id="navbar-cart-btn"
@@ -261,7 +271,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </button>
 
-            {/* Mobile Menu Toggle */}
             <button
               type="button"
               id="mobile-menu-toggle-btn"
@@ -274,7 +283,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Mobile Frosted Pill Search */}
+        {/* Mobile Search */}
         <div className="mt-3 lg:hidden">
           <div className="relative w-full">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
@@ -364,6 +373,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           <div className="pt-4 border-t border-white/10 space-y-2.5">
+            {onOpenAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAdmin();
+                }}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#E5B85B]/10 border border-[#E5B85B]/35 text-[#F3D28B] text-sm font-bold"
+              >
+                <ShieldCheck className="w-4 h-4 text-[#E5B85B]" />
+                Admin Panel / Owner Studio
+              </button>
+            )}
+
             {onOpenCustomerAccount && (
               <button
                 type="button"
