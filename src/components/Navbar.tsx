@@ -58,8 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   tagline,
   categoryLabels,
   currentCustomer,
-  onOpenCustomerAccount,
-  onOpenAdmin
+  onOpenCustomerAccount
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -189,19 +188,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               <ShieldCheck className="w-4 h-4" />
               <span className="hidden xl:inline">100% Genuine</span> Check
             </button>
-
-            {onOpenAdmin && (
-              <button
-                type="button"
-                id="navbar-owner-studio-btn"
-                onClick={onOpenAdmin}
-                title="Open Owner Studio / Admin Panel"
-                className="flex items-center justify-center gap-1.5 h-10 px-2.5 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer bg-[#E5B85B]/10 hover:bg-[#E5B85B]/20 border-[#E5B85B]/40 text-[#F3D28B]"
-              >
-                <ShieldCheck className="w-4 h-4 text-[#E5B85B]" />
-                <span className="hidden md:inline">Admin Panel</span>
-              </button>
-            )}
 
             {onOpenCustomerAccount && (
               <button
@@ -373,20 +359,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           <div className="pt-4 border-t border-white/10 space-y-2.5">
-            {onOpenAdmin && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenAdmin();
-                }}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#E5B85B]/10 border border-[#E5B85B]/35 text-[#F3D28B] text-sm font-bold"
-              >
-                <ShieldCheck className="w-4 h-4 text-[#E5B85B]" />
-                Admin Panel / Owner Studio
-              </button>
-            )}
-
             {onOpenCustomerAccount && (
               <button
                 type="button"
