@@ -174,92 +174,78 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={product.name}
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-black/80"
       onClick={onClose}
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100dvh',
+        zIndex: 9999,
+        filter: 'none',
+        backdropFilter: 'none'
+      }}
+      className="flex items-center justify-center p-3 sm:p-5 bg-black/85 overflow-y-auto"
     >
       <div
         id="quick-view-modal"
         onClick={(e) => e.stopPropagation()}
-        style={{ opacity: 1, filter: 'none' }}
-        className="relative w-full max-w-4xl h-[92dvh] md:h-auto md:max-h-[90vh] bg-neutral-900 border-t md:border border-neutral-800 rounded-t-2xl md:rounded-2xl shadow-2xl overflow-hidden text-neutral-100 flex flex-col"
+        style={{ opacity: 1, filter: 'none', transform: 'none' }}
+        className="relative w-full max-w-4xl max-h-[88dvh] bg-neutral-900 border border-amber-500/35 rounded-2xl shadow-2xl overflow-hidden text-neutral-100 flex flex-col"
       >
-        <div className="md:hidden flex items-center justify-between px-4 py-3 bg-neutral-950 border-b border-neutral-800 flex-shrink-0">
+        {/* Top Header Bar */}
+        <div className="flex items-center justify-between px-4 py-3 bg-neutral-950 border-b border-neutral-800 flex-shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-black flex-shrink-0">
+            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-amber-500 text-black flex-shrink-0">
               {product.brand}
             </span>
-            <span className="text-xs font-bold text-white truncate">{product.name}</span>
+            <h2 className="text-sm sm:text-base font-bold text-white truncate">
+              {product.name}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close product details"
-            className="p-1.5 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700 cursor-pointer flex-shrink-0"
+            className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700 cursor-pointer flex-shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close product details"
-          className="hidden md:flex absolute top-4 right-4 z-10 p-2 rounded-full bg-neutral-800/80 hover:bg-neutral-700 text-neutral-400 hover:text-white border border-neutral-700 transition-colors cursor-pointer"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <div className="flex-1 overflow-y-auto overscroll-contain md:overflow-hidden grid grid-cols-1 md:grid-cols-2">
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-2">
+          {/* Left Image Column */}
           <div className="relative bg-neutral-950 flex flex-col items-center justify-center p-4 sm:p-6 border-b md:border-b-0 md:border-r border-neutral-800 gap-3">
-            <div className="hidden md:flex absolute top-4 left-4 z-10 flex-col gap-1">
-              <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500 text-black w-fit">
-                {product.brand}
-              </span>
+            <div className="w-full flex items-center justify-between text-xs">
               {!product.inStock ? (
-                <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
+                <span className="px-2.5 py-1 rounded-lg font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
                   Restocking Soon
                 </span>
               ) : isSelectedColorOutOfStock ? (
-                <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
+                <span className="px-2.5 py-1 rounded-lg font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
                   Color Out of Stock
                 </span>
               ) : (
-                <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                <span className="px-2.5 py-1 rounded-lg font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" />
                   In Stock in Dhaka
                 </span>
               )}
+              {allImages.length > 1 && (
+                <span className="text-[11px] text-neutral-400 font-mono">
+                  {activeImageIndex + 1} / {allImages.length}
+                </span>
+              )}
             </div>
 
-            <div className="w-full h-64 sm:h-72 md:h-80 rounded-xl bg-white/95 p-3 flex items-center justify-center overflow-hidden">
+            <div className="w-full h-56 sm:h-68 md:h-72 rounded-xl bg-white/95 p-3 flex items-center justify-center overflow-hidden">
               <img
                 src={currentImg}
                 alt={selectedColor ? `${product.name} - ${selectedColor}` : product.name}
                 onError={handleImageFallback}
                 className="w-full h-full object-contain"
               />
-            </div>
-
-            <div className="md:hidden w-full flex items-center justify-between">
-              {!product.inStock ? (
-                <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
-                  Restocking Soon
-                </span>
-              ) : isSelectedColorOutOfStock ? (
-                <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-500/20 text-red-400 border border-red-500/30">
-                  Color Out of Stock
-                </span>
-              ) : (
-                <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" />
-                  In Stock in Dhaka
-                </span>
-              )}
-              {allImages.length > 1 && (
-                <span className="text-[11px] text-neutral-500 font-mono">
-                  {activeImageIndex + 1} / {allImages.length}
-                </span>
-              )}
             </div>
 
             {allImages.length > 1 && (
@@ -287,23 +273,19 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
             )}
           </div>
 
-          <div className="p-4 sm:p-6 md:p-7 flex flex-col justify-between space-y-5 md:max-h-[88vh] md:overflow-y-auto">
+          {/* Right Details Column */}
+          <div className="p-4 sm:p-6 flex flex-col justify-between space-y-5">
             <div className="space-y-4">
-              <div>
-                <div className="flex items-center gap-2 text-xs text-amber-500 font-semibold uppercase tracking-wider mb-1">
-                  <span>{(product.category || 'product').replace('-', ' ')}</span>
-                  <span>•</span>
-                  <div className="flex items-center gap-1 text-amber-400">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span>{product.rating ?? 5}</span>
-                    <span className="text-neutral-500 font-normal">
-                      ({product.reviewCount ?? 0} reviews)
-                    </span>
-                  </div>
+              <div className="flex items-center gap-2 text-xs text-amber-500 font-semibold uppercase tracking-wider">
+                <span>{(product.category || 'product').replace('-', ' ')}</span>
+                <span>•</span>
+                <div className="flex items-center gap-1 text-amber-400">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  <span>{product.rating ?? 5}</span>
+                  <span className="text-neutral-400 font-normal">
+                    ({product.reviewCount ?? 0} reviews)
+                  </span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug">
-                  {product.name}
-                </h2>
               </div>
 
               <div className="flex items-baseline gap-3 pb-3 border-b border-neutral-800">
@@ -322,9 +304,11 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 )}
               </div>
 
-              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed whitespace-pre-line">
-                {product.description}
-              </p>
+              {product.description && (
+                <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed whitespace-pre-line">
+                  {product.description}
+                </p>
+              )}
 
               {product.features && product.features.length > 0 && (
                 <div className="space-y-1.5 p-3 rounded-xl bg-neutral-950/60 border border-neutral-800/80">
@@ -533,7 +517,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
               </div>
             </div>
 
-            <div className="pt-4 pb-2 md:pb-0 border-t border-neutral-800 space-y-2.5">
+            <div className="pt-4 border-t border-neutral-800 space-y-2.5">
               <button
                 type="button"
                 id="modal-add-to-cart-btn"
