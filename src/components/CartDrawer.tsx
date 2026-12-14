@@ -26,6 +26,7 @@ interface CartDrawerProps {
   onOrderViaWhatsApp: () => void;
   freeDeliveryThreshold?: number;
   insideDhakaFee?: number;
+  outsideDhakaFee?: number;
 }
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({
@@ -38,7 +39,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onProceedToCheckout,
   onOrderViaWhatsApp,
   freeDeliveryThreshold = 3000,
-  insideDhakaFee = 80
+  insideDhakaFee = 80,
+  outsideDhakaFee = 130
 }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -51,13 +53,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   if (!isOpen || typeof document === 'undefined') return null;
 
+  const safeInsideFee = Number(insideDhakaFee) || 0;
+  const safeOutsideFee = Number(outsideDhakaFee) || 0;
   const subtotal = items.reduce(
     (sum, item) => sum + (Number(item.product.price) || 0) * item.quantity,
     0
   );
   const remainingForFreeDelivery = Math.max(0, freeDeliveryThreshold - subtotal);
   const estimatedDelivery =
-    subtotal === 0 ? 0 : remainingForFreeDelivery === 0 ? 0 : insideDhakaFee;
+    subtotal === 0 ? 0 : remainingForFreeDelivery === 0 ? 0 : safeInsideFee;
 
   return createPortal(
     <div
@@ -90,7 +94,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         }}
         className="w-full max-w-md bg-neutral-900 border-l border-neutral-800 text-neutral-100 flex flex-col shadow-2xl overflow-hidden"
       >
-        {/* Pinned Header */}
         <div className="px-4 py-3.5 bg-neutral-950 border-b border-neutral-800 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-4 h-4 text-amber-400" aria-hidden="true" />
@@ -117,7 +120,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           </div>
         </div>
 
-        {/* Scrollable Items List */}
         <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
           {freeDeliveryThreshold > 0 && items.length > 0 && (
             <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200">
@@ -207,7 +209,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           )}
         </div>
 
-        {/* Pinned Bottom Checkout Footer */}
         {items.length > 0 && (
           <div className="p-4 bg-neutral-950 border-t border-neutral-800 space-y-2.5 flex-shrink-0">
             <div className="space-y-1 text-xs">
@@ -223,6 +224,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   {estimatedDelivery === 0 ? 'FREE' : `৳${estimatedDelivery}`}
                 </span>
               </div>
+              {safeOutsideFee > 0 && (
+                <div className="flex justify-between text-[11px] text-neutral-500">
+                  <span>Outside Dhaka Courier</span>
+                  <span className="tabular-nums">৳{safeOutsideFee}</span>
+                </div>
+              )}
             </div>
 
             <button
