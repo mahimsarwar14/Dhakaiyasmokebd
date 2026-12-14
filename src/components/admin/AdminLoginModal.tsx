@@ -23,7 +23,7 @@ import {
 } from '../../utils/ownerAuth';
 import { useFirebase } from '../../contexts/FirebaseContext';
 
-const AUTHORIZED_OWNER_EMAILS = [DEFAULT_OWNER_EMAIL.toLowerCase()];
+const AUTHORIZED_OWNER_EMAILS = [String(DEFAULT_OWNER_EMAIL || '').toLowerCase()].filter(Boolean);
 
 interface AdminLoginModalProps {
   isOpen: boolean;
@@ -38,79 +38,102 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
   onClose,
   onSuccess,
   logoUrl,
-  storeName
+  storeName = 'Dhakaiya Smoke'
 }) => {
   const [hasLocalCredentials, setHasLocalCredentials] = useState<boolean>(() =>
-    isOwnerSetupComplete()
+    Boolean(isOwnerSetupComplete())
   );
-  const [email, setEmail] = useState<string>(() => getOwnerEmail() || '');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [email, setEmail] = useState<string>(() => String(getOwnerEmail() || ''));
+  const [password, setPassword] = useState<string>('');
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [isSuccess, setIsSuccess] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [lockoutSeconds, setLockoutSeconds] = useState<number>(0);
   const successTimerRef = useRef<number | null>(null);
-  const { signInWithGoogle, signOutFirebase, isAuthLoading } = useFirebase();
+
+  const firebaseCtx = useFirebase();
+  const signInWithGoogle = firebaseCtx?.signInWithGoogle;
+  const signOutFirebase = firebaseCtx?.signOutFirebase;
+  const isAuthLoading = Boolean(firebaseCtx?.isAuthLoading);
+
+  const safeStoreName = String(storeName || 'Dhakaiya Smoke');
+  const safeLogoUrl = typeof logoUrl === 'string' && logoUrl.trim() ? logoUrl : undefined;
 
   const handleCompleteSuccess = () => {
     setIsSuccess(true);
     setErrorMessage('');
+    if (successTimerRef.current !== null) {
+      window.clearTimeout(successTimerRef.current);
+    }
     successTimerRef.current = window.setTimeout(() => {
       successTimerRef.current = null;
-      onSuccess();
       setIsSuccess(false);
       setPassword('');
-    }, 450);
+      onSuccess();
+    }, 350);
   };
 
   const handleGoogleOwnerLogin = async () => {
+    if (!signInWithGoogle || isAuthLoading || isSubmitting || isSuccess) return;
     setErrorMessage('');
-    const res = await signInWithGoogle();
-    if (!res.user) {
-      if (res.error) setErrorMessage(res.error);
-      return;
-    }
+    setIsSubmitting(true);
+    try {
+      const res = await signInWithGoogle();
+      if (!res?.user) {
+        if (res?.error) {
+          setErrorMessage(String(res.error));
+        }
+        return;
+      }
 
-    const signedInEmail = (res.user.email || '').trim().toLowerCase();
-    const isAuthorizedOwner =
-      Boolean(res.isAdmin) && AUTHORIZED_OWNER_EMAILS.includes(signedInEmail);
+      const signedInEmail = String(res.user.email || '').trim().toLowerCase();
+      const isAuthorizedOwner =
+        Boolean(res.isAdmin) &&
+        (AUTHORIZED_OWNER_EMAILS.length === 0 || AUTHORIZED_OWNER_EMAILS.includes(signedInEmail));
 
-    if (isAuthorizedOwner) {
-      setOwnerSessionActive(true, signedInEmail);
-      handleCompleteSuccess();
-    } else {
-      await signOutFirebase();
-      setErrorMessage(
-        `The account (${res.user.email || 'unknown'}) is not authorized as a store owner.`
-      );
+      if (isAuthorizedOwner) {
+        setOwnerSessionActive(true, signedInEmail);
+        handleCompleteSuccess();
+      } else {
+        if (signOutFirebase) {
+          await signOutFirebase();
+        }
+        setErrorMessage(
+          `The account (${signedInEmail || 'unknown'}) is not authorized as a store owner.`
+        );
+      }
+    } catch {
+      setErrorMessage('Google sign-in failed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   useEffect(() => {
     if (!isOpen) {
-      if (successTimerRef.current) {
+      if (successTimerRef.current !== null) {
         window.clearTimeout(successTimerRef.current);
         successTimerRef.current = null;
       }
       return;
     }
 
-    const localReady = isOwnerSetupComplete();
+    const localReady = Boolean(isOwnerSetupComplete());
     setHasLocalCredentials(localReady);
-    setEmail(localReady ? getOwnerEmail() : '');
+    setEmail(localReady ? String(getOwnerEmail() || '') : '');
     setPassword('');
     setErrorMessage('');
     setIsSuccess(false);
     setIsSubmitting(false);
-    setLockoutSeconds(getLockoutRemainingSeconds());
+    setLockoutSeconds(Number(getLockoutRemainingSeconds()) || 0);
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     return () => {
       document.body.style.overflow = prevOverflow;
-      if (successTimerRef.current) {
+      if (successTimerRef.current !== null) {
         window.clearTimeout(successTimerRef.current);
         successTimerRef.current = null;
       }
@@ -120,7 +143,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
   useEffect(() => {
     if (lockoutSeconds <= 0) return;
     const timer = window.setInterval(() => {
-      const remaining = getLockoutRemainingSeconds();
+      const remaining = Number(getLockoutRemainingSeconds()) || 0;
       setLockoutSeconds(remaining);
       if (remaining <= 0) {
         setErrorMessage('');
@@ -131,19 +154,19 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hasLocalCredentials || isSubmitting || lockoutSeconds > 0) return;
+    if (!hasLocalCredentials || isSubmitting || lockoutSeconds > 0 || isSuccess) return;
 
     setErrorMessage('');
     setIsSubmitting(true);
 
     try {
       const res = await verifyOwnerLogin(email, password);
-      if (res.ok) {
+      if (res?.ok) {
         handleCompleteSuccess();
       } else {
-        setErrorMessage(res.error || 'Invalid owner email or password.');
-        if (res.lockedSeconds) {
-          setLockoutSeconds(res.lockedSeconds);
+        setErrorMessage(String(res?.error || 'Invalid owner email or password.'));
+        if (res?.lockedSeconds) {
+          setLockoutSeconds(Number(res.lockedSeconds) || 0);
         }
         setPassword('');
       }
@@ -152,7 +175,9 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
     }
   };
 
-  if (!isOpen || typeof document === 'undefined') return null;
+  if (!isOpen || typeof document === 'undefined' || !document.body) {
+    return null;
+  }
 
   return createPortal(
     <div
@@ -188,7 +213,6 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
           errorMessage ? 'border-red-500/70' : 'border-amber-500/40 shadow-amber-500/10'
         }`}
       >
-        {/* Header Bar */}
         <div className="bg-neutral-950 px-6 py-4 border-b border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -215,14 +239,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
         </div>
 
         <div className="p-6 space-y-5">
-          {/* Logo Center */}
           <div className="text-center flex flex-col items-center justify-center space-y-2">
             <DhakaiyaLogo
               variant="full"
               size="sm"
               showTagline={false}
-              logoUrl={logoUrl}
-              storeName={storeName}
+              logoUrl={safeLogoUrl}
+              storeName={safeStoreName}
             />
             <p className="text-xs text-neutral-400 max-w-xs leading-relaxed">
               Sign in with your authorized Store Owner Google account to access Owner Studio from
@@ -230,7 +253,6 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
             </p>
           </div>
 
-          {/* Firebase Google Owner Login */}
           <button
             type="button"
             disabled={isAuthLoading || isSubmitting || isSuccess}
@@ -239,13 +261,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
           >
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span>
-              {isAuthLoading
+              {isAuthLoading || isSubmitting
                 ? 'Verifying Owner Account...'
                 : 'Sign in with Google (Authorized Owner)'}
             </span>
           </button>
 
-          {!hasLocalCredentials && errorMessage && (
+          {!hasLocalCredentials && Boolean(errorMessage) && (
             <div className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-3 py-2.5 rounded-xl">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
               <span>{errorMessage}</span>
@@ -259,7 +281,6 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
             </div>
           )}
 
-          {/* Local Password Form — ONLY shown on devices that already have credentials configured */}
           {hasLocalCredentials && (
             <>
               <div className="relative flex items-center justify-center">
@@ -324,7 +345,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                   </div>
                 </div>
 
-                {errorMessage && (
+                {Boolean(errorMessage) && (
                   <div className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-3 py-2.5 rounded-xl">
                     <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                     <span>{errorMessage}</span>
