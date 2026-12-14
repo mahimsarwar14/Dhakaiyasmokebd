@@ -147,7 +147,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
     closeTimerRef.current = window.setTimeout(() => {
       setIsAdded(false);
       onClose();
-    }, 900);
+    }, 600);
   };
 
   const handleWhatsAppOrder = () => {
@@ -183,7 +183,6 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
         style={{ opacity: 1, filter: 'none' }}
         className="relative w-full max-w-4xl h-[92dvh] md:h-auto md:max-h-[90vh] bg-neutral-900 border-t md:border border-neutral-800 rounded-t-2xl md:rounded-2xl shadow-2xl overflow-hidden text-neutral-100 flex flex-col"
       >
-        {/* Mobile Top Bar */}
         <div className="md:hidden flex items-center justify-between px-4 py-3 bg-neutral-950 border-b border-neutral-800 flex-shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-black flex-shrink-0">
@@ -201,7 +200,6 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
           </button>
         </div>
 
-        {/* Desktop Close Button */}
         <button
           type="button"
           onClick={onClose}
@@ -211,9 +209,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
           <X className="w-5 h-5" />
         </button>
 
-        {/* Main Content */}
         <div className="flex-1 overflow-y-auto overscroll-contain md:overflow-hidden grid grid-cols-1 md:grid-cols-2">
-          {/* Left Image Column */}
           <div className="relative bg-neutral-950 flex flex-col items-center justify-center p-4 sm:p-6 border-b md:border-b-0 md:border-r border-neutral-800 gap-3">
             <div className="hidden md:flex absolute top-4 left-4 z-10 flex-col gap-1">
               <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500 text-black w-fit">
@@ -291,7 +287,6 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
             )}
           </div>
 
-          {/* Right Details Column */}
           <div className="p-4 sm:p-6 md:p-7 flex flex-col justify-between space-y-5 md:max-h-[88vh] md:overflow-y-auto">
             <div className="space-y-4">
               <div>
