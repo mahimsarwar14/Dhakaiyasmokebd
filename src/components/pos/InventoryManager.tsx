@@ -48,7 +48,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
   const [editMinAlert, setEditMinAlert] = useState<number>(8);
   const [editColorStockMap, setEditColorStockMap] = useState<Record<string, number>>({});
 
-  // Full Product & Photo Editor Modal
+  // Full Product & Photo Editor state
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
@@ -122,11 +122,13 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
   const handleOpenAddModal = () => {
     setEditingProduct(null);
     setEditorOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenFullEditor = (p: Product) => {
     setEditingProduct(p);
     setEditorOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDuplicateProduct = (p: Product) => {
@@ -185,6 +187,19 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
+      {/* Inline Product & Bulk Series Editor (renders directly in flow — never trapped behind a blur overlay) */}
+      {editorOpen && (
+        <AdminProductEditor
+          isOpen={editorOpen}
+          product={editingProduct}
+          onClose={() => {
+            setEditorOpen(false);
+            setEditingProduct(null);
+          }}
+          onSave={handleSaveFromModal}
+        />
+      )}
+
       {/* Top Inventory Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 flex flex-col justify-between">
@@ -656,17 +671,6 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
           </table>
         </div>
       </div>
-
-      {/* Full Product & Photo Editor Modal */}
-      <AdminProductEditor
-        isOpen={editorOpen}
-        product={editingProduct}
-        onClose={() => {
-          setEditorOpen(false);
-          setEditingProduct(null);
-        }}
-        onSave={handleSaveFromModal}
-      />
     </div>
   );
 };
