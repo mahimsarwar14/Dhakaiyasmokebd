@@ -13,7 +13,7 @@ export const FloatingReviewButton: React.FC<FloatingReviewButtonProps> = ({
 }) => {
   if (typeof document === 'undefined') return null;
 
-  const bottomPx = isMobile ? (isAdminBarVisible ? 142 : 84) : 84;
+  const bottomPx = isMobile ? (isAdminBarVisible ? 240 : 188) : 188;
   const rightPx = isMobile ? 16 : 24;
 
   const handleScrollToReviews = () => {
