@@ -247,7 +247,6 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
 
   return (
     <div id="admin-pos-workspace" className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col">
-      {/* Top Owner Header Bar */}
       <div className="bg-neutral-900 border-b border-neutral-800 px-4 sm:px-6 py-3 sticky top-0 z-30 shadow-md">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -375,7 +374,6 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
         </div>
       </div>
 
-      {/* Sub Navigation Tabs */}
       <div className="bg-neutral-900/60 border-b border-neutral-800/80 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto py-2.5 scrollbar-none">
           {navTabs.map((tab) => {
@@ -412,7 +410,6 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
         </div>
       </div>
 
-      {/* Main Workspace Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
         {activeTab === 'inventory' && (
           <InventoryManager
@@ -520,7 +517,6 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
         )}
       </main>
 
-      {/* Stock In / Out Modal */}
       {stockModalOpen && (
         <StockInOutModal
           product={selectedStockProduct}
