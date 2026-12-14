@@ -1,4 +1,3 @@
-import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import { FloatingReviewButton } from './components/FloatingReviewButton';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
@@ -8,7 +7,8 @@ import {
   ArrowUpDown,
   MessageCircle,
   Filter,
-  ShoppingBag
+  ShoppingBag,
+  ShieldCheck
 } from 'lucide-react';
 import {
   ProductCategory,
@@ -29,6 +29,7 @@ import { LuxuryHero } from './components/LuxuryHero';
 import { CategoryNav } from './components/CategoryNav';
 import { BrandSubBar } from './components/BrandSubBar';
 import { ProductCard } from './components/ProductCard';
+import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import { CompatibilityChecker } from './components/CompatibilityChecker';
 import { FeedbackSection } from './components/FeedbackSection';
 import { AgeGateModal } from './components/AgeGateModal';
@@ -117,11 +118,6 @@ const VapeAIChatbot = lazy(() =>
 );
 const CartDrawer = lazy(() =>
   import('./components/CartDrawer').then((m) => ({ default: m.CartDrawer }))
-);
-const ProductQuickViewModal = lazy(() =>
-  import('./components/ProductQuickViewModal').then((m) => ({
-    default: m.ProductQuickViewModal
-  }))
 );
 const CheckoutModal = lazy(() =>
   import('./components/CheckoutModal').then((m) => ({ default: m.CheckoutModal }))
@@ -1202,6 +1198,7 @@ export default function App() {
     });
 
     trackAddToCart(latestProd, qty);
+    setIsCartOpen(true);
   };
 
   const handleUpdateQuantity = (index: number, newQty: number) => {
@@ -2279,6 +2276,7 @@ export default function App() {
         categoryLabels={layoutConfig.categoryLabels}
         currentCustomer={currentCustomer}
         onOpenCustomerAccount={() => setIsCustomerAccountOpen(true)}
+        onOpenAdmin={openPrivateOwnerEntrance}
       />
 
       {isHeroVisible && (
@@ -2382,7 +2380,7 @@ export default function App() {
                     className="bg-transparent text-white font-medium focus:outline-none cursor-pointer text-xs"
                   >
                     <option value="featured" className="bg-neutral-900 text-white">
-                      Featured & Bestsellers
+                      Featured &amp; Bestsellers
                     </option>
                     <option value="price-low" className="bg-neutral-900 text-white">
                       Price: Low to High (৳)
@@ -2773,7 +2771,7 @@ export default function App() {
 
       {!isAdminLoggedIn && (
         <div
-          className={`fixed left-3 z-40 ${
+          className={`fixed left-3 z-40 flex items-center gap-2 ${
             isMobile ? 'bottom-16' : 'bottom-3'
           }`}
         >
@@ -2784,12 +2782,21 @@ export default function App() {
           >
             Privacy Policy
           </a>
+          <button
+            type="button"
+            id="floating-admin-panel-btn"
+            onClick={openPrivateOwnerEntrance}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 hover:text-amber-200 bg-neutral-900/90 border border-amber-500/30 px-2.5 py-1 rounded shadow cursor-pointer"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+            Admin Panel
+          </button>
         </div>
       )}
 
       {isAdminLoggedIn && (
         <div
-          className={`vibe-detent fixed left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl backdrop-blur-md ${
+          className={`vibe-detent fixed left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900/95 border border-amber-500/50 shadow-2xl ${
             isMobile ? 'bottom-20' : 'bottom-5'
           }`}
         >
@@ -2847,6 +2854,17 @@ export default function App() {
         isMobile={isMobile}
       />
 
+      {/* Quick View Modal mounts immediately without Suspense blanking */}
+      {quickViewProduct && (
+        <ProductQuickViewModal
+          product={quickViewProduct}
+          onClose={() => setQuickViewProduct(null)}
+          onAddToCart={handleAddToCart}
+          whatsAppNumber={layoutConfig.store.whatsAppNumber}
+          storeName={layoutConfig.store.name}
+        />
+      )}
+
       <Suspense fallback={null}>
         {shouldMountChatbot && (
           <VapeAIChatbot products={products} storeName={layoutConfig.store.name} />
@@ -2869,16 +2887,6 @@ export default function App() {
             onOrderViaWhatsApp={handleOrderViaWhatsApp}
             freeDeliveryThreshold={layoutConfig.delivery.freeDeliveryThreshold}
             insideDhakaFee={layoutConfig.delivery.insideDhakaFee}
-          />
-        )}
-
-        {quickViewProduct && (
-          <ProductQuickViewModal
-            product={quickViewProduct}
-            onClose={() => setQuickViewProduct(null)}
-            onAddToCart={handleAddToCart}
-            whatsAppNumber={layoutConfig.store.whatsAppNumber}
-            storeName={layoutConfig.store.name}
           />
         )}
 
