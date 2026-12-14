@@ -1,3 +1,4 @@
+import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import { FloatingReviewButton } from './components/FloatingReviewButton';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
