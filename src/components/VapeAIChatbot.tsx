@@ -91,13 +91,13 @@ export const VapeAIChatbot: React.FC<VapeAIChatbotProps> = ({
       id="ai-finder-floating-wrapper"
       style={{
         position: 'fixed',
-        bottom: '24px',
-        left: '24px',
+        bottom: '136px',
+        right: '24px',
         zIndex: 99985,
         opacity: 1,
         filter: 'none'
       }}
-      className="flex flex-col items-start gap-2.5"
+      className="flex flex-col items-end gap-2.5"
     >
       {isOpen && (
         <div
