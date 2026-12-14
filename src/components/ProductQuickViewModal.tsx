@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Star,
@@ -110,7 +111,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
     };
   }, []);
 
-  if (!product) return null;
+  if (!product || typeof document === 'undefined') return null;
 
   const selectedColorStock =
     selectedColor && product.colorStock && typeof product.colorStock[selectedColor] === 'number'
@@ -147,7 +148,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
     closeTimerRef.current = window.setTimeout(() => {
       setIsAdded(false);
       onClose();
-    }, 600);
+    }, 500);
   };
 
   const handleWhatsAppOrder = () => {
@@ -168,7 +169,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   const currentImg = allImages[activeImageIndex] || product.image || FALLBACK_PRODUCT_IMAGE;
   const displayPrice = Number(product.price) || 0;
 
-  return (
+  return createPortal(
     <div
       id="quick-view-backdrop"
       role="dialog"
@@ -177,23 +178,30 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
       onClick={onClose}
       style={{
         position: 'fixed',
-        top: 0,
-        left: 0,
+        inset: 0,
         width: '100vw',
         height: '100dvh',
-        zIndex: 9999,
-        filter: 'none',
-        backdropFilter: 'none'
+        zIndex: 99999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '12px',
+        backgroundColor: 'rgba(0, 0, 0, 0.85)',
+        backdropFilter: 'none',
+        filter: 'none'
       }}
-      className="flex items-center justify-center p-3 sm:p-5 bg-black/85 overflow-y-auto"
     >
       <div
         id="quick-view-modal"
         onClick={(e) => e.stopPropagation()}
-        style={{ opacity: 1, filter: 'none', transform: 'none' }}
-        className="relative w-full max-w-4xl max-h-[88dvh] bg-neutral-900 border border-amber-500/35 rounded-2xl shadow-2xl overflow-hidden text-neutral-100 flex flex-col"
+        style={{
+          opacity: 1,
+          filter: 'none',
+          transform: 'none',
+          maxHeight: '88dvh'
+        }}
+        className="relative w-full max-w-4xl bg-neutral-900 border border-amber-500/40 rounded-2xl shadow-2xl overflow-hidden text-neutral-100 flex flex-col"
       >
-        {/* Top Header Bar */}
         <div className="flex items-center justify-between px-4 py-3 bg-neutral-950 border-b border-neutral-800 flex-shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-amber-500 text-black flex-shrink-0">
@@ -213,9 +221,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
           </button>
         </div>
 
-        {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-2">
-          {/* Left Image Column */}
+        <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 md:grid-cols-2">
           <div className="relative bg-neutral-950 flex flex-col items-center justify-center p-4 sm:p-6 border-b md:border-b-0 md:border-r border-neutral-800 gap-3">
             <div className="w-full flex items-center justify-between text-xs">
               {!product.inStock ? (
@@ -239,7 +245,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
               )}
             </div>
 
-            <div className="w-full h-56 sm:h-68 md:h-72 rounded-xl bg-white/95 p-3 flex items-center justify-center overflow-hidden">
+            <div className="w-full h-56 sm:h-64 md:h-72 rounded-xl bg-white/95 p-3 flex items-center justify-center overflow-hidden">
               <img
                 src={currentImg}
                 alt={selectedColor ? `${product.name} - ${selectedColor}` : product.name}
@@ -273,7 +279,6 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
             )}
           </div>
 
-          {/* Right Details Column */}
           <div className="p-4 sm:p-6 flex flex-col justify-between space-y-5">
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-xs text-amber-500 font-semibold uppercase tracking-wider">
@@ -572,6 +577,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
