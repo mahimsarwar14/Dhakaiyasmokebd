@@ -1119,12 +1119,11 @@ const getDraftStorageKey = (product: Product | null) =>
 
 async function resolveUploadedImage(file: File): Promise<string> {
   try {
-    const dataUrl = await compressImageFileToDataUrl(file, {
+    return await compressImageFileToDataUrl(file, {
       maxWidth: 900,
       maxHeight: 900,
       quality: 0.8
     });
-    return dataUrl;
   } catch {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -1479,7 +1478,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
         }
       }
     } catch {
-      // Ignore corrupt draft
+      clearDraft();
     }
 
     const timer = window.setTimeout(() => {
@@ -1487,7 +1486,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     }, 100);
 
     return () => window.clearTimeout(timer);
-  }, [isOpen, product, isNew, draftKey, loadBaseFields]);
+  }, [isOpen, product, isNew, draftKey, loadBaseFields, clearDraft]);
 
   useEffect(() => {
     if (!isOpen || isHydratingRef.current) return;
@@ -2618,14 +2617,9 @@ Rules:
   };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-4xl max-h-[94vh] flex flex-col text-white shadow-2xl overflow-hidden"
-      >
+    <div className="w-full">
+      <div className="bg-neutral-900 border-2 border-amber-500/40 rounded-2xl w-full flex flex-col text-white shadow-2xl overflow-hidden">
+        {/* Panel Header */}
         <div className="bg-neutral-950 px-5 py-4 border-b border-neutral-800 flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -2704,7 +2698,7 @@ Rules:
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
+        <form onSubmit={handleSubmit} className="p-5 space-y-6 text-xs">
           {restoredDraftTime && (
             <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200">
               <div className="flex items-center gap-2">
