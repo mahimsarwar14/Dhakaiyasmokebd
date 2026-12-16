@@ -6,6 +6,7 @@ import { Product } from '../types';
 interface VapeAIChatbotProps {
   products?: Product[];
   storeName?: string;
+  isMobile?: boolean;
 }
 
 interface ChatMessage {
@@ -16,10 +17,14 @@ interface ChatMessage {
 
 export const VapeAIChatbot: React.FC<VapeAIChatbotProps> = ({
   products = [],
-  storeName = 'Dhakaiya Smoke'
+  storeName = 'Dhakaiya Smoke',
+  isMobile
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [detectedMobile, setDetectedMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 767 : false
+  );
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -30,12 +35,21 @@ export const VapeAIChatbot: React.FC<VapeAIChatbotProps> = ({
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (typeof isMobile === 'boolean') return;
+    const onResize = () => setDetectedMobile(window.innerWidth <= 767);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, [isMobile]);
+
+  useEffect(() => {
     if (isOpen) {
       endRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isOpen]);
 
   if (typeof document === 'undefined') return null;
+
+  const mobileView = typeof isMobile === 'boolean' ? isMobile : detectedMobile;
 
   const findMatchingReply = (query: string): string => {
     const q = query.trim().toLowerCase();
@@ -91,8 +105,9 @@ export const VapeAIChatbot: React.FC<VapeAIChatbotProps> = ({
       id="ai-finder-floating-wrapper"
       style={{
         position: 'fixed',
-        bottom: '136px',
-        right: '24px',
+        bottom: mobileView ? '148px' : '136px',
+        right: mobileView ? '16px' : '24px',
+        maxWidth: mobileView ? 'calc(100vw - 32px)' : undefined,
         zIndex: 99985,
         opacity: 1,
         filter: 'none'
@@ -104,8 +119,12 @@ export const VapeAIChatbot: React.FC<VapeAIChatbotProps> = ({
           id="ai-finder-window"
           role="dialog"
           aria-label="AI Vape Finder"
-          style={{ opacity: 1, filter: 'none', maxHeight: '70dvh' }}
-          className="w-80 sm:w-96 rounded-2xl bg-neutral-900 border border-amber-500/40 shadow-2xl overflow-hidden text-neutral-100 flex flex-col"
+          style={{
+            opacity: 1,
+            filter: 'none',
+            maxHeight: mobileView ? '60dvh' : '70dvh'
+          }}
+          className="w-[min(20rem,calc(100vw-2rem))] sm:w-96 rounded-2xl bg-neutral-900 border border-amber-500/40 shadow-2xl overflow-hidden text-neutral-100 flex flex-col"
         >
           <div className="px-4 py-3 bg-neutral-950 border-b border-neutral-800 flex items-center justify-between flex-shrink-0">
             <div className="flex items-center gap-2">
@@ -154,7 +173,7 @@ export const VapeAIChatbot: React.FC<VapeAIChatbotProps> = ({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Search tobacco, mango ice, caliburn..."
-              className="flex-1 bg-neutral-900 border border-neutral-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none"
+              className="flex-1 min-w-0 bg-neutral-900 border border-neutral-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none"
             />
             <button
               type="submit"
@@ -172,10 +191,10 @@ export const VapeAIChatbot: React.FC<VapeAIChatbotProps> = ({
         id="ai-finder-toggle-btn"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label="Toggle AI Product Finder"
-        className="h-11 px-4 rounded-full bg-neutral-900 hover:bg-neutral-800 text-amber-300 border border-amber-500/40 shadow-2xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
+        className="h-10 sm:h-11 px-3 sm:px-4 rounded-full bg-neutral-900 hover:bg-neutral-800 text-amber-300 border border-amber-500/40 shadow-2xl text-xs font-extrabold flex items-center gap-1.5 sm:gap-2 cursor-pointer transition-transform active:scale-95 max-w-full"
       >
-        <Sparkles className="w-4 h-4 text-amber-400" aria-hidden="true" />
-        <span>AI Finder</span>
+        <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 flex-shrink-0" aria-hidden="true" />
+        <span className="truncate">AI Finder</span>
       </button>
     </div>,
     document.body
