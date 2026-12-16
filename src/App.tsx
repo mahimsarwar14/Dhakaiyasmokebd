@@ -288,7 +288,7 @@ export default function App() {
     () => Boolean(isOwnerAccessRoute() && !isOwnerSessionActive())
   );
 
-  const [shouldMountChatbot, setShouldMountChatbot] = useState<boolean>(false);
+  const [shouldMountChatbot] = useState<boolean>(true);
 
   const [activeCategory, setActiveCategory] = useState<ProductCategory>(() =>
     isOwnerAccessRoute() && isOwnerSessionActive() ? 'admin-pos' : 'all'
@@ -382,16 +382,6 @@ export default function App() {
     setIsPrivacyPage(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  useEffect(() => {
-    const enableChat = () => setShouldMountChatbot(true);
-    window.addEventListener('pointerdown', enableChat, { once: true, passive: true });
-    window.addEventListener('scroll', enableChat, { once: true, passive: true });
-    return () => {
-      window.removeEventListener('pointerdown', enableChat);
-      window.removeEventListener('scroll', enableChat);
-    };
-  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -2789,7 +2779,7 @@ export default function App() {
             id="owner-preview-floating-bar"
             style={{
               position: 'fixed',
-              bottom: isMobile ? '88px' : '20px',
+              bottom: isMobile ? '76px' : '20px',
               left: isMobile ? '12px' : '20px',
               zIndex: 99985,
               opacity: 1,
@@ -2847,16 +2837,8 @@ export default function App() {
       <FloatingWhatsApp
         config={layoutConfig.floatingWhatsApp}
         phone={layoutConfig.store?.whatsAppNumber || '8801810955688'}
-        mobileBottomPx={
-          isMobile
-            ? Math.max(88, activeVisualTweaks.whatsAppBottomMobilePx ?? 88)
-            : activeVisualTweaks.whatsAppBottomMobilePx
-        }
-        mobileRightPx={
-          isMobile
-            ? Math.max(16, activeVisualTweaks.whatsAppRightMobilePx ?? 16)
-            : activeVisualTweaks.whatsAppRightMobilePx
-        }
+        mobileBottomPx={isMobile ? 76 : activeVisualTweaks.whatsAppBottomMobilePx}
+        mobileRightPx={isMobile ? 16 : activeVisualTweaks.whatsAppRightMobilePx}
         scale={activeVisualTweaks.whatsAppScale}
         isMobile={isMobile}
       />
@@ -2912,6 +2894,7 @@ export default function App() {
           <VapeAIChatbot
             products={products}
             storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
+            isMobile={isMobile}
           />
         )}
 
