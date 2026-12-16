@@ -36,13 +36,21 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   if (config?.enabled === false || typeof document === 'undefined') return null;
 
   const cleanPhone = (phone || '8801810955688').replace(/\D/g, '');
-  const bottomValue = isMobile
-    ? `${typeof mobileBottomPx === 'number' ? mobileBottomPx : 84}px`
-    : '24px';
-  const rightValue = isMobile
-    ? `${typeof mobileRightPx === 'number' ? mobileRightPx : 16}px`
-    : '24px';
-  const safeScale = typeof scale === 'number' && Number.isFinite(scale) && scale > 0 ? scale : 1;
+  const safeMobileBottom =
+    typeof mobileBottomPx === 'number' && Number.isFinite(mobileBottomPx)
+      ? Math.max(88, mobileBottomPx)
+      : 88;
+  const safeMobileRight =
+    typeof mobileRightPx === 'number' && Number.isFinite(mobileRightPx)
+      ? Math.max(16, mobileRightPx)
+      : 16;
+
+  const bottomValue = isMobile ? `${safeMobileBottom}px` : '24px';
+  const rightValue = isMobile ? `${safeMobileRight}px` : '24px';
+  const safeScale =
+    !isMobile && typeof scale === 'number' && Number.isFinite(scale) && scale > 0
+      ? scale
+      : 1;
 
   const quickMessages = [
     'Hi! Is this item available for same-day delivery in Dhaka?',
@@ -66,6 +74,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
         position: 'fixed',
         bottom: bottomValue,
         right: rightValue,
+        maxWidth: isMobile ? `calc(100vw - ${safeMobileRight * 2}px)` : undefined,
         zIndex: 99980,
         transform: safeScale !== 1 ? `scale(${safeScale})` : 'none',
         transformOrigin: 'bottom right'
@@ -78,7 +87,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
           role="dialog"
           aria-label="WhatsApp Quick Support"
           style={{ opacity: 1, filter: 'none' }}
-          className="w-80 sm:w-88 rounded-2xl bg-neutral-900 border border-emerald-500/40 shadow-2xl overflow-hidden text-neutral-100"
+          className="w-[min(20rem,calc(100vw-2rem))] sm:w-88 rounded-2xl bg-neutral-900 border border-emerald-500/40 shadow-2xl overflow-hidden text-neutral-100"
         >
           <div className="px-4 py-3 bg-neutral-950 border-b border-neutral-800 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -136,7 +145,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Type your message..."
-                className="flex-1 bg-neutral-950 border border-neutral-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none"
+                className="flex-1 min-w-0 bg-neutral-950 border border-neutral-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none"
               />
               <button
                 type="submit"
@@ -155,7 +164,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
         id="floating-whatsapp-btn"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label="Chat on WhatsApp"
-        className="h-12 px-4 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-black font-black text-xs shadow-2xl shadow-emerald-600/30 flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
+        className="h-12 px-3.5 sm:px-4 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-black font-black text-xs shadow-2xl shadow-emerald-600/30 flex items-center gap-2 cursor-pointer transition-transform active:scale-95 max-w-full"
       >
         {isOpen ? (
           <X className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
