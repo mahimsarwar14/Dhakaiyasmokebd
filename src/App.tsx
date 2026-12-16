@@ -2198,11 +2198,17 @@ export default function App() {
   const CatalogHeadingTag = isHeroVisible ? 'h2' : 'h1';
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black">
+    <div
+      className={`min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black ${
+        isMobile ? 'overflow-x-clip pb-20' : ''
+      }`}
+    >
       {toastMessage && (
         <div
           role="status"
-          className="vibe-detent fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-neutral-900 border border-amber-500/40 text-amber-300 text-xs font-semibold shadow-2xl flex items-center gap-2 max-w-[90vw]"
+          className={`vibe-detent fixed left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-neutral-900 border border-amber-500/40 text-amber-300 text-xs font-semibold shadow-2xl flex items-center gap-2 max-w-[90vw] ${
+            isMobile ? 'bottom-28' : 'bottom-24'
+          }`}
         >
           <span>{toastMessage}</span>
           <button
@@ -2783,7 +2789,7 @@ export default function App() {
             id="owner-preview-floating-bar"
             style={{
               position: 'fixed',
-              bottom: isMobile ? '84px' : '20px',
+              bottom: isMobile ? '88px' : '20px',
               left: isMobile ? '12px' : '20px',
               zIndex: 99985,
               opacity: 1,
@@ -2841,8 +2847,16 @@ export default function App() {
       <FloatingWhatsApp
         config={layoutConfig.floatingWhatsApp}
         phone={layoutConfig.store?.whatsAppNumber || '8801810955688'}
-        mobileBottomPx={activeVisualTweaks.whatsAppBottomMobilePx}
-        mobileRightPx={activeVisualTweaks.whatsAppRightMobilePx}
+        mobileBottomPx={
+          isMobile
+            ? Math.max(88, activeVisualTweaks.whatsAppBottomMobilePx ?? 88)
+            : activeVisualTweaks.whatsAppBottomMobilePx
+        }
+        mobileRightPx={
+          isMobile
+            ? Math.max(16, activeVisualTweaks.whatsAppRightMobilePx ?? 16)
+            : activeVisualTweaks.whatsAppRightMobilePx
+        }
         scale={activeVisualTweaks.whatsAppScale}
         isMobile={isMobile}
       />
