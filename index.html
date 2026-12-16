@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" style="background-color:#09090b;color:#f5f5f5">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -14,6 +14,10 @@
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://dhakaiyasmokebd.com/" />
     <link rel="icon" href="/favicon.ico" />
+
+    <!-- Preload Above-the-Fold Brand & Hero Assets -->
+    <link rel="preload" as="image" href="/logo.png" fetchpriority="high" />
+    <link rel="preload" as="image" href="/hero-device.png" fetchpriority="high" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -35,10 +39,14 @@
     />
     <meta name="twitter:image" content="https://dhakaiyasmokebd.com/hero-device.png" />
 
-    <!-- Performance: Preconnect Origins -->
+    <!-- Performance: Preconnect & DNS Prefetch Origins -->
     <link rel="preconnect" href="https://vnnbuifessrhgbndrulk.supabase.co" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+    <link rel="dns-prefetch" href="https://www.clarity.ms" />
 
     <!-- Non-render-blocking Google Fonts -->
     <link
@@ -80,21 +88,26 @@
           window.addEventListener(evt, loadAnalytics, { once: true, passive: true });
         });
         window.addEventListener('load', function () {
-          setTimeout(loadAnalytics, 1800);
+          setTimeout(loadAnalytics, 2200);
         });
       })();
     </script>
 
-    <!-- Microsoft Clarity (Deferred until window load for faster mobile LCP) -->
+    <!-- Microsoft Clarity (Deferred until idle/load for faster mobile LCP) -->
     <script type="text/javascript">
       window.addEventListener('load', function () {
-        setTimeout(function () {
+        var runClarity = function () {
           (function(c,l,a,r,i,t,y){
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
             t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
             y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
           })(window, document, "clarity", "script", "zr3vmb03gp");
-        }, 1200);
+        };
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(runClarity, { timeout: 2500 });
+        } else {
+          setTimeout(runClarity, 1500);
+        }
       });
     </script>
 
@@ -128,7 +141,7 @@
       }
     </script>
   </head>
-  <body>
+  <body style="margin:0;background-color:#09090b;color:#f5f5f5">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
