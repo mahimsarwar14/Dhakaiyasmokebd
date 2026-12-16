@@ -9,6 +9,7 @@ html[data-device='mobile'] body {
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
   padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  overflow-x: clip;
 }
 
 /* Prevent iOS/Android from auto-zooming when tapping inputs */
@@ -22,6 +23,15 @@ html[data-device='mobile'] textarea {
 html[data-device='mobile'] button,
 html[data-device='mobile'] a {
   touch-action: manipulation;
+}
+
+/* Keep mobile floating controls inside right viewport edge & above bottom nav */
+html[data-device='mobile'] #floating-whatsapp-wrapper,
+html[data-device='mobile'] #ai-finder-floating-wrapper,
+html[data-device='mobile'] #floating-review-btn {
+  right: 16px !important;
+  max-width: calc(100vw - 32px) !important;
+  box-sizing: border-box;
 }
 
 /* Hide desktop scrollbars on mobile horizontal rails */
