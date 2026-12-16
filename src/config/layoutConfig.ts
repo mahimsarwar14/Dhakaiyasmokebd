@@ -95,7 +95,7 @@ export const DEFAULT_VISUAL_TWEAKS: VisualTweaksConfig = {
   headingLetterSpacing: 0,
   cardRadiusPx: 16,
   gridGapPx: 20,
-  whatsAppBottomMobilePx: 144,
+  whatsAppBottomMobilePx: 88,
   whatsAppRightMobilePx: 16,
   whatsAppScale: 1,
   customCss: '',
