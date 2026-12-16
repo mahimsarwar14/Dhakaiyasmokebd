@@ -59,6 +59,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
       <button
         type="button"
+        id="mobile-bottom-account-btn"
         onClick={onOpenAccount}
         className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold text-neutral-400 active:text-amber-400 cursor-pointer"
       >
