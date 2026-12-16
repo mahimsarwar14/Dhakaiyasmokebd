@@ -21,8 +21,7 @@ import {
   Search,
   CopyPlus,
   ListPlus,
-  Loader2,
-  ScanEye
+  Loader2
 } from 'lucide-react';
 import { Product, NicotineStrength, FlavorProfile } from '../../types';
 import { compressImageFileToDataUrl, isValidImageSource } from '../../utils/imageUpload';
@@ -106,7 +105,6 @@ interface BulkProductRow {
   profileManuallySet?: boolean;
   flavorNotesOverride: string;
   skuOverride: string;
-  isScanningPhoto?: boolean;
 }
 
 const createEmptyBulkRow = (overrides?: Partial<BulkProductRow>): BulkProductRow => ({
@@ -120,7 +118,6 @@ const createEmptyBulkRow = (overrides?: Partial<BulkProductRow>): BulkProductRow
   profileManuallySet: false,
   flavorNotesOverride: '',
   skuOverride: '',
-  isScanningPhoto: false,
   ...overrides
 });
 
@@ -184,7 +181,7 @@ const normalizeFlavorProfile = (fp?: FlavorProfile): FlavorProfile => {
   return LEGACY_FLAVOR_MAP[fp] || fp;
 };
 
-// ==================== AI FLAVOR PROFILE & NOTES AUTO-DETECTION ====================
+// ==================== FLAVOR PROFILE & NOTES DETECTION FROM TEXT ====================
 const ICE_KEYWORDS =
   /\b(ice|iced|icy|freeze|frozen|frost|chill|chilled|cool|coolada|koolada|arctic|polar|glacial|subzero|snow|slush|lush ice|menthol|mint)\b/i;
 const TOBACCO_KEYWORDS =
@@ -310,46 +307,6 @@ const detectFlavorNotesFromName = (flavorName: string): string => {
   }
 
   return found.slice(0, 4).join(', ');
-};
-
-// ==================== AI PHOTO FLAVOR NAME DETECTION ====================
-const detectFlavorNameFromPhotoAI = async (
-  imageSource: string,
-  category: Product['category'],
-  brandHint: string
-): Promise<string | null> => {
-  if (!imageSource) return null;
-  try {
-    const res = await fetch('/api/ai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mode: 'admin-helper',
-        storeName: 'Dhakaiya Smoke',
-        image: imageSource,
-        adminPrompt: `Read the label in this vape product photo (Category: ${category}${
-          brandHint ? `, Brand: ${brandHint}` : ''
-        }). Return ONLY the exact flavor name or model name printed on the bottle/box. Do NOT include the brand name, ml size, puff count, or nicotine mg. If you cannot clearly read the label, return NONE.`
-      })
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { reply?: string };
-    const cleaned = (data.reply || '')
-      .replace(/^["'`]+|["'`]+$/g, '')
-      .replace(/\r?\n.*$/s, '')
-      .trim();
-    if (
-      !cleaned ||
-      cleaned.toUpperCase() === 'NONE' ||
-      cleaned.length > 70 ||
-      /cannot|sorry|unable|no image/i.test(cleaned)
-    ) {
-      return null;
-    }
-    return cleaned;
-  } catch {
-    return null;
-  }
 };
 
 const QUICK_FLAVOR_NOTES = [
@@ -1182,7 +1139,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [galleryUrlInput, setGalleryUrlInput] = useState<string>('');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
-  const [isScanningMainPhoto, setIsScanningMainPhoto] = useState(false);
   const [photoStatus, setPhotoStatus] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [isDraggingPhoto, setIsDraggingPhoto] = useState(false);
@@ -1408,7 +1364,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
               draft.bulkRows.map((r) => ({
                 ...createEmptyBulkRow(),
                 ...r,
-                isScanningPhoto: false,
                 strengthStock:
                   r.strengthStock && typeof r.strengthStock === 'object' ? r.strengthStock : {}
               }))
@@ -1517,7 +1472,6 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       const now = new Date();
       const safeBulkRows = bulkRows.map((r) => ({
         ...r,
-        isScanningPhoto: false,
         image: sanitizeForDraftStorage(r.image)
       }));
       const safeColorImagesMap: Record<string, string> = {};
@@ -2054,35 +2008,6 @@ Rules:
     );
   };
 
-  const handleScanBulkRowPhoto = async (rowId: string, imageSource: string, fallbackName = '') => {
-    if (!imageSource) return;
-    handleUpdateBulkRow(rowId, { isScanningPhoto: true });
-    const aiName = await detectFlavorNameFromPhotoAI(imageSource, category, brand);
-    setBulkRows((prev) =>
-      prev.map((r) => {
-        if (r.rowId !== rowId) return r;
-        const chosenName = aiName || r.variantName.trim() || fallbackName;
-        const autoProfile =
-          isLiquidCategory && !r.profileManuallySet && chosenName.trim().length >= 3
-            ? detectFlavorProfileFromName(chosenName)
-            : r.flavorProfileOverride;
-        const autoNotes =
-          isLiquidCategory && chosenName.trim().length >= 3
-            ? detectFlavorNotesFromName(chosenName)
-            : r.flavorNotesOverride;
-        return {
-          ...r,
-          isScanningPhoto: false,
-          variantName: chosenName,
-          flavorProfileOverride: autoProfile,
-          flavorNotesOverride: autoNotes,
-          profileAutoDetected:
-            isLiquidCategory && !r.profileManuallySet && chosenName.trim().length >= 3
-        };
-      })
-    );
-  };
-
   const handleRemoveBulkRow = (rowId: string) => {
     setBulkRows((prev) => {
       const next = prev.filter((r) => r.rowId !== rowId);
@@ -2096,10 +2021,18 @@ Rules:
     try {
       const url = await resolveUploadedImage(file);
       const fallbackName = cleanFilenameToProductName(file.name);
-      handleUpdateBulkRow(rowId, { image: url });
-      setPhotoStatus('Row photo uploaded — scanning label with AI...');
-      await handleScanBulkRowPhoto(rowId, url, fallbackName);
-      setPhotoStatus('Row photo ready & scanned!');
+      setBulkRows((prev) =>
+        prev.map((r) => {
+          if (r.rowId !== rowId) return r;
+          const nextName = r.variantName.trim() || fallbackName;
+          return {
+            ...r,
+            image: url,
+            variantName: nextName
+          };
+        })
+      );
+      setPhotoStatus('Row photo uploaded.');
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload row photo.');
     } finally {
@@ -2120,15 +2053,7 @@ Rules:
         createdRows.push(
           createEmptyBulkRow({
             variantName: fallbackName,
-            image: url,
-            isScanningPhoto: true,
-            ...(isLiquidCategory && fallbackName.length >= 3
-              ? {
-                  flavorProfileOverride: detectFlavorProfileFromName(fallbackName),
-                  flavorNotesOverride: detectFlavorNotesFromName(fallbackName),
-                  profileAutoDetected: true
-                }
-              : {})
+            image: url
           })
         );
       }
@@ -2137,13 +2062,7 @@ Rules:
         const existingFilled = prev.filter((r) => r.variantName.trim() || r.image.trim());
         return [...existingFilled, ...createdRows];
       });
-      setPhotoStatus(`Uploaded ${createdRows.length} photo(s) — scanning labels with AI...`);
-
-      for (const row of createdRows) {
-        await handleScanBulkRowPhoto(row.rowId, row.image, row.variantName);
-        await new Promise((resolve) => window.setTimeout(resolve, 600));
-      }
-      setPhotoStatus(`Uploaded & scanned ${createdRows.length} photo(s)!`);
+      setPhotoStatus(`Uploaded ${createdRows.length} photo(s).`);
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload bulk photos.');
     } finally {
@@ -2220,30 +2139,6 @@ Rules:
   const selectedCompatibleSeries = parseCommaList(compatibleSeriesText);
   const selectedCompatibleDevices = parseCommaList(compatibleDevicesText);
 
-  const handleScanMainPhotoAI = async (imageSource: string, fallbackFilename = '') => {
-    if (!imageSource || imageSource === DEFAULT_PLACEHOLDER_IMAGE) return;
-    setIsScanningMainPhoto(true);
-    try {
-      const detected = await detectFlavorNameFromPhotoAI(imageSource, category, brand);
-      const finalName = detected || (!name.trim() ? fallbackFilename : '');
-      if (finalName) {
-        setName(finalName);
-        if (isLiquidCategory) {
-          setFlavorProfile(detectFlavorProfileFromName(finalName));
-          const notes = detectFlavorNotesFromName(finalName);
-          if (notes) setFlavorNotesText(notes);
-        }
-        setPhotoStatus(
-          detected
-            ? `AI detected "${detected}" from photo!`
-            : `Auto-filled "${finalName}" from filename.`
-        );
-      }
-    } finally {
-      setIsScanningMainPhoto(false);
-    }
-  };
-
   const handleMainPhotoUpload = async (file: File) => {
     setPhotoError(null);
     setPhotoStatus(null);
@@ -2252,8 +2147,7 @@ Rules:
       const url = await resolveUploadedImage(file);
       setMainImage(url);
       setImageUrlInput(url.startsWith('data:') ? '' : url);
-      setPhotoStatus('Photo uploaded — scanning label with AI...');
-      await handleScanMainPhotoAI(url, cleanFilenameToProductName(file.name));
+      setPhotoStatus('Main photo uploaded.');
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload photo.');
     } finally {
@@ -2792,27 +2686,12 @@ Rules:
                         Change Main Photo
                       </button>
                       <span className="text-[10px] text-neutral-300">
-                        Drag & drop PNG / JPG / WebP here
+                        Drag &amp; drop PNG / JPG / WebP here
                       </span>
                     </div>
                     <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/75 border border-amber-500/40 text-amber-300 font-bold text-[10px]">
                       Main Photo
                     </span>
-                    {mainImage !== DEFAULT_PLACEHOLDER_IMAGE && (
-                      <button
-                        type="button"
-                        disabled={isScanningMainPhoto}
-                        onClick={() => void handleScanMainPhotoAI(mainImage)}
-                        className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/80 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/50 font-bold text-[10px] flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                      >
-                        {isScanningMainPhoto ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <ScanEye className="w-3 h-3" />
-                        )}
-                        {isScanningMainPhoto ? 'Scanning...' : 'AI Scan Label'}
-                      </button>
-                    )}
                   </div>
 
                   <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
@@ -2998,7 +2877,7 @@ Rules:
                     <option value="freebase">Freebase</option>
                     <option value="device">Devices</option>
                     <option value="disposable">Disposables</option>
-                    <option value="coils-cartridge">Coils & Cartridge</option>
+                    <option value="coils-cartridge">Coils &amp; Cartridge</option>
                     <option value="cotton">Cotton</option>
                   </select>
                 </div>
@@ -3335,8 +3214,8 @@ Rules:
                   </h4>
                   <p className="text-[11px] text-neutral-400 mt-0.5">
                     {isLiquidCategory
-                      ? 'Every row uses Default Price & Cost above. Uploading a photo auto-scans the flavor name, profile & notes — enter Qty by mg.'
-                      : 'Every row uses Default Price & Cost above. Uploading a photo auto-scans the model name.'}
+                      ? 'Every row uses Default Price & Cost above. Enter flavor names & optional photos — enter Qty by mg.'
+                      : 'Every row uses Default Price & Cost above. Enter model names & optional photos.'}
                   </p>
                 </div>
 
@@ -3348,7 +3227,7 @@ Rules:
                       className="px-3 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-amber-500/40 text-amber-300 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      AI Detect Profiles & Notes
+                      AI Detect Profiles &amp; Notes
                     </button>
                   )}
                   <button
@@ -3358,7 +3237,7 @@ Rules:
                     className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Upload className="w-3.5 h-3.5" />
-                    Bulk Upload Photos (AI Auto-Creates Rows)
+                    Bulk Upload Photos
                   </button>
                   <input
                     ref={bulkPhotosInputRef}
@@ -3429,11 +3308,7 @@ Rules:
                             onChange={(e) =>
                               handleBulkVariantNameChange(row.rowId, e.target.value)
                             }
-                            placeholder={
-                              row.isScanningPhoto
-                                ? 'AI scanning flavor name from photo...'
-                                : 'Flavor or Model Name (e.g. Mango Freeze)'
-                            }
+                            placeholder="Flavor or Model Name (e.g. Mango Freeze)"
                             className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500"
                           />
                           {bulkSeriesPrefix.trim() && previewFullName && (
@@ -3442,23 +3317,6 @@ Rules:
                             </span>
                           )}
                         </div>
-
-                        {row.image && (
-                          <button
-                            type="button"
-                            disabled={row.isScanningPhoto}
-                            onClick={() => void handleScanBulkRowPhoto(row.rowId, row.image)}
-                            title="AI scan flavor name from this photo"
-                            className="px-2 py-2 rounded-lg bg-neutral-950 hover:bg-amber-500/20 border border-neutral-800 hover:border-amber-500/40 text-amber-300 font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap disabled:opacity-50"
-                          >
-                            {row.isScanningPhoto ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <ScanEye className="w-3.5 h-3.5" />
-                            )}
-                            <span className="hidden sm:inline">AI Scan</span>
-                          </button>
-                        )}
 
                         <label className="px-2.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap">
                           <Upload className="w-3.5 h-3.5" />
@@ -3562,7 +3420,7 @@ Rules:
                                 flavorNotesOverride: e.target.value
                               })
                             }
-                            placeholder="Flavor notes (auto-detected by AI, e.g. Mango, Cool Menthol)"
+                            placeholder="Flavor notes (e.g. Mango, Cool Menthol)"
                             className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-[11px] text-amber-200/90 placeholder-neutral-600 focus:outline-none focus:border-amber-500"
                           />
                         </div>
@@ -4192,7 +4050,7 @@ Rules:
                 {editorMode === 'single' && selectedColors.length > 0 && (
                   <div className="sm:col-span-2 p-3 rounded-xl bg-neutral-900/90 border border-neutral-800 space-y-2.5">
                     <label className="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">
-                      Color Stock & Photos (Enter 0 in Stock for out-of-stock colors)
+                      Color Stock &amp; Photos (Enter 0 in Stock for out-of-stock colors)
                     </label>
                     <div className="space-y-2">
                       {selectedColors.map((color) => {
