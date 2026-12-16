@@ -38,8 +38,8 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
   const cleanPhone = (phone || '8801810955688').replace(/\D/g, '');
   const safeMobileBottom =
     typeof mobileBottomPx === 'number' && Number.isFinite(mobileBottomPx)
-      ? Math.max(88, mobileBottomPx)
-      : 88;
+      ? Math.max(74, mobileBottomPx)
+      : 76;
   const safeMobileRight =
     typeof mobileRightPx === 'number' && Number.isFinite(mobileRightPx)
       ? Math.max(16, mobileRightPx)
