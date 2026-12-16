@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   User,
@@ -79,7 +80,7 @@ export const CustomerAccountModal: React.FC<CustomerAccountModalProps> = ({
     }
   }, [isOpen, currentCustomer]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const customerOrders = currentCustomer
     ? orders.filter((o) => {
@@ -173,9 +174,10 @@ export const CustomerAccountModal: React.FC<CustomerAccountModalProps> = ({
     onAuthenticated(found, false);
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      style={{ zIndex: 99990 }}
+      className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
@@ -588,7 +590,8 @@ export const CustomerAccountModal: React.FC<CustomerAccountModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
