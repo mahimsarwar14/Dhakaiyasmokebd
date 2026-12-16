@@ -105,7 +105,7 @@ export const VapeAIChatbot: React.FC<VapeAIChatbotProps> = ({
       id="ai-finder-floating-wrapper"
       style={{
         position: 'fixed',
-        bottom: mobileView ? '148px' : '136px',
+        bottom: mobileView ? '152px' : '136px',
         right: mobileView ? '16px' : '24px',
         maxWidth: mobileView ? 'calc(100vw - 32px)' : undefined,
         zIndex: 99985,
@@ -122,9 +122,9 @@ export const VapeAIChatbot: React.FC<VapeAIChatbotProps> = ({
           style={{
             opacity: 1,
             filter: 'none',
-            maxHeight: mobileView ? '60dvh' : '70dvh'
+            maxHeight: mobileView ? 'calc(100dvh - 280px)' : '70dvh'
           }}
-          className="w-[min(20rem,calc(100vw-2rem))] sm:w-96 rounded-2xl bg-neutral-900 border border-amber-500/40 shadow-2xl overflow-hidden text-neutral-100 flex flex-col"
+          className="w-[min(20rem,calc(100vw-2rem))] sm:w-96 rounded-2xl bg-neutral-900 border border-amber-500/40 shadow-2xl overflow-hidden text-neutral-100 flex flex-col mb-1"
         >
           <div className="px-4 py-3 bg-neutral-950 border-b border-neutral-800 flex items-center justify-between flex-shrink-0">
             <div className="flex items-center gap-2">
