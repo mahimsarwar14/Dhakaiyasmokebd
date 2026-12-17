@@ -133,16 +133,21 @@ export const CustomerAccountModal: React.FC<CustomerAccountModalProps> = ({
     }
 
     const nowIso = new Date().toISOString();
+    const trimmedEmail = email.trim() || undefined;
     const newAccount: CustomerAccount = {
       id: `acc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       fullName: fullName.trim(),
       phone: phone.trim(),
-      email: email.trim() || undefined,
+      email: trimmedEmail,
+      primaryChannel: trimmedEmail && !phone.trim() ? 'email' : 'phone',
       cityArea: cityArea.trim() || 'Dhaka',
       address: address.trim(),
       deliveryZone,
       pointsBalance: 0,
+      totalPointsEarned: 0,
+      totalPointsRedeemed: 0,
       pointsHistory: [],
+      verifiedAt: nowIso,
       createdAt: nowIso,
       updatedAt: nowIso
     };
