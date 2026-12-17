@@ -79,15 +79,24 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const payments = paymentConfig || DEFAULT_LAYOUT_CONFIG.payments;
   const delivery = deliveryConfig || DEFAULT_LAYOUT_CONFIG.delivery;
 
-  const insideDhakaFee = Number(delivery.insideDhakaFee ?? DEFAULT_LAYOUT_CONFIG.delivery.insideDhakaFee) || 80;
-  const subDhakaFee = Number(delivery.subDhakaFee ?? DEFAULT_LAYOUT_CONFIG.delivery.subDhakaFee) || 100;
-  const outsideDhakaFee = Number(delivery.outsideDhakaFee ?? DEFAULT_LAYOUT_CONFIG.delivery.outsideDhakaFee) || 130;
-  const outsideDhakaDiscountedFee = Number(
-    delivery.outsideDhakaDiscountedFee ?? DEFAULT_LAYOUT_CONFIG.delivery.outsideDhakaDiscountedFee ?? 0
-  ) || 0;
-  const freeDeliveryThreshold = Number(
-    delivery.freeDeliveryThreshold ?? DEFAULT_LAYOUT_CONFIG.delivery.freeDeliveryThreshold ?? 3000
-  ) || 0;
+  const insideDhakaFee =
+    Number(delivery.insideDhakaFee ?? DEFAULT_LAYOUT_CONFIG.delivery.insideDhakaFee) || 80;
+  const subDhakaFee =
+    Number(delivery.subDhakaFee ?? DEFAULT_LAYOUT_CONFIG.delivery.subDhakaFee) || 100;
+  const outsideDhakaFee =
+    Number(delivery.outsideDhakaFee ?? DEFAULT_LAYOUT_CONFIG.delivery.outsideDhakaFee) || 130;
+  const outsideDhakaDiscountedFee =
+    Number(
+      delivery.outsideDhakaDiscountedFee ??
+        DEFAULT_LAYOUT_CONFIG.delivery.outsideDhakaDiscountedFee ??
+        0
+    ) || 0;
+  const freeDeliveryThreshold =
+    Number(
+      delivery.freeDeliveryThreshold ??
+        DEFAULT_LAYOUT_CONFIG.delivery.freeDeliveryThreshold ??
+        3000
+    ) || 0;
 
   const defaultMethod: 'bkash' | 'bank' | 'cod' = payments.bkashEnabled
     ? 'bkash'
@@ -307,7 +316,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     if (matchingCoupon && matchingCoupon.active && !isCouponExpired(matchingCoupon.expiryDate)) {
       if (!matchingCoupon.minSpend || subtotal >= matchingCoupon.minSpend) {
         if (matchingCoupon.discountType === 'percentage') {
-          const rawDiscount = Math.round((subtotal * (Number(matchingCoupon.discountValue) || 0)) / 100);
+          const rawDiscount = Math.round(
+            (subtotal * (Number(matchingCoupon.discountValue) || 0)) / 100
+          );
           discount = matchingCoupon.maxDiscount
             ? Math.min(rawDiscount, Number(matchingCoupon.maxDiscount) || rawDiscount)
             : rawDiscount;
@@ -420,7 +431,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         maxWidth: 700,
         maxHeight: 700,
         quality: 0.72
-      });
+      } as never);
       setPaymentReceiptImage(compressed);
     } catch (err) {
       setReceiptError(
