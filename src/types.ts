@@ -53,10 +53,10 @@ export interface Product {
   category: 'nicsalts' | 'freebase' | 'device' | 'disposable' | 'coils-cartridge' | 'cotton';
   brand: string;
   price: number;
-  costPrice?: number; // Buying cost for Admin POS profit calculation
-  stockCount?: number; // Current physical stock count in warehouse
-  minStockAlert?: number; // Minimum threshold alert
-  sku?: string; // Inventory SKU / Barcode identifier
+  costPrice?: number;
+  stockCount?: number;
+  minStockAlert?: number;
+  sku?: string;
   originalPrice?: number;
   rating: number;
   reviewCount: number;
@@ -71,36 +71,36 @@ export interface Product {
   // Category-specific properties
   strengthOptions?: NicotineStrength[];
   defaultStrength?: NicotineStrength;
-  strengthStock?: Record<string, number>; // e.g. { '20mg': 5, '50mg': 2 }
-  bottleSize?: string; // e.g. "30ml", "60ml", "100ml"
-  vgPgRatio?: string; // e.g. "50/50", "70/30"
+  strengthStock?: Record<string, number>;
+  bottleSize?: string;
+  vgPgRatio?: string;
   flavorProfile?: FlavorProfile;
   flavorNotes?: string[];
 
   // Device specifics
   deviceType?: 'Pod System' | 'Pod Mod' | 'Box Mod Kit' | 'Starter Kit';
-  batteryCapacity?: string; // e.g. "1000mAh"
-  maxWattage?: string; // e.g. "30W"
-  screenDisplay?: string; // e.g. "0.42 inch OLED"
-  chargingPort?: string; // e.g. "Type-C 2A Fast Charge"
-  compatibleSeries?: string[]; // e.g. ["Caliburn G3 Pods", "Caliburn G2 Coils"]
+  batteryCapacity?: string;
+  maxWattage?: string;
+  screenDisplay?: string;
+  chargingPort?: string;
+  compatibleSeries?: string[];
   colorOptions?: string[];
   colorImages?: Record<string, string>;
   colorStock?: Record<string, number>;
 
   // Disposable specifics
-  puffCount?: number; // e.g. 10000
-  eLiquidCapacity?: string; // e.g. "18ml"
-  coilType?: string; // e.g. "Dual Mesh Coil"
-  nicotinePercentage?: string; // e.g. "5% (50mg)"
+  puffCount?: number;
+  eLiquidCapacity?: string;
+  coilType?: string;
+  nicotinePercentage?: string;
 
   // Coils & Cartridges specifics
-  resistanceOptions?: string[]; // e.g. ["0.4Ω", "0.6Ω", "0.8Ω", "1.2Ω"]
-  packSize?: string; // e.g. "Pack of 4 Pods" or "Pack of 5 Coils" or "Single Piece"
-  compatibleDevices?: string[]; // List of devices this coil/cartridge fits
+  resistanceOptions?: string[];
+  packSize?: string;
+  compatibleDevices?: string[];
 
   // Cotton specifics
-  cottonType?: string; // e.g. "100% Organic Cotton Bacon Prime"
+  cottonType?: string;
   wickingSpeed?: string;
   heatResistance?: string;
 }
@@ -112,14 +112,14 @@ export interface StockMovement {
   category: string;
   selectedColor?: string;
   type: 'stock-in' | 'stock-out' | 'adjustment' | 'pos-sale' | 'online-order';
-  quantity: number; // Positive or negative
+  quantity: number;
   previousStock: number;
   newStock: number;
   unitCost?: number;
   unitPrice?: number;
   totalCostOrValue?: number;
   note: string;
-  reference?: string; // e.g. PO number, Receipt number, Reason
+  reference?: string;
   timestamp: string;
   date: string;
   user: string;
@@ -149,7 +149,7 @@ export interface POSSale {
   total: number;
   totalCost: number;
   netProfit: number;
-  profitMargin: number; // percentage e.g. 32.5%
+  profitMargin: number;
   paymentMethod: 'cash' | 'bkash' | 'bank' | 'card' | 'split';
   cashReceived?: number;
   changeGiven?: number;
@@ -171,7 +171,7 @@ export interface CartItem {
 export interface CustomerReview {
   id: string;
   author: string;
-  location: string; // e.g., "Dhanmondi, Dhaka", "Mirpur, Dhaka", "Gulshan, Dhaka"
+  location: string;
   rating: number;
   date: string;
   productName: string;
@@ -192,7 +192,7 @@ export interface Order {
     phone: string;
     email?: string;
     address: string;
-    cityArea: string; // e.g. "Dhanmondi", "Mirpur", "Gulshan", "Banani", "Outside Dhaka"
+    cityArea: string;
     deliveryZone: 'inside-dhaka' | 'sub-dhaka' | 'outside-dhaka';
     notes?: string;
   };
@@ -267,7 +267,7 @@ export interface Coupon {
   id: string;
   code: string;
   discountType: 'percentage' | 'fixed';
-  discountValue: number; // percentage (e.g. 10) or fixed BDT (e.g. 100)
+  discountValue: number;
   minSpend?: number;
   maxDiscount?: number;
   active: boolean;
