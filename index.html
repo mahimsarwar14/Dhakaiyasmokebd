@@ -94,18 +94,32 @@
       })();
     </script>
 
-    <!-- Meta Pixel Code -->
+    <!-- Meta Pixel Code (Stub immediate, script deferred for faster mobile LCP) -->
     <script>
       !function(f,b,e,v,n,t,s)
       {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
       n.callMethod.apply(n,arguments):n.queue.push(arguments)};
       if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-      n.queue=[];t=b.createElement(e);t.async=!0;
-      t.src=v;s=b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t,s)}(window, document,'script',
-      'https://connect.facebook.net/en_US/fbevents.js');
+      n.queue=[]}(window, document);
       fbq('init', '1224741263546228');
       fbq('track', 'PageView');
+      (function () {
+        var loaded = false;
+        function loadFbPixel() {
+          if (loaded) return;
+          loaded = true;
+          var t = document.createElement('script');
+          t.async = true;
+          t.src = 'https://connect.facebook.net/en_US/fbevents.js';
+          document.head.appendChild(t);
+        }
+        ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (evt) {
+          window.addEventListener(evt, loadFbPixel, { once: true, passive: true });
+        });
+        window.addEventListener('load', function () {
+          setTimeout(loadFbPixel, 1500);
+        });
+      })();
     </script>
     <!-- End Meta Pixel Code -->
 
