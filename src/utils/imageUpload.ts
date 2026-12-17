@@ -14,16 +14,38 @@ export function isValidImageSource(src: unknown): src is string {
   );
 }
 
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [header, base64Data] = dataUrl.split(',');
+  const mimeMatch = header?.match(/data:([^;]+);base64/);
+  const mimeType = mimeMatch?.[1] || 'image/webp';
+  const binaryString = atob(base64Data || '');
+  const len = binaryString.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binaryString.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mimeType });
+}
+
 export async function compressToWebP(
   source: File | Blob | string,
   maxDimension = 900,
   quality = 0.82
 ): Promise<Blob> {
+  const normalizedSource: File | Blob | string =
+    typeof source === 'string' && source.startsWith('data:image/')
+      ? dataUrlToBlob(source)
+      : source;
+
   const img = new Image();
-  img.crossOrigin = 'anonymous';
+  if (typeof normalizedSource === 'string') {
+    img.crossOrigin = 'anonymous';
+  }
 
   const objectUrl =
-    typeof source === 'string' ? source : URL.createObjectURL(source);
+    typeof normalizedSource === 'string'
+      ? normalizedSource
+      : URL.createObjectURL(normalizedSource);
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -57,43 +79,28 @@ export async function compressToWebP(
     if (!blob) throw new Error('Image compression failed');
     return blob;
   } finally {
-    if (typeof source !== 'string') {
+    if (typeof normalizedSource !== 'string') {
       URL.revokeObjectURL(objectUrl);
     }
   }
 }
 
-export async function compressImageFileToDataUrl(
-  file: File | Blob,
+export async function uploadProductImage(
+  fileOrDataUrl: File | Blob | string,
+  folder = 'products',
   maxDimension = 900,
   quality = 0.82
 ): Promise<string> {
-  const webpBlob = await compressToWebP(file, maxDimension, quality);
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        resolve(reader.result);
-      } else {
-        reject(new Error('Failed to convert image to data URL'));
-      }
-    };
-    reader.onerror = () => reject(new Error('Failed to read compressed image'));
-    reader.readAsDataURL(webpBlob);
-  });
-}
-
-export async function uploadProductImage(
-  fileOrDataUrl: File | Blob | string,
-  folder = 'products'
-): Promise<string> {
-  if (typeof fileOrDataUrl === 'string' && fileOrDataUrl.startsWith('http')) {
+  if (
+    typeof fileOrDataUrl === 'string' &&
+    (fileOrDataUrl.startsWith('https://') || fileOrDataUrl.startsWith('http://'))
+  ) {
     return fileOrDataUrl;
   }
 
-  const webpBlob = await compressToWebP(fileOrDataUrl);
+  const webpBlob = await compressToWebP(fileOrDataUrl, maxDimension, quality);
   const contentType = webpBlob.type || 'image/webp';
-  const ext = contentType.includes('png') ? 'png' : 'webp';
+  const ext = contentType.includes('webp') ? 'webp' : contentType.includes('png') ? 'png' : 'jpg';
   const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
   const uploadResult = await supabase.storage
@@ -101,7 +108,7 @@ export async function uploadProductImage(
     .upload(fileName, webpBlob, {
       contentType,
       cacheControl: '31536000',
-      upsert: true
+      upsert: true,
     });
 
   if (uploadResult.error) {
@@ -110,4 +117,17 @@ export async function uploadProductImage(
 
   const publicUrlResult = supabase.storage.from(BUCKET).getPublicUrl(fileName);
   return publicUrlResult.data.publicUrl;
+}
+
+/**
+ * Replaces base64 conversion with direct WebP compression + Storage upload,
+ * returning a hosted URL instead of a `data:image/...` string.
+ */
+export async function compressImageFileToUrl(
+  file: File | Blob,
+  folder = 'products',
+  maxDimension = 900,
+  quality = 0.82
+): Promise<string> {
+  return uploadProductImage(file, folder, maxDimension, quality);
 }
