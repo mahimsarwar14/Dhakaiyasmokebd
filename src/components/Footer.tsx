@@ -47,8 +47,8 @@ export const Footer: React.FC<FooterProps> = ({
   const phoneText = storeConfig?.contactPhone || '+880 1810-955688';
   const whatsAppNum = storeConfig?.whatsAppNumber || '8801810955688';
   const hubText = storeConfig?.hubLocation || 'Dhaka, Bangladesh';
-  const facebookUrl = storeConfig?.facebookUrl || 'https://www.facebook.com/dhakaiyasmoke.bd';
-  const instagramUrl = storeConfig?.instagramUrl || '';
+  const facebookUrl = storeConfig?.facebookUrl || 'https://www.facebook.com/dhakaiyasmoke.bd/';
+  const instagramUrl = storeConfig?.instagramUrl || 'https://www.instagram.com/dhakaiya_smoke/';
   const copyrightText =
     config?.copyright ||
     `© ${new Date().getFullYear()} ${storeConfig?.name || 'Dhakaiya Smoke'}. All Rights Reserved.`;
