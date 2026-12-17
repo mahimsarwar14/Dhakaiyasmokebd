@@ -116,7 +116,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             {/* Right Live Floating Device */}
             <div className="col-span-12 md:col-span-6 flex items-center justify-center relative min-h-[300px] sm:min-h-[400px] md:min-h-[460px]">
               {/* Soft ground shadow */}
-              <div className="pointer-events-none absolute bottom-1 z-10 w-44 sm:w-64 h-6 rounded-full bg-black/85 blur-2xl" />
+              <div className="pointer-events-none absolute bottom-1 z-10 w-44 sm:w-64 h-6 rounded-full bg-black/85" />
 
               <div
                 className="relative z-20 transition-transform duration-150"
