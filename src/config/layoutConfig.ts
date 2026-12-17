@@ -389,7 +389,7 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
     nicsalts: { label: 'Nicsalts', sub: '20-50mg Salt', badge: 'Hot' },
     freebase: { label: 'Freebase', sub: '60/100ml 70/30' },
     device: { label: 'Devices', sub: 'Pods & Mods' },
-    disposable: { label: 'Disposables', sub: '5k-15k Puffs', badge: '6k-45k' },
+    disposable: { label: 'Disposables', sub: '5k-45k Puffs', badge: '5k-45k' },
     'coils-cartridge': { label: 'Coils & Cartridges', sub: '0.4Ω - 1.2Ω Pods' },
     cotton: { label: 'Wicking Cotton', sub: 'Bacon & Organic' },
     order: { label: 'Quick Order', sub: 'bKash / Bank / COD' },
