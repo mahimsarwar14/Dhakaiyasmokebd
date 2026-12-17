@@ -32,6 +32,7 @@ import {
   CompatibilityDeviceItem
 } from '../../config/layoutConfig';
 import { safeCopyText, handleImageFallback } from '../../utils/storage';
+import { compressImageFileToDataUrl } from '../../utils/imageUpload';
 
 interface LayoutEditorProps {
   config: SiteLayoutConfig;
@@ -1601,9 +1602,6 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                       if (!file) return;
                       setLogoUploadError(null);
                       try {
-                        const { compressImageFileToDataUrl } = await import(
-                          '../../utils/imageUpload'
-                        );
                         const dataUrl = await compressImageFileToDataUrl(file, 512);
                         setLocalConfig((prev) => ({
                           ...prev,
