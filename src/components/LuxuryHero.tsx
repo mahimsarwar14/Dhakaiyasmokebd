@@ -35,7 +35,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
   selectedCategory,
   onSelectCategory,
   onExploreClick,
-  deviceImageUrl = '/hero-device.png',
+  deviceImageUrl = '/hero-device.webp',
   smokeVideoUrl = '/video_1.mp4',
   visualTweaks = DEFAULT_VISUAL_TWEAKS,
   isMobile = false

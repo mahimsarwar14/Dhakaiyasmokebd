@@ -207,3 +207,12 @@ h1,
 #products-grid {
   gap: var(--ds-grid-gap, 16px);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-device,
+  [class*="animate-smoke"],
+  [class*="animate-mobile-smoke"] {
+    animation: none !important;
+    will-change: auto !important;
+  }
+}
