@@ -1373,12 +1373,13 @@ export default function App() {
         }
       }
 
-      const trackedColorValues = nextColorStock
+      const trackedColorValues: number[] = nextColorStock
         ? prod.colorOptions && prod.colorOptions.length > 0
           ? prod.colorOptions
               .map((c) => nextColorStock![c])
               .filter((v): v is number => typeof v === 'number')
-          : Object.values(nextColorStock)
+              .map((v) => Number(v) || 0)
+          : Object.values(nextColorStock).map((v) => Number(v) || 0)
         : [];
       const hasTrackedColors = trackedColorValues.length > 0;
       const anyTrackedColorAvailable = trackedColorValues.some((qty) => qty > 0);
@@ -1388,16 +1389,16 @@ export default function App() {
           prod.colorOptions.every((c) => typeof nextColorStock![c] === 'number'));
 
       if (allColorOptionsTracked) {
-        nextStock = trackedColorValues.reduce((sum, q) => sum + q, 0);
-      } else if (hasTrackedColors && anyTrackedColorAvailable && nextStock === 0) {
-        nextStock = trackedColorValues.reduce((sum, q) => sum + q, 0);
+        next = trackedColorValues.reduce<number>((sum, q) => sum + (Number(q) || 0), 0);
+      } else if (hasTrackedColors && anyTrackedColorAvailable && next === 0) {
+        next = trackedColorValues.reduce<number>((sum, q) => sum + (Number(q) || 0), 0);
       }
 
-      const nextInStock = allColorOptionsTracked ? anyTrackedColorAvailable : nextStock > 0;
+      const nextInStock = allColorOptionsTracked ? anyTrackedColorAvailable : next > 0;
 
       return {
         ...prod,
-        stockCount: nextStock,
+        stockCount: next,
         inStock: nextInStock,
         ...(nextColorStock ? { colorStock: nextColorStock } : {})
       };
@@ -1592,12 +1593,13 @@ export default function App() {
         }
       }
 
-      const trackedColorValues = nextColorStock
+      const trackedColorValues: number[] = nextColorStock
         ? prod.colorOptions && prod.colorOptions.length > 0
           ? prod.colorOptions
               .map((c) => nextColorStock![c])
               .filter((v): v is number => typeof v === 'number')
-          : Object.values(nextColorStock)
+              .map((v) => Number(v) || 0)
+          : Object.values(nextColorStock).map((v) => Number(v) || 0)
         : [];
       const hasTrackedColors = trackedColorValues.length > 0;
       const anyTrackedColorAvailable = trackedColorValues.some((qty) => qty > 0);
@@ -1607,9 +1609,9 @@ export default function App() {
           prod.colorOptions.every((c) => typeof nextColorStock![c] === 'number'));
 
       if (allColorOptionsTracked) {
-        next = trackedColorValues.reduce((sum, q) => sum + q, 0);
+        next = trackedColorValues.reduce<number>((sum, q) => sum + (Number(q) || 0), 0);
       } else if (hasTrackedColors && anyTrackedColorAvailable && next === 0) {
-        next = trackedColorValues.reduce((sum, q) => sum + q, 0);
+        next = trackedColorValues.reduce<number>((sum, q) => sum + (Number(q) || 0), 0);
       }
 
       const nextInStock = allColorOptionsTracked ? anyTrackedColorAvailable : next > 0;
@@ -1698,12 +1700,12 @@ export default function App() {
           };
 
           if (p.colorOptions && p.colorOptions.length > 0) {
-            nextStock = p.colorOptions.reduce(
+            nextStock = p.colorOptions.reduce<number>(
               (sum, c) => sum + Math.max(0, Number(nextColorStock?.[c] ?? 0)),
               0
             );
           } else {
-            nextStock = Object.values(nextColorStock).reduce(
+            nextStock = Object.values(nextColorStock).reduce<number>(
               (sum, qty) => sum + Math.max(0, Number(qty) || 0),
               0
             );
