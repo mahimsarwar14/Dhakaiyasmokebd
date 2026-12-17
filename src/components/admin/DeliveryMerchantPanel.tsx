@@ -112,14 +112,19 @@ export const DeliveryMerchantPanel: React.FC<DeliveryMerchantPanelProps> = ({
       const result = await dispatchOrderToMerchant(seedOrder, config, {
         openPortalOnFallback: true
       });
+      const isLiveBooked = result.mode === 'api';
       onAssignCourierTracking(
         activeOrder.orderId,
         mapProviderToCourier(config.provider),
         result.trackingCode,
-        'Out for Delivery'
+        isLiveBooked ? 'Out for Delivery' : undefined
       );
       setCustomTrackingCode('');
-      setStatusMessage(result.message);
+      setStatusMessage(
+        isLiveBooked
+          ? result.message
+          : `Fallback only (not live-booked): ${result.message}`
+      );
     } finally {
       setIsDispatching(false);
     }

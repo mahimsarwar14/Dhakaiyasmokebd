@@ -609,7 +609,7 @@ export default function App() {
         if (incomingOrd.status === 'Cancelled') return;
         void dispatchOrderToMerchant(incomingOrd, merchantCfg, { openPortalOnFallback: false })
           .then((res) => {
-            if (res.ok && res.trackingCode) {
+            if (res.ok && res.mode === 'api' && res.trackingCode) {
               handleUpdateOrderStatus(
                 incomingOrd.orderId,
                 incomingOrd.status,
