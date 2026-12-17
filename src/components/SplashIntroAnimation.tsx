@@ -21,19 +21,32 @@ export const SplashIntroAnimation: React.FC<SplashIntroAnimationProps> = ({
   const safeDuration = Math.max(1, Number(durationSeconds) || 5);
   const [timeLeft, setTimeLeft] = useState(safeDuration);
   const [isVisible, setIsVisible] = useState(true);
-  const closingRef = useRef(false);
-  const closeTimeoutRef = useRef<number | null>(null);
+  const completedRef = useRef(false);
+  const fallbackTimeoutRef = useRef<number | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
-  const handleClose = useCallback(() => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    setIsVisible(false);
-    closeTimeoutRef.current = window.setTimeout(() => {
-      onCompleteRef.current();
-    }, 600);
+  const finishOnce = useCallback(() => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    if (fallbackTimeoutRef.current !== null) {
+      window.clearTimeout(fallbackTimeoutRef.current);
+      fallbackTimeoutRef.current = null;
+    }
+    onCompleteRef.current();
   }, []);
+
+  const handleClose = useCallback(() => {
+    setIsVisible((prev) => {
+      if (!prev) return prev;
+      if (fallbackTimeoutRef.current === null) {
+        fallbackTimeoutRef.current = window.setTimeout(() => {
+          finishOnce();
+        }, 700);
+      }
+      return false;
+    });
+  }, [finishOnce]);
 
   useEffect(() => {
     const startTime = Date.now();
@@ -53,28 +66,29 @@ export const SplashIntroAnimation: React.FC<SplashIntroAnimationProps> = ({
 
     return () => {
       window.clearInterval(interval);
-      if (closeTimeoutRef.current !== null) {
-        window.clearTimeout(closeTimeoutRef.current);
+      if (fallbackTimeoutRef.current !== null) {
+        window.clearTimeout(fallbackTimeoutRef.current);
+        fallbackTimeoutRef.current = null;
       }
     };
   }, [safeDuration, handleClose]);
 
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="wait" onExitComplete={finishOnce}>
       {isVisible && (
         <motion.div
           key="dhakaiya-splash-intro"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.05, filter: 'blur(10px)' }}
-          transition={{ duration: 0.6, ease: 'easeInOut' }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.35, ease: 'easeOut' }}
           className="fixed inset-0 z-[100] bg-neutral-950 flex flex-col items-center justify-center overflow-hidden select-none"
         >
           {/* Ambient Vapor Glow & Particle Background */}
           <div className="absolute inset-0 pointer-events-none">
             {/* Golden radial background glow */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] sm:w-[800px] h-[600px] sm:h-[800px] bg-gradient-to-tr from-amber-600/15 via-amber-500/10 to-transparent rounded-full blur-[100px] animate-pulse" />
-            
+
             {/* Secondary smoke glow */}
             <div className="absolute top-1/3 left-1/4 w-72 h-72 bg-amber-400/10 rounded-full blur-3xl" />
             <div className="absolute bottom-1/3 right-1/4 w-80 h-80 bg-red-500/10 rounded-full blur-3xl" />
@@ -91,8 +105,26 @@ export const SplashIntroAnimation: React.FC<SplashIntroAnimationProps> = ({
                   <stop offset="100%" stopColor="#000000" stopOpacity="0" />
                 </radialGradient>
               </defs>
-              <circle cx="50%" cy="50%" r="180" fill="none" stroke="url(#smokeGlow)" strokeWidth="1.5" className="animate-ping" style={{ animationDuration: '4s' }} />
-              <circle cx="50%" cy="50%" r="280" fill="none" stroke="url(#smokeGlow)" strokeWidth="1" className="animate-ping" style={{ animationDuration: '6s' }} />
+              <circle
+                cx="50%"
+                cy="50%"
+                r="180"
+                fill="none"
+                stroke="url(#smokeGlow)"
+                strokeWidth="1.5"
+                className="animate-ping"
+                style={{ animationDuration: '4s' }}
+              />
+              <circle
+                cx="50%"
+                cy="50%"
+                r="280"
+                fill="none"
+                stroke="url(#smokeGlow)"
+                strokeWidth="1"
+                className="animate-ping"
+                style={{ animationDuration: '6s' }}
+              />
             </svg>
           </div>
 
@@ -161,7 +193,7 @@ export const SplashIntroAnimation: React.FC<SplashIntroAnimationProps> = ({
               </span>
             </motion.div>
 
-            {/* 5-Second Progress Countdown & Skip Action */}
+            {/* Progress Countdown & Skip Action */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -186,6 +218,7 @@ export const SplashIntroAnimation: React.FC<SplashIntroAnimationProps> = ({
                 </span>
 
                 <button
+                  type="button"
                   id="skip-splash-intro-btn"
                   onClick={handleClose}
                   className="group flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs shadow-lg shadow-amber-500/20 transition-all cursor-pointer hover:scale-105 active:scale-95"
