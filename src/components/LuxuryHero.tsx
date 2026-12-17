@@ -125,7 +125,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
                 }}
               >
                 <img
-                  src={deviceImageUrl || '/hero-device.png'}
+                  src={deviceImageUrl || '/hero-device.webp'}
                   alt="Flagship Luxury Pod Device"
                   width={500}
                   height={537}

@@ -2746,7 +2746,7 @@ Rules:
                           type="text"
                           value={imageUrlInput}
                           onChange={(e) => setImageUrlInput(e.target.value)}
-                          placeholder="https://example.com/vape-photo.jpg or /hero-device.png"
+                          placeholder="https://example.com/vape-photo.jpg or /hero-device.webp"
                           className="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-8 pr-3 py-2 text-white placeholder-neutral-600 focus:outline-none focus:border-amber-500"
                         />
                       </div>
