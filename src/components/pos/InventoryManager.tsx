@@ -87,7 +87,10 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
     const nextQty = Math.max(0, Math.floor(Number(rawVal) || 0));
     setEditColorStockMap((prev) => {
       const updated = { ...prev, [color]: nextQty };
-      const sum = Object.values(updated).reduce((acc, n) => acc + (Number(n) || 0), 0);
+      const sum = Object.values(updated).reduce<number>(
+        (acc, n) => acc + (Number(n) || 0),
+        0
+      );
       setEditStockCount(sum);
       return updated;
     });
@@ -103,7 +106,10 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
     });
 
     const safeStock = hasColorEntries
-      ? Object.values(sanitizedColorStock).reduce((acc, n) => acc + n, 0)
+      ? Object.values(sanitizedColorStock).reduce<number>(
+          (acc, n) => acc + (Number(n) || 0),
+          0
+        )
       : Math.max(0, Math.floor(Number(editStockCount) || 0));
     const safeMinAlert = Math.max(0, Math.floor(Number(editMinAlert) || 0));
 
@@ -290,7 +296,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
             <option value="freebase">Freebase</option>
             <option value="device">Devices</option>
             <option value="disposable">Disposables</option>
-            <option value="coils-cartridge">Coils & Cartridges</option>
+            <option value="coils-cartridge">Coils &amp; Cartridges</option>
             <option value="cotton">Cotton</option>
           </select>
 
@@ -323,7 +329,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
             className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-md shadow-amber-500/20 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            Add Product & Photo
+            Add Product &amp; Photo
           </button>
         </div>
       </div>
@@ -334,9 +340,9 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
           <table className="w-full text-left text-xs">
             <thead className="bg-neutral-950/80 border-b border-neutral-800 text-neutral-400 uppercase font-mono text-[11px]">
               <tr>
-                <th className="py-3.5 px-4">Product & Photo</th>
+                <th className="py-3.5 px-4">Product &amp; Photo</th>
                 <th className="py-3.5 px-4">SKU / Brand</th>
-                <th className="py-3.5 px-4 text-center">Stock & Colors</th>
+                <th className="py-3.5 px-4 text-center">Stock &amp; Colors</th>
                 <th className="py-3.5 px-4 text-right">Cost (Buy)</th>
                 <th className="py-3.5 px-4 text-right">Price (Sell)</th>
                 <th className="py-3.5 px-4 text-right">Margin</th>
@@ -439,13 +445,20 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                           {Object.keys(editColorStockMap).length > 0 && (
                             <div className="flex flex-col gap-1 text-left">
                               {Object.entries(editColorStockMap).map(([cName, cQty]) => (
-                                <div key={cName} className="flex items-center justify-between gap-1 text-[10px]">
-                                  <span className="text-neutral-300 truncate max-w-[80px]">{cName}</span>
+                                <div
+                                  key={cName}
+                                  className="flex items-center justify-between gap-1 text-[10px]"
+                                >
+                                  <span className="text-neutral-300 truncate max-w-[80px]">
+                                    {cName}
+                                  </span>
                                   <input
                                     type="number"
                                     min="0"
                                     value={cQty}
-                                    onChange={(e) => handleQuickColorQtyChange(cName, e.target.value)}
+                                    onChange={(e) =>
+                                      handleQuickColorQtyChange(cName, e.target.value)
+                                    }
                                     className="w-12 bg-neutral-950 border border-neutral-700 focus:border-amber-500 rounded px-1.5 py-0.5 text-center font-mono text-white text-[10px]"
                                   />
                                 </div>
@@ -596,7 +609,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                               title="Edit Full Details, Color Stock & Color Photos"
                             >
                               <Edit2 className="w-3 h-3" />
-                              Edit & Photos
+                              Edit &amp; Photos
                             </button>
                             <button
                               type="button"
@@ -661,7 +674,7 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                         className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Plus className="w-4 h-4" />
-                        Add Product & Upload Photo
+                        Add Product &amp; Upload Photo
                       </button>
                     </div>
                   </td>
