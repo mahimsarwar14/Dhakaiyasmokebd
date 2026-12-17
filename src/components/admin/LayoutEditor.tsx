@@ -113,13 +113,18 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
   };
 
   const handleCopyCode = () => {
-    const codeString = `export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = ${JSON.stringify(localConfig, null, 2)};`;
+    const codeString = `export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = ${JSON.stringify(
+      localConfig,
+      null,
+      2
+    )};`;
     void safeCopyText(codeString);
     setCopied(true);
     if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
     copyTimerRef.current = window.setTimeout(() => setCopied(false), 2500);
   };
-    const updateBentoCard = (index: number, patch: Partial<HeroBentoCard>) => {
+
+  const updateBentoCard = (index: number, patch: Partial<HeroBentoCard>) => {
     setLocalConfig((prev) => ({
       ...prev,
       hero: {
@@ -279,13 +284,14 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
     { id: 'branding', label: 'Logo, Contact & Footer', icon: Footprints },
     { id: 'code', label: 'Config JSON', icon: FileCode2 }
   ];
-      return (
+
+  return (
     <div className="space-y-6">
       <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <Layout className="w-5 h-5 text-amber-400" />
-            <h2 className="text-lg font-black text-white">Complete Storefront & Settings Editor</h2>
+            <h2 className="text-lg font-black text-white">Complete Storefront &amp; Settings Editor</h2>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase tracking-wider">
               Live Editable
             </span>
@@ -463,6 +469,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                 </div>
               </div>
             </div>
+
             <div className="p-4 rounded-xl bg-neutral-950 border border-sky-500/30 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -607,7 +614,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-5 space-y-4">
             <h3 className="text-sm font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
               <Truck className="w-4 h-4" />
-              Delivery Fees & Free Delivery Threshold
+              Delivery Fees &amp; Free Delivery Threshold
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
@@ -620,7 +627,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                   onChange={(e) =>
                     setLocalConfig({
                       ...localConfig,
-                      delivery: { ...localConfig.delivery, insideDhakaFee: Math.max(0, Number(e.target.value) || 0) }
+                      delivery: {
+                        ...localConfig.delivery,
+                        insideDhakaFee: Math.max(0, Number(e.target.value) || 0)
+                      }
                     })
                   }
                   className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white font-mono focus:outline-none focus:border-amber-500"
@@ -635,7 +645,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                   onChange={(e) =>
                     setLocalConfig({
                       ...localConfig,
-                      delivery: { ...localConfig.delivery, subDhakaFee: Math.max(0, Number(e.target.value) || 0) }
+                      delivery: {
+                        ...localConfig.delivery,
+                        subDhakaFee: Math.max(0, Number(e.target.value) || 0)
+                      }
                     })
                   }
                   className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white font-mono focus:outline-none focus:border-amber-500"
@@ -650,7 +663,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                   onChange={(e) =>
                     setLocalConfig({
                       ...localConfig,
-                      delivery: { ...localConfig.delivery, outsideDhakaFee: Math.max(0, Number(e.target.value) || 0) }
+                      delivery: {
+                        ...localConfig.delivery,
+                        outsideDhakaFee: Math.max(0, Number(e.target.value) || 0)
+                      }
                     })
                   }
                   className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white font-mono focus:outline-none focus:border-amber-500"
@@ -724,6 +740,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           </div>
         </div>
       )}
+
       {activeTab === 'sections' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -831,7 +848,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
 
           <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-5 space-y-4 text-xs">
             <h3 className="text-sm font-black uppercase tracking-wider text-amber-400">
-              Section Headings & Floating WhatsApp Text
+              Section Headings &amp; Floating WhatsApp Text
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -898,7 +915,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                   onChange={(e) =>
                     setLocalConfig({
                       ...localConfig,
-                      floatingWhatsApp: { ...localConfig.floatingWhatsApp, assistantName: e.target.value }
+                      floatingWhatsApp: {
+                        ...localConfig.floatingWhatsApp,
+                        assistantName: e.target.value
+                      }
                     })
                   }
                   className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"
@@ -912,7 +932,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                   onChange={(e) =>
                     setLocalConfig({
                       ...localConfig,
-                      floatingWhatsApp: { ...localConfig.floatingWhatsApp, defaultMessage: e.target.value }
+                      floatingWhatsApp: {
+                        ...localConfig.floatingWhatsApp,
+                        defaultMessage: e.target.value
+                      }
                     })
                   }
                   className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"
@@ -922,11 +945,12 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           </div>
         </div>
       )}
+
       {activeTab === 'hero' && (
         <div className="space-y-5">
           <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-5 space-y-4">
             <h3 className="text-sm font-black uppercase tracking-wider text-amber-400">
-              Hero Headline & Call-to-Action Copy
+              Hero Headline &amp; Call-to-Action Copy
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -1033,7 +1057,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 {(localConfig.hero.quickHighlights || []).map((item, idx) => (
-                  <div key={idx} className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
+                  <div
+                    key={idx}
+                    className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2"
+                  >
                     <input
                       type="text"
                       value={item.value}
@@ -1060,12 +1087,17 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               {(localConfig.hero.bentoCards || []).map((card, idx) => (
-                <div key={card.id} className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2.5">
+                <div
+                  key={card.id}
+                  className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2.5"
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-amber-400">Card #{idx + 1}</span>
                     <select
                       value={card.accent}
-                      onChange={(e) => updateBentoCard(idx, { accent: e.target.value as HeroBentoCard['accent'] })}
+                      onChange={(e) =>
+                        updateBentoCard(idx, { accent: e.target.value as HeroBentoCard['accent'] })
+                      }
                       className="bg-neutral-900 border border-neutral-800 rounded-lg px-2 py-1 text-[11px] text-white"
                     >
                       <option value="amber">Amber Accent</option>
@@ -1119,7 +1151,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                       <option value="freebase">Freebase</option>
                       <option value="device">Devices</option>
                       <option value="disposable">Disposables</option>
-                      <option value="coils-cartridge">Coils & Cartridges</option>
+                      <option value="coils-cartridge">Coils &amp; Cartridges</option>
                       <option value="cotton">Cotton</option>
                     </select>
                   </div>
@@ -1135,7 +1167,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-black uppercase tracking-wider text-amber-400">
-                Trust & Value Guarantee Badges
+                Trust &amp; Value Guarantee Badges
               </h3>
               <p className="text-xs text-neutral-400 mt-0.5">
                 Customize, add, or remove trust badges displayed on your storefront.
@@ -1153,7 +1185,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             {localConfig.trustBadges.items.map((badge, idx) => (
-              <div key={badge.id} className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2.5">
+              <div
+                key={badge.id}
+                className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2.5"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <select
                     value={badge.icon}
@@ -1199,13 +1234,14 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           </div>
         </div>
       )}
+
       {activeTab === 'compatibility' && (
         <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
                 <Cpu className="w-4 h-4" />
-                Smart Pod & Coil Compatibility Finder
+                Smart Pod &amp; Coil Compatibility Finder
               </h3>
               <p className="text-xs text-neutral-400 mt-0.5">
                 Add devices and edit, rename, or delete compatible pod and coil names shown on the storefront.
@@ -1285,9 +1321,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                     <input
                       type="text"
                       value={dev.brand}
-                      onChange={(e) =>
-                        updateCompatibilityDevice(idx, { brand: e.target.value })
-                      }
+                      onChange={(e) => updateCompatibilityDevice(idx, { brand: e.target.value })}
                       placeholder="e.g. Uwell"
                       className="w-full bg-neutral-900 border border-neutral-800 rounded-lg p-2 text-white font-semibold"
                     />
@@ -1333,7 +1367,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                 <div className="pt-2 border-t border-neutral-800/80 space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="text-[11px] font-bold text-amber-300">
-                      Compatible Pods & Coils ({(dev.compatiblePodsCoils || []).length})
+                      Compatible Pods &amp; Coils ({(dev.compatiblePodsCoils || []).length})
                     </label>
                     <button
                       type="button"
@@ -1378,7 +1412,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-black uppercase tracking-wider text-amber-400">
-                Category & Navigation Menu Labels
+                Category &amp; Navigation Menu Labels
               </h3>
               <p className="text-xs text-neutral-400 mt-0.5">
                 Rename any navigation tab, sub-label, or highlight badge across desktop and mobile menus.
@@ -1405,9 +1439,16 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
             {CATEGORY_KEYS.map(({ key, title }) => {
-              const current = localConfig.categoryLabels[key] || { label: title, sub: '', badge: '' };
+              const current = localConfig.categoryLabels[key] || {
+                label: title,
+                sub: '',
+                badge: ''
+              };
               return (
-                <div key={key} className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
+                <div
+                  key={key}
+                  className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2"
+                >
                   <div className="text-[10px] font-mono uppercase text-neutral-500">Key: {key}</div>
                   <div>
                     <label className="text-[11px] text-neutral-400 block mb-0.5">Display Label</label>
@@ -1500,7 +1541,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                 onChange={(e) =>
                   setLocalConfig({
                     ...localConfig,
-                    announcementBar: { ...localConfig.announcementBar, promoCodeHighlight: e.target.value }
+                    announcementBar: {
+                      ...localConfig.announcementBar,
+                      promoCodeHighlight: e.target.value
+                    }
                   })
                 }
                 className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 font-mono text-amber-300 focus:outline-none focus:border-amber-500"
@@ -1524,16 +1568,20 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           </div>
         </div>
       )}
+
       {activeTab === 'branding' && (
         <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-5 space-y-5">
           <h3 className="text-sm font-black uppercase tracking-wider text-amber-400">
-            Store Logo, Identity, Contact & Footer Details
+            Store Logo, Identity, Contact &amp; Footer Details
           </h3>
 
           <div className="bg-neutral-950 border border-neutral-800 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <div className="w-20 h-20 rounded-2xl bg-white/95 p-1.5 flex items-center justify-center overflow-hidden border border-amber-500/40 flex-shrink-0">
               <img
-                src={localConfig.store.logoUrl?.trim() || '/assets/aistudio/Untitled_design_2e12c227.png'}
+                src={
+                  localConfig.store.logoUrl?.trim() ||
+                  '/assets/aistudio/Untitled_design_2e12c227.png'
+                }
                 alt="Store Logo Preview"
                 onError={handleImageFallback}
                 className="w-full h-full object-contain"
@@ -1553,19 +1601,19 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                       if (!file) return;
                       setLogoUploadError(null);
                       try {
-                        const { compressImageFileToDataUrl } = await import('../../utils/imageUpload');
-                        const dataUrl = await compressImageFileToDataUrl(file, {
-                          maxWidth: 512,
-                          maxHeight: 512,
-                          quality: 0.9
-                        });
+                        const { compressImageFileToDataUrl } = await import(
+                          '../../utils/imageUpload'
+                        );
+                        const dataUrl = await compressImageFileToDataUrl(file, 512);
                         setLocalConfig((prev) => ({
                           ...prev,
                           store: { ...prev.store, logoUrl: dataUrl }
                         }));
                       } catch (err) {
                         setLogoUploadError(
-                          err instanceof Error ? err.message : 'Could not process logo image. Try a PNG, JPG, or WebP file.'
+                          err instanceof Error
+                            ? err.message
+                            : 'Could not process logo image. Try a PNG, JPG, or WebP file.'
                         );
                       }
                       e.target.value = '';
@@ -1587,7 +1635,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                   >
                     Reset Default Logo
                   </button>
-          )}
+                )}
               </div>
 
               {logoUploadError && (
@@ -1620,7 +1668,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                 type="text"
                 value={localConfig.store.name}
                 onChange={(e) =>
-                  setLocalConfig({ ...localConfig, store: { ...localConfig.store, name: e.target.value } })
+                  setLocalConfig({
+                    ...localConfig,
+                    store: { ...localConfig.store, name: e.target.value }
+                  })
                 }
                 className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"
               />
@@ -1631,7 +1682,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                 type="text"
                 value={localConfig.store.tagline}
                 onChange={(e) =>
-                  setLocalConfig({ ...localConfig, store: { ...localConfig.store, tagline: e.target.value } })
+                  setLocalConfig({
+                    ...localConfig,
+                    store: { ...localConfig.store, tagline: e.target.value }
+                  })
                 }
                 className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"
               />
@@ -1790,11 +1844,14 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           </div>
 
           <pre className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-300 overflow-x-auto max-h-96 leading-relaxed selection:bg-amber-500 selection:text-black">
-            {`// File: src/config/layoutConfig.ts\nexport const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = ${JSON.stringify(localConfig, null, 2)};`}
+            {`// File: src/config/layoutConfig.ts\nexport const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = ${JSON.stringify(
+              localConfig,
+              null,
+              2
+            )};`}
           </pre>
         </div>
       )}
     </div>
   );
 };
-          
