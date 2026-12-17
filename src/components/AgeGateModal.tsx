@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { ShieldAlert, CheckCircle2 } from 'lucide-react';
 
 interface AgeGateModalProps {
@@ -9,38 +9,64 @@ interface AgeGateModalProps {
 
 const AGE_VERIFIED_KEY = 'dhakaiya_smoke_age_verified_v1';
 
+const readAgeVerifiedFlag = (): boolean => {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage?.getItem(AGE_VERIFIED_KEY) === 'true') {
+      return true;
+    }
+  } catch {
+    // Ignore sessionStorage errors in restricted/private mode
+  }
+  try {
+    if (typeof window !== 'undefined' && window.localStorage?.getItem(AGE_VERIFIED_KEY) === 'true') {
+      return true;
+    }
+  } catch {
+    // Ignore localStorage errors in restricted/private mode
+  }
+  return false;
+};
+
+const writeAgeVerifiedFlag = (): void => {
+  try {
+    window.sessionStorage?.setItem(AGE_VERIFIED_KEY, 'true');
+  } catch {
+    // Ignore sessionStorage errors
+  }
+  try {
+    window.localStorage?.setItem(AGE_VERIFIED_KEY, 'true');
+  } catch {
+    // Ignore localStorage errors
+  }
+};
+
 export const AgeGateModal: React.FC<AgeGateModalProps> = ({
   onVerified,
   logoUrl = './logo.png',
   storeName = 'Dhakaiya Smoke'
 }) => {
-  const [isOpen, setIsOpen] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(AGE_VERIFIED_KEY) !== 'true';
-    } catch {
-      return true;
-    }
-  });
+  const [isOpen, setIsOpen] = useState<boolean>(() => !readAgeVerifiedFlag());
   const [denied, setDenied] = useState<boolean>(false);
 
   useEffect(() => {
     if (!isOpen) return;
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
     };
   }, [isOpen]);
 
-  const handleConfirmAge = () => {
-    try {
-      localStorage.setItem(AGE_VERIFIED_KEY, 'true');
-    } catch {
-      // Ignore storage errors in private mode
-    }
+  const handleConfirmAge = useCallback(() => {
+    writeAgeVerifiedFlag();
+    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
     setIsOpen(false);
     onVerified();
-  };
+  }, [onVerified]);
 
   if (!isOpen) return null;
 
