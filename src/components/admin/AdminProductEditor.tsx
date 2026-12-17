@@ -24,7 +24,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { Product, NicotineStrength, FlavorProfile } from '../../types';
-import { compressImageFileToDataUrl, isValidImageSource } from '../../utils/imageUpload';
+import { uploadProductImage, isValidImageSource } from '../../utils/imageUpload';
 import { getLocalStorageUsage, handleImageFallback } from '../../utils/storage';
 
 export interface AdminProductEditorProps {
@@ -1075,19 +1075,20 @@ const getDraftStorageKey = (product: Product | null) =>
   product?.id ? `dhakaiya_product_draft_${product.id}` : 'dhakaiya_product_draft_new';
 
 async function resolveUploadedImage(file: File): Promise<string> {
-  try {
-    return await compressImageFileToDataUrl(file, 900);
-  } catch {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () =>
-        typeof reader.result === 'string'
-          ? resolve(reader.result)
-          : reject(new Error('Could not read image file.'));
-      reader.onerror = () => reject(new Error('Could not read image file.'));
-      reader.readAsDataURL(file);
-    });
+  return uploadProductImage(file, 'products');
+}
+
+async function resolveImageToHostedUrl(
+  src: string,
+  folder = 'products',
+  fallback = DEFAULT_PLACEHOLDER_IMAGE
+): Promise<string> {
+  const clean = (src || '').trim();
+  if (!clean) return fallback;
+  if (clean.startsWith('data:image/')) {
+    return uploadProductImage(clean, folder);
   }
+  return clean;
 }
 
 export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
@@ -2332,7 +2333,7 @@ Rules:
     };
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -2349,6 +2350,7 @@ Rules:
       : undefined;
     const cleanedFeatures = features.filter((f) => f.trim().length > 0);
 
+    try {
     if (isNew && editorMode === 'bulk') {
       if (validBulkRows.length === 0) {
         setFormError('Add at least one flavor / model name in the Bulk Product List.');
@@ -2356,7 +2358,10 @@ Rules:
       }
 
       const batchTs = Date.now();
-      validBulkRows.forEach((row, idx) => {
+      setIsUploadingPhoto(true);
+      const fallbackMainUrl = await resolveImageToHostedUrl(mainImage, 'products', DEFAULT_PLACEHOLDER_IMAGE);
+      for (let idx = 0; idx < validBulkRows.length; idx++) {
+        const row = validBulkRows[idx];
         const fullName = formatBulkFullName(row.variantName);
         const rowFlavorProfile =
           row.flavorProfileOverride ||
@@ -2366,7 +2371,9 @@ Rules:
           : isLiquidCategory
           ? detectFlavorNotesFromName(row.variantName) || flavorNotesText
           : flavorNotesText;
-        const rowImage = row.image.trim() || mainImage.trim() || DEFAULT_PLACEHOLDER_IMAGE;
+        const rowImage = row.image.trim()
+          ? await resolveImageToHostedUrl(row.image, 'products', fallbackMainUrl)
+          : fallbackMainUrl;
         const rowSku =
           row.skuOverride.trim() ||
           `DS-${category.substring(0, 3).toUpperCase()}-${Math.floor(
@@ -2431,7 +2438,7 @@ Rules:
         };
 
         onSave(builtBulkProduct, true);
-      });
+      }
 
       clearDraft();
       onClose();
@@ -2443,16 +2450,26 @@ Rules:
       return;
     }
 
-    const finalMainImage = mainImage.trim() || DEFAULT_PLACEHOLDER_IMAGE;
+    setIsUploadingPhoto(true);
+    const finalMainImage = await resolveImageToHostedUrl(mainImage, 'products', DEFAULT_PLACEHOLDER_IMAGE);
+    const resolvedGalleryExtras = await Promise.all(
+      galleryImages
+        .filter((g) => g && g !== mainImage && g !== finalMainImage)
+        .map((g) => resolveImageToHostedUrl(g, 'products', ''))
+    );
     const finalGallery = [
       finalMainImage,
-      ...galleryImages.filter((g) => g && g !== finalMainImage)
+      ...resolvedGalleryExtras.filter((u): u is string => Boolean(u))
     ];
     const finalSku =
       sku.trim() ||
       `DS-${category.substring(0, 3).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
-    const { mappedColorStock, fields } = buildSharedCategoryFields();
+    const { mappedColorImages, mappedColorStock, fields } = buildSharedCategoryFields();
+    const hostedColorImages: Record<string, string> = {};
+    for (const [colorKey, imgVal] of Object.entries(mappedColorImages)) {
+      hostedColorImages[colorKey] = await resolveImageToHostedUrl(imgVal, 'variants', '');
+    }
     const colorStockEntries = Object.values(mappedColorStock).map((n) => Number(n) || 0);
     const safeStock =
       category === 'device' && colorStockEntries.length > 0
@@ -2477,6 +2494,7 @@ Rules:
       rating: Math.min(5, Math.max(1, Number(rating) || 4.9)),
       reviewCount: Math.max(0, Math.floor(Number(reviewCount) || 0)),
       image: finalMainImage,
+      ...(Object.keys(hostedColorImages).length > 0 ? { colorImages: hostedColorImages } : {}),
       images: finalGallery.length > 1 ? finalGallery : undefined,
       description:
         description.trim() ||
@@ -2488,6 +2506,9 @@ Rules:
     clearDraft();
     onSave(builtProduct, isNew);
     onClose();
+    } finally {
+      setIsUploadingPhoto(false);
+    }
   };
 
   const marginPercent =
