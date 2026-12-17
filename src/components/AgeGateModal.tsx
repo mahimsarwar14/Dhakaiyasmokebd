@@ -64,7 +64,7 @@ export const AgeGateModal: React.FC<AgeGateModalProps> = ({
         backdropFilter: "none",
         filter: "none"
       }}
-      className="left-3 right-3 sm:left-4 sm:right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-4 mx-auto max-w-2xl rounded-2xl bg-neutral-900 border border-amber-500/40 p-3.5 sm:p-5 shadow-2xl text-white"
+      className="left-3 right-3 sm:left-4 sm:right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] sm:bottom-4 mx-auto max-w-2xl rounded-2xl bg-neutral-900 border border-amber-500/40 p-3.5 sm:p-5 shadow-2xl text-white"
     >
       {denied ? (
         <div role="alert" className="text-xs sm:text-sm text-red-200 font-medium text-center">
