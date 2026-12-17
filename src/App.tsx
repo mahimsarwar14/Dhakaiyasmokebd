@@ -136,6 +136,19 @@ const DeviceCompareModal = lazy(() =>
   import('./components/DeviceCompareModal').then((m) => ({ default: m.DeviceCompareModal }))
 );
 
+const trackMetaPixel = (
+  event: 'AddToCart' | 'Purchase',
+  params: Record<string, unknown>
+) => {
+  if (typeof window !== 'undefined' && typeof (window as { fbq?: unknown }).fbq === 'function') {
+    (window as { fbq: (cmd: string, ev: string, data: Record<string, unknown>) => void }).fbq(
+      'track',
+      event,
+      params
+    );
+  }
+};
+
 export const FLAVOR_PROFILES = [
   {
     value: 'Fruity (Non-Ice)',
@@ -1186,6 +1199,13 @@ export default function App() {
     });
 
     trackAddToCart(latestProd, qty);
+    trackMetaPixel('AddToCart', {
+      content_ids: [latestProd.id],
+      content_name: latestProd.name,
+      content_type: 'product',
+      value: (Number(latestProd.price) || 0) * qty,
+      currency: 'BDT'
+    });
     setIsCartOpen(true);
   };
 
@@ -1506,6 +1526,13 @@ export default function App() {
   const handleOrderPlaced = (order: Order) => {
     const finalized = recordOrderSideEffects(order, 'Online Web Store');
     trackPurchase(finalized);
+    trackMetaPixel('Purchase', {
+      content_ids: finalized.items.map((it) => it.product.id),
+      content_type: 'product',
+      num_items: finalized.items.reduce((sum, it) => sum + it.quantity, 0),
+      value: Number(finalized.total) || 0,
+      currency: 'BDT'
+    });
     setCartItems([]);
     setIsCheckoutOpen(false);
     setCompletedOrder(finalized);
