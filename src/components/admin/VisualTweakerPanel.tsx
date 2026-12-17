@@ -726,7 +726,7 @@ export const VisualTweakerPanel: React.FC<VisualTweakerPanelProps> = ({
 
       <div
         data-visual-tweaker="true"
-        className="fixed top-16 right-3 sm:right-5 z-[70] w-[calc(100vw-1.5rem)] max-w-sm rounded-2xl bg-neutral-950/92 backdrop-blur-xl border border-amber-500/40 shadow-2xl text-neutral-100 overflow-hidden"
+        className="fixed top-16 right-3 sm:right-5 z-[70] w-[calc(100vw-1.5rem)] max-w-sm rounded-2xl bg-[#0a0a0c]/[0.98] border border-amber-500/40 shadow-2xl text-neutral-100 overflow-hidden"
       >
         <div className="px-4 py-3 bg-neutral-900/90 border-b border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2">

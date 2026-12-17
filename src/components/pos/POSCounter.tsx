@@ -675,7 +675,7 @@ export const POSCounter: React.FC<POSCounterProps> = ({
       {completedSaleModal && (
         <div
           onClick={() => setCompletedSaleModal(null)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}

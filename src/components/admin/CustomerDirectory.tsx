@@ -1337,7 +1337,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
       {editModalOpen && (
         <div
           onClick={() => setEditModalOpen(false)}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/92 flex items-center justify-center p-3 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1722,7 +1722,7 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
       {assistModalCustomer && (
         <div
           onClick={() => setAssistModalCustomer(null)}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/92 flex items-center justify-center p-3 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
