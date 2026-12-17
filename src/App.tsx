@@ -136,6 +136,21 @@ const DeviceCompareModal = lazy(() =>
   import('./components/DeviceCompareModal').then((m) => ({ default: m.DeviceCompareModal }))
 );
 
+const DEFAULT_FACEBOOK_URL = 'https://www.facebook.com/dhakaiyasmoke.bd/';
+const DEFAULT_INSTAGRAM_URL = 'https://www.instagram.com/dhakaiya_smoke/';
+
+const withStoreSocialLinks = (cfg: SiteLayoutConfig): SiteLayoutConfig => {
+  const currentStore = cfg.store || ({} as SiteLayoutConfig['store']);
+  return {
+    ...cfg,
+    store: {
+      ...currentStore,
+      facebookUrl: (currentStore.facebookUrl || '').trim() || DEFAULT_FACEBOOK_URL,
+      instagramUrl: (currentStore.instagramUrl || '').trim() || DEFAULT_INSTAGRAM_URL
+    }
+  };
+};
+
 const trackMetaPixel = (
   event: 'AddToCart' | 'Purchase',
   params: Record<string, unknown>
@@ -283,8 +298,8 @@ const isValidCustomerRecord = (v: unknown): v is CustomerRecord =>
 export default function App() {
   const { isMobile } = useDeviceMode();
   const initialBootstrap = useMemo(() => readCachedPublicBootstrap(), []);
-  const [layoutConfig, setLayoutConfig] = useState<SiteLayoutConfig>(
-    () => initialBootstrap?.layoutConfig || loadLayoutConfig()
+  const [layoutConfig, setLayoutConfig] = useState<SiteLayoutConfig>(() =>
+    withStoreSocialLinks(initialBootstrap?.layoutConfig || loadLayoutConfig())
   );
   const activeVisualTweaks = useMemo<VisualTweaksConfig>(
     () => ({ ...DEFAULT_VISUAL_TWEAKS, ...(layoutConfig.visualTweaks || {}) }),
@@ -353,7 +368,8 @@ export default function App() {
   const commitLayoutConfig = useCallback(
     (updater: React.SetStateAction<SiteLayoutConfig>, persistCloud = false) => {
       setLayoutConfig((prev) => {
-        const next = typeof updater === 'function' ? updater(prev) : updater;
+        const rawNext = typeof updater === 'function' ? updater(prev) : updater;
+        const next = withStoreSocialLinks(rawNext);
         latestLayoutConfigRef.current = next;
         lastLocalLayoutEditAtRef.current = Date.now();
         safeWriteJSON('dhakaiya_layout_config', next);
@@ -719,7 +735,7 @@ export default function App() {
         const data = await fetchPublicBootstrap();
         if (!active || !data.hasCloudData) return;
         if (data.layoutConfig && Date.now() - lastLocalLayoutEditAtRef.current > 15000) {
-          setLayoutConfig(data.layoutConfig);
+          setLayoutConfig(withStoreSocialLinks(data.layoutConfig));
         }
         setProducts(data.products);
         setReviews(data.reviews);
@@ -795,7 +811,7 @@ export default function App() {
         const bundle = await fetchAdminBundleFromCloud(token);
         if (!active || !bundle.hasCloudData) return;
         if (bundle.layoutConfig && Date.now() - lastLocalLayoutEditAtRef.current > 15000) {
-          setLayoutConfig(bundle.layoutConfig);
+          setLayoutConfig(withStoreSocialLinks(bundle.layoutConfig));
         }
         bundle.orders.forEach((o) => knownOrderIdsRef.current.add(o.orderId));
         setProducts(bundle.products);
@@ -1833,7 +1849,7 @@ export default function App() {
       }
       if (isRecord(parsed.layoutConfig)) {
         safeWriteJSON('dhakaiya_layout_config', parsed.layoutConfig);
-        nextLayout = loadLayoutConfig();
+        nextLayout = withStoreSocialLinks(loadLayoutConfig());
         commitLayoutConfig(nextLayout, false);
       }
       if (Array.isArray(parsed.orders)) {
@@ -3010,4 +3026,4 @@ export default function App() {
       </Suspense>
     </div>
   );
-} 
+}
