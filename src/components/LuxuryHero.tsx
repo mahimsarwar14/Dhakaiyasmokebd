@@ -52,7 +52,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
           {/* === LIVE VIDEO SMOKE BEHIND DEVICE === */}
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
             {/* Warm Champagne Backlight */}
-            <div className="absolute left-1/2 -translate-x-1/2 bottom-6 md:left-auto md:translate-x-0 md:right-[6%] md:top-1/2 md:-translate-y-1/2 w-80 h-80 sm:w-[460px] sm:h-[460px] rounded-full bg-[#E5B85B]/15" />
+            <div className="absolute left-1/2 -translate-x-1/2 bottom-6 md:left-auto md:translate-x-0 md:right-[6%] md:top-1/2 md:-translate-y-1/2 w-[360px] h-[360px] sm:w-[540px] sm:h-[540px] rounded-full bg-[radial-gradient(circle_at_center,rgba(229,184,91,0.22)_0%,rgba(229,184,91,0.08)_38%,transparent_72%)]" />
 
             {/* Live Looping Smoke Video */}
             <video
@@ -116,7 +116,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             {/* Right Live Floating Device */}
             <div className="col-span-12 md:col-span-6 flex items-center justify-center relative min-h-[300px] sm:min-h-[400px] md:min-h-[460px]">
               {/* Soft ground shadow */}
-              <div className="pointer-events-none absolute bottom-1 z-10 w-44 sm:w-64 h-6 rounded-full bg-black/85" />
+              <div className="pointer-events-none absolute bottom-0 z-10 w-56 sm:w-72 h-10 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.35)_45%,transparent_75%)]" />
 
               <div
                 className="relative z-20 transition-transform duration-150"
@@ -143,7 +143,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
 
         {/* === 3 FROSTED GLASSMORPHIC TRUST BADGES === */}
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-          <div className="rounded-2xl bg-white/[0.04] border border-[#E5B85B]/30 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
+          <div className="rounded-2xl bg-gradient-to-b from-[#1a1610]/95 to-[#0f0f11]/95 border border-[#E5B85B]/35 p-3 sm:p-4 text-center space-y-1.5 shadow-[inset_0_1px_0_rgba(229,184,91,0.2),0_10px_24px_rgba(0,0,0,0.45)]">
             <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/25 flex items-center justify-center text-[#E8C170]">
               <Clock className="w-4 h-4" aria-hidden="true" />
             </div>
@@ -155,7 +155,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
+          <div className="rounded-2xl bg-gradient-to-b from-white/[0.06] to-[#0f0f11]/95 border border-white/12 p-3 sm:p-4 text-center space-y-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_24px_rgba(0,0,0,0.45)]">
             <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/20 flex items-center justify-center text-[#E8C170]">
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
             </div>
@@ -167,7 +167,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
+          <div className="rounded-2xl bg-gradient-to-b from-white/[0.06] to-[#0f0f11]/95 border border-white/12 p-3 sm:p-4 text-center space-y-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_24px_rgba(0,0,0,0.45)]">
             <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/20 flex items-center justify-center text-[#E8C170]">
               <Tag className="w-4 h-4" aria-hidden="true" />
             </div>
