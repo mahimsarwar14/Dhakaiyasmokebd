@@ -52,7 +52,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
           {/* === LIVE VIDEO SMOKE BEHIND DEVICE === */}
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
             {/* Warm Champagne Backlight */}
-            <div className="absolute left-1/2 -translate-x-1/2 bottom-6 md:left-auto md:translate-x-0 md:right-[6%] md:top-1/2 md:-translate-y-1/2 w-[360px] h-[360px] sm:w-[540px] sm:h-[540px] rounded-full bg-[radial-gradient(circle_at_center,rgba(229,184,91,0.22)_0%,rgba(229,184,91,0.08)_38%,transparent_72%)]" />
+            <div className="absolute left-1/2 -translate-x-1/2 bottom-6 md:left-auto md:translate-x-0 md:right-[6%] md:top-1/2 md:-translate-y-1/2 w-[380px] h-[380px] sm:w-[560px] sm:h-[560px] rounded-full bg-[radial-gradient(circle_at_center,rgba(229,184,91,0.30)_0%,rgba(229,184,91,0.12)_40%,transparent_72%)]" />
 
             {/* Live Looping Smoke Video */}
             <video

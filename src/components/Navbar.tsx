@@ -82,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#09090B]/[0.97] border-b border-white/[0.09] shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+    <header className="sticky top-0 z-40 w-full bg-[#09090B]/[0.97] border-b border-[#E5B85B]/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
       {/* Top Luxury Announcement Strip */}
       <div className="bg-gradient-to-r from-[#14110B] via-[#1C160C] to-[#14110B] border-b border-[#E5B85B]/15 text-xs py-1.5 px-4 text-neutral-300">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
