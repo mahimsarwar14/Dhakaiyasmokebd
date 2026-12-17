@@ -12,14 +12,20 @@ const AGE_VERIFIED_KEY = 'dhakaiya_smoke_age_verified_v1';
 
 const readAgeVerifiedFlag = (): boolean => {
   try {
-    if (typeof window !== 'undefined' && window.sessionStorage?.getItem(AGE_VERIFIED_KEY) === 'true') {
+    if (
+      typeof window !== 'undefined' &&
+      window.sessionStorage?.getItem(AGE_VERIFIED_KEY) === 'true'
+    ) {
       return true;
     }
   } catch {
     // Ignore sessionStorage errors in restricted/private mode
   }
   try {
-    if (typeof window !== 'undefined' && window.localStorage?.getItem(AGE_VERIFIED_KEY) === 'true') {
+    if (
+      typeof window !== 'undefined' &&
+      window.localStorage?.getItem(AGE_VERIFIED_KEY) === 'true'
+    ) {
       return true;
     }
   } catch {
@@ -71,6 +77,9 @@ export const AgeGateModal: React.FC<AgeGateModalProps> = ({
 
   if (!isOpen || typeof document === 'undefined') return null;
 
+  const resolvedLogo = (logoUrl || '').trim() || './logo.png';
+  const resolvedStoreName = (storeName || '').trim() || 'Dhakaiya Smoke';
+
   return createPortal(
     <div
       id="age-gate-modal"
@@ -78,14 +87,31 @@ export const AgeGateModal: React.FC<AgeGateModalProps> = ({
       aria-modal="true"
       aria-labelledby="age-gate-title"
       aria-describedby="age-gate-description"
-      className="fixed inset-0 z-[99999] bg-neutral-950/95 flex items-center justify-center p-4"
+      style={{
+        position: 'fixed',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        zIndex: 2147483647,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1rem',
+        backgroundColor: 'rgba(10, 10, 11, 0.94)',
+        opacity: 1,
+        visibility: 'visible'
+      }}
     >
-      <div className="w-full max-w-md rounded-2xl bg-neutral-900 border border-neutral-800 p-6 sm:p-8 text-center shadow-2xl space-y-5">
+      <div
+        style={{ opacity: 1, visibility: 'visible' }}
+        className="w-full max-w-md rounded-2xl bg-neutral-900 border border-neutral-800 p-6 sm:p-8 text-center shadow-2xl space-y-5"
+      >
         <div className="flex flex-col items-center space-y-3">
           <div className="w-16 h-16 rounded-2xl bg-neutral-950 border border-amber-500/40 flex items-center justify-center overflow-hidden p-2">
             <img
-              src={logoUrl}
-              alt={`${storeName} logo`}
+              src={resolvedLogo}
+              alt={`${resolvedStoreName} logo`}
               width={64}
               height={64}
               fetchPriority="high"
@@ -105,7 +131,7 @@ export const AgeGateModal: React.FC<AgeGateModalProps> = ({
             id="age-gate-title"
             className="text-xl sm:text-2xl font-extrabold text-white tracking-tight"
           >
-            Welcome to {storeName}
+            Welcome to {resolvedStoreName}
           </h2>
         </div>
 
@@ -121,7 +147,7 @@ export const AgeGateModal: React.FC<AgeGateModalProps> = ({
             role="alert"
             className="p-3.5 rounded-xl bg-red-950/60 border border-red-500/50 text-red-200 text-xs sm:text-sm font-medium"
           >
-            Access restricted. You must be at least 21 years old to browse or order from {storeName}.
+            Access restricted. You must be at least 21 years old to browse or order from {resolvedStoreName}.
           </div>
         ) : (
           <div className="space-y-2.5 pt-1">
