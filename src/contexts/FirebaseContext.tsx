@@ -73,7 +73,8 @@ const syncCustomerAccount = async (mapped: AppAuthUser): Promise<CustomerAccount
       ...existing,
       id: mapped.uid,
       email: mapped.email || existing.email || '',
-      name: existing.name || mapped.displayName || mapped.email?.split('@')[0] || 'Customer',
+      fullName:
+        existing.fullName || mapped.displayName || mapped.email?.split('@')[0] || 'Customer',
       photoURL: mapped.photoURL || (existing as Record<string, unknown>).photoURL || '',
       createdAt: existing.createdAt || now,
       updatedAt: now,
