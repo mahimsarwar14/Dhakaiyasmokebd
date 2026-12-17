@@ -29,13 +29,23 @@ import { LuxuryHero } from './components/LuxuryHero';
 import { CategoryNav } from './components/CategoryNav';
 import { BrandSubBar } from './components/BrandSubBar';
 import { ProductCard } from './components/ProductCard';
-import { ProductQuickViewModal } from './components/ProductQuickViewModal';
-import { CartDrawer } from './components/CartDrawer';
+const ProductQuickViewModal = lazy(() =>
+  import('./components/ProductQuickViewModal').then((m) => ({
+    default: m.ProductQuickViewModal
+  }))
+);
+const CartDrawer = lazy(() =>
+  import('./components/CartDrawer').then((m) => ({ default: m.CartDrawer }))
+);
 const AdminLoginModal = lazy(() =>
   import('./components/admin/AdminLoginModal').then((m) => ({ default: m.AdminLoginModal }))
 );
 const AdminPOS = lazy(() => import('./components/pos/AdminPOS'));
-import { CompatibilityChecker } from './components/CompatibilityChecker';
+const CompatibilityChecker = lazy(() =>
+  import('./components/CompatibilityChecker').then((m) => ({
+    default: m.CompatibilityChecker
+  }))
+);
 import { FeedbackSection } from './components/FeedbackSection';
 import { AgeGateModal } from './components/AgeGateModal';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
@@ -2784,6 +2794,7 @@ export default function App() {
         (activeCategory === 'all' ||
           activeCategory === 'coils-cartridge' ||
           activeCategory === 'device') && (
+          <Suspense fallback={null}>
           <CompatibilityChecker
             products={products}
             onAddToCart={handleAddToCart}
@@ -2792,6 +2803,7 @@ export default function App() {
             whatsAppNumber={layoutConfig.store?.whatsAppNumber || '8801810955688'}
             storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
           />
+          </Suspense>
         )}
 
       {layoutConfig.testimonials?.enabled && (
@@ -2915,6 +2927,7 @@ export default function App() {
         isMobile={isMobile}
       />
 
+      <Suspense fallback={null}>
       {quickViewProduct && (
         <ProductQuickViewModal
           product={quickViewProduct}
@@ -2945,6 +2958,7 @@ export default function App() {
           outsideDhakaFee={layoutConfig.delivery?.outsideDhakaFee ?? 130}
         />
       )}
+      </Suspense>
 
       <Suspense fallback={null}>
         <AdminLoginModal
