@@ -1,3 +1,4 @@
+import { uploadProductImage, isValidImageSource } from '../../utils/imageUpload';
 import { supabase } from '../lib/supabase';
 
 const BUCKET = 'product-images';
