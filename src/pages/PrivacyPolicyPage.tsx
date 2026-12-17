@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ShieldCheck, ArrowLeft, Mail, MapPin, Phone, Globe } from 'lucide-react';
 
 interface PrivacyPolicyPageProps {
@@ -7,11 +7,23 @@ interface PrivacyPolicyPageProps {
 }
 
 const LAST_UPDATED = 'December 12, 2026';
+const PRIVACY_META_DESCRIPTION =
+  'Read the Dhakaiya Smoke Privacy Policy for https://www.dhakaiyasmokebd.com covering account sign-in, order details, data security, and your rights.';
 
 export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
   onBack,
   supportEmail = 'mahimsarwar14@gmail.com'
 }) => {
+  useEffect(() => {
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (!metaDesc) return;
+    const previousDesc = metaDesc.getAttribute('content') || '';
+    metaDesc.setAttribute('content', PRIVACY_META_DESCRIPTION);
+    return () => {
+      metaDesc.setAttribute('content', previousDesc);
+    };
+  }, []);
+
   const handleBack = () => {
     if (onBack) {
       onBack();
