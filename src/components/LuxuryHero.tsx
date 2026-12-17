@@ -52,7 +52,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
           {/* === LIVE VIDEO SMOKE BEHIND DEVICE === */}
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
             {/* Warm Champagne Backlight */}
-            <div className="absolute left-1/2 -translate-x-1/2 bottom-6 md:left-auto md:translate-x-0 md:right-[6%] md:top-1/2 md:-translate-y-1/2 w-80 h-80 sm:w-[460px] sm:h-[460px] rounded-full bg-[#E5B85B]/15 blur-[95px]" />
+            <div className="absolute left-1/2 -translate-x-1/2 bottom-6 md:left-auto md:translate-x-0 md:right-[6%] md:top-1/2 md:-translate-y-1/2 w-80 h-80 sm:w-[460px] sm:h-[460px] rounded-full bg-[#E5B85B]/15" />
 
             {/* Live Looping Smoke Video */}
             <video
@@ -143,7 +143,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
 
         {/* === 3 FROSTED GLASSMORPHIC TRUST BADGES === */}
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-          <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-[#E5B85B]/30 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
+          <div className="rounded-2xl bg-white/[0.04] border border-[#E5B85B]/30 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
             <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/25 flex items-center justify-center text-[#E8C170]">
               <Clock className="w-4 h-4" aria-hidden="true" />
             </div>
@@ -155,7 +155,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
+          <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
             <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/20 flex items-center justify-center text-[#E8C170]">
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
             </div>
@@ -167,7 +167,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
+          <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 sm:p-4 text-center space-y-1.5 shadow-lg">
             <div className="w-8 h-8 mx-auto rounded-xl bg-[#E5B85B]/10 border border-[#E5B85B]/20 flex items-center justify-center text-[#E8C170]">
               <Tag className="w-4 h-4" aria-hidden="true" />
             </div>

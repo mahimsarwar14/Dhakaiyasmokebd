@@ -82,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#09090B]/92 backdrop-blur-xl border-b border-white/[0.08]">
+    <header className="sticky top-0 z-40 w-full bg-[#09090B]/92 border-b border-white/[0.08]">
       {/* Top Luxury Announcement Strip */}
       <div className="bg-gradient-to-r from-[#14110B] via-[#1C160C] to-[#14110B] border-b border-[#E5B85B]/15 text-xs py-1.5 px-4 text-neutral-300">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
@@ -328,7 +328,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden absolute inset-x-0 top-full h-[calc(100dvh-100%)] min-h-[70vh] z-50 bg-[#09090B]/96 backdrop-blur-2xl border-t border-white/10 overflow-y-auto p-4 space-y-4">
+        <div className="lg:hidden absolute inset-x-0 top-full h-[calc(100dvh-100%)] min-h-[70vh] z-50 bg-[#09090B]/96 border-t border-white/10 overflow-y-auto p-4 space-y-4">
           <div className="space-y-1.5">
             <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-widest px-2 mb-2">
               Browse Collection
