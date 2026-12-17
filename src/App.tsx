@@ -31,8 +31,10 @@ import { BrandSubBar } from './components/BrandSubBar';
 import { ProductCard } from './components/ProductCard';
 import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import { CartDrawer } from './components/CartDrawer';
-import { AdminLoginModal } from './components/admin/AdminLoginModal';
-import AdminPOS from './components/pos/AdminPOS';
+const AdminLoginModal = lazy(() =>
+  import('./components/admin/AdminLoginModal').then((m) => ({ default: m.AdminLoginModal }))
+);
+const AdminPOS = lazy(() => import('./components/pos/AdminPOS'));
 import { CompatibilityChecker } from './components/CompatibilityChecker';
 import { FeedbackSection } from './components/FeedbackSection';
 import { AgeGateModal } from './components/AgeGateModal';
@@ -43,7 +45,11 @@ import { ClearDataScope } from './components/admin/OwnerSecuritySettings';
 import { AnnouncementBar } from './components/AnnouncementBar';
 import { TrustBadges } from './components/TrustBadges';
 import { AmbientMotes, VariantSwapBadge } from './components/VibeEffects';
-import { NewOrderAlertBanner } from './components/admin/NewOrderAlertBanner';
+const NewOrderAlertBanner = lazy(() =>
+  import('./components/admin/NewOrderAlertBanner').then((m) => ({
+    default: m.NewOrderAlertBanner
+  }))
+);
 import { loadMerchantConfig } from './components/admin/DeliveryMerchantPanel';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { DeliveryCutoffBanner } from './components/DeliveryCutoffBanner';
@@ -2128,20 +2134,22 @@ export default function App() {
     if (!isAdminLoggedIn) {
       return (
         <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-amber-500 selection:text-black">
-          <AdminLoginModal
-            isOpen={true}
-            logoUrl={layoutConfig.store?.logoUrl}
-            storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
-            onClose={() => {
-              clearOwnerAccessUrl();
-              setAdminLoginOpen(false);
-              setActiveCategory('all');
-            }}
-            onSuccess={() => {
-              setIsAdminLoggedIn(true);
-              setAdminLoginOpen(false);
-            }}
-          />
+          <Suspense fallback={null}>
+            <AdminLoginModal
+              isOpen={true}
+              logoUrl={layoutConfig.store?.logoUrl}
+              storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
+              onClose={() => {
+                clearOwnerAccessUrl();
+                setAdminLoginOpen(false);
+                setActiveCategory('all');
+              }}
+              onSuccess={() => {
+                setIsAdminLoggedIn(true);
+                setAdminLoginOpen(false);
+              }}
+            />
+          </Suspense>
         </div>
       );
     }
@@ -2166,23 +2174,26 @@ export default function App() {
         )}
 
         <div className="px-4 sm:px-6 pt-4">
-          <NewOrderAlertBanner
-            latestNewOrder={latestNewOrder}
-            unseenCount={unseenOrderCount}
-            browserPermission={browserPermission}
-            onRequestBrowserPermission={() => void handleRequestBrowserPermission()}
-            onAcknowledgeAll={() => setUnseenOrderCount(0)}
-            onInspectOrder={(ord) => {
-              setLatestNewOrder(null);
-              setUnseenOrderCount(0);
-              showToast(
-                `Inspecting order #${ord.orderId} (${ord.customer?.fullName || 'Customer'})`
-              );
-            }}
-            onDismissLatest={() => setLatestNewOrder(null)}
-          />
+          <Suspense fallback={null}>
+            <NewOrderAlertBanner
+              latestNewOrder={latestNewOrder}
+              unseenCount={unseenOrderCount}
+              browserPermission={browserPermission}
+              onRequestBrowserPermission={() => void handleRequestBrowserPermission()}
+              onAcknowledgeAll={() => setUnseenOrderCount(0)}
+              onInspectOrder={(ord) => {
+                setLatestNewOrder(null);
+                setUnseenOrderCount(0);
+                showToast(
+                  `Inspecting order #${ord.orderId} (${ord.customer?.fullName || 'Customer'})`
+                );
+              }}
+              onDismissLatest={() => setLatestNewOrder(null)}
+            />
+          </Suspense>
         </div>
 
+        <Suspense fallback={null}>
         <AdminPOS
           products={products}
           sales={posSales}
@@ -2229,6 +2240,7 @@ export default function App() {
             setActiveCategory('all');
           }}
         />
+        </Suspense>
       </div>
     );
   }
@@ -2934,20 +2946,22 @@ export default function App() {
         />
       )}
 
-      <AdminLoginModal
-        isOpen={adminLoginOpen}
-        logoUrl={layoutConfig.store?.logoUrl}
-        storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
-        onClose={() => {
-          setAdminLoginOpen(false);
-          clearOwnerAccessUrl();
-        }}
-        onSuccess={() => {
-          setIsAdminLoggedIn(true);
-          setAdminLoginOpen(false);
-          setActiveCategory('admin-pos');
-        }}
-      />
+      <Suspense fallback={null}>
+        <AdminLoginModal
+          isOpen={adminLoginOpen}
+          logoUrl={layoutConfig.store?.logoUrl}
+          storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
+          onClose={() => {
+            setAdminLoginOpen(false);
+            clearOwnerAccessUrl();
+          }}
+          onSuccess={() => {
+            setIsAdminLoggedIn(true);
+            setAdminLoginOpen(false);
+            setActiveCategory('admin-pos');
+          }}
+        />
+      </Suspense>
 
       <Suspense fallback={null}>
         {shouldMountChatbot && (
