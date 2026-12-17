@@ -1131,7 +1131,10 @@ export default function App() {
   );
 
   const cartSubtotal = useMemo(() => {
-    return cartItems.reduce((sum, item) => sum + (Number(item.product.price) || 0) * item.quantity, 0);
+    return cartItems.reduce(
+      (sum, item) => sum + (Number(item.product.price) || 0) * item.quantity,
+      0
+    );
   }, [cartItems]);
 
   const cartTotalQuantity = useMemo(() => {
@@ -2227,7 +2230,9 @@ export default function App() {
     );
   }
 
-  const isHeroVisible = Boolean(layoutConfig.hero?.enabled && activeCategory === 'all' && !searchQuery);
+  const isHeroVisible = Boolean(
+    layoutConfig.hero?.enabled && activeCategory === 'all' && !searchQuery
+  );
   const CatalogHeadingTag = isHeroVisible ? 'h2' : 'h1';
 
   return (
@@ -2277,13 +2282,13 @@ export default function App() {
         />
       )}
 
-{!showSplash && (
-  <AgeGateModal
-    onVerified={() => {}}
-    logoUrl={layoutConfig.logoUrl}
-    storeName={layoutConfig.storeName}
-  />
-)}
+      {!showSplash && (
+        <AgeGateModal
+          onVerified={() => {}}
+          logoUrl={layoutConfig.store?.logoUrl}
+          storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
+        />
+      )}
 
       <Navbar
         activeCategory={activeCategory}
@@ -2351,7 +2356,10 @@ export default function App() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse" aria-hidden="true" />
+                <span
+                  className="h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse"
+                  aria-hidden="true"
+                />
                 <CatalogHeadingTag className="text-xl sm:text-2xl font-extrabold text-white capitalize">
                   {activeCategory === 'all'
                     ? layoutConfig.productCatalog?.sectionTitleAll || 'All Authentic Vape Products'
@@ -2566,7 +2574,10 @@ export default function App() {
 
               <div className="space-y-2">
                 <div>
-                  <label htmlFor="mobile-filter-brand" className="text-[11px] text-neutral-400 block mb-1">
+                  <label
+                    htmlFor="mobile-filter-brand"
+                    className="text-[11px] text-neutral-400 block mb-1"
+                  >
                     Brand:
                   </label>
                   <select
@@ -2585,7 +2596,10 @@ export default function App() {
 
                 {layoutConfig.productCatalog?.showStrengthFilter !== false && (
                   <div>
-                    <label htmlFor="mobile-filter-strength" className="text-[11px] text-neutral-400 block mb-1">
+                    <label
+                      htmlFor="mobile-filter-strength"
+                      className="text-[11px] text-neutral-400 block mb-1"
+                    >
                       Strength:
                     </label>
                     <select
@@ -2610,7 +2624,10 @@ export default function App() {
 
                 {layoutConfig.productCatalog?.showFlavorFilter !== false && (
                   <div>
-                    <label htmlFor="mobile-filter-flavor" className="text-[11px] text-neutral-400 block mb-1">
+                    <label
+                      htmlFor="mobile-filter-flavor"
+                      className="text-[11px] text-neutral-400 block mb-1"
+                    >
                       Flavor Profile:
                     </label>
                     <select
@@ -2833,7 +2850,10 @@ export default function App() {
             }}
             className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-neutral-900 border border-amber-500/50 shadow-2xl"
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+            <span
+              className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"
+              aria-hidden="true"
+            />
             <span className="text-[11px] font-bold text-neutral-200 hidden sm:inline">
               Owner Preview
             </span>
