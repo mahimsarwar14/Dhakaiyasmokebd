@@ -23,7 +23,7 @@ import { DhakaiyaLogo } from './DhakaiyaLogo';
 import { CartItem, Order, Coupon, CustomerAccount, Product } from '../types';
 import { DEFAULT_LAYOUT_CONFIG, SiteLayoutConfig } from '../config/layoutConfig';
 import { safeCopyText, openExternalUrl } from '../utils/storage';
-import { compressImageFileToDataUrl } from '../utils/imageUpload';
+import { uploadProductImage } from '../utils/imageUpload';
 import { CustomerAuthForm } from './CustomerAuthForm';
 import {
   calculateEarnedPoints,
@@ -427,7 +427,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setReceiptError(null);
     setUploadingSlip(true);
     try {
-      const compressed = await compressImageFileToDataUrl(file, {
+      const compressed = await uploadProductImage(file, 'payments', {
         maxWidth: 700,
         maxHeight: 700,
         quality: 0.72
