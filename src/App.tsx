@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useDeferredValue, useRef, useCallback, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { FloatingReviewButton } from './components/FloatingReviewButton';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
@@ -339,6 +339,7 @@ export default function App() {
     isOwnerAccessRoute() && isOwnerSessionActive() ? 'admin-pos' : 'all'
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const [selectedBrand, setSelectedBrand] = useState<string>('all');
   const [selectedStrength, setSelectedStrength] = useState<string>('all');
@@ -878,6 +879,7 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) return;
       const isCtrlShortcut =
         (e.ctrlKey || e.metaKey) && (e.shiftKey || e.altKey) && e.key.toLowerCase() === 'a';
       const isAltOwnerShortcut = e.altKey && e.shiftKey && e.key.toLowerCase() === 'o';
@@ -2001,7 +2003,29 @@ export default function App() {
     setIsTrackerOpen(true);
   };
 
+  const productSearchIndex = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of products) {
+      map.set(
+        p.id,
+        [
+          p.name,
+          p.brand,
+          p.description,
+          p.flavorProfile,
+          ...(p.compatibleDevices || []),
+          ...(p.features || [])
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+      );
+    }
+    return map;
+  }, [products]);
+
   const filteredProducts = useMemo(() => {
+    const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
     return products
       .filter((p) => {
         if (
@@ -2012,23 +2036,9 @@ export default function App() {
           return false;
         }
 
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
-          const matchesName = (p.name || '').toLowerCase().includes(q);
-          const matchesBrand = (p.brand || '').toLowerCase().includes(q);
-          const matchesDesc = (p.description || '').toLowerCase().includes(q);
-          const matchesFlavor = p.flavorProfile?.toLowerCase().includes(q);
-          const matchesDevices = p.compatibleDevices?.some((d) => d.toLowerCase().includes(q));
-          const matchesFeatures = p.features?.some((f) => f.toLowerCase().includes(q));
-
-          if (
-            !matchesName &&
-            !matchesBrand &&
-            !matchesDesc &&
-            !matchesFlavor &&
-            !matchesDevices &&
-            !matchesFeatures
-          ) {
+        if (normalizedQuery) {
+          const haystack = productSearchIndex.get(p.id) || '';
+          if (!haystack.includes(normalizedQuery)) {
             return false;
           }
         }
@@ -2069,8 +2079,9 @@ export default function App() {
       });
   }, [
     products,
+    productSearchIndex,
     activeCategory,
-    searchQuery,
+    deferredSearchQuery,
     selectedBrand,
     selectedStrength,
     selectedFlavor,
