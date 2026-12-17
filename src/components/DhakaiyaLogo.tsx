@@ -10,7 +10,7 @@ interface DhakaiyaLogoProps {
   tagline?: string;
 }
 
-export const DEFAULT_LOGO_SRC = '/assets/aistudio/Untitled_design_2e12c227.png';
+export const DEFAULT_LOGO_SRC = '/assets/aistudio/brand-mark-1024.webp';
 
 export const DhakaiyaLogo: React.FC<DhakaiyaLogoProps> = ({
   variant = 'horizontal',

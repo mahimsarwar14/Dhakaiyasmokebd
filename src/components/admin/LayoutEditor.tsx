@@ -1581,7 +1581,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
               <img
                 src={
                   localConfig.store.logoUrl?.trim() ||
-                  '/assets/aistudio/Untitled_design_2e12c227.png'
+                  '/assets/aistudio/brand-mark-1024.webp'
                 }
                 alt="Store Logo Preview"
                 onError={handleImageFallback}

@@ -259,7 +259,7 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
   store: {
     name: 'Dhakaiya Smoke',
     tagline: 'Your Trusted Vape Destination in Bangladesh',
-    logoUrl: './logo.png',
+    logoUrl: '/logo-512.webp',
     contactPhone: '+880 1810-955688',
     whatsAppNumber: '8801810955688',
     supportEmail: 'order@dhakaiyasmoke.com',

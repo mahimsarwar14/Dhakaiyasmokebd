@@ -1069,7 +1069,7 @@ const QUICK_HEAT_RESISTANCES = [
   'Long-Lasting Flavor Purity'
 ];
 
-const DEFAULT_PLACEHOLDER_IMAGE = '/logo.png';
+const DEFAULT_PLACEHOLDER_IMAGE = '/logo-512.webp';
 
 const getDraftStorageKey = (product: Product | null) =>
   product?.id ? `dhakaiya_product_draft_${product.id}` : 'dhakaiya_product_draft_new';
