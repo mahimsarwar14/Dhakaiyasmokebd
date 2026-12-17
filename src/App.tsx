@@ -2277,13 +2277,7 @@ export default function App() {
 
       {/* SplashIntroAnimation disabled */}
 
-      {true && (
-        <AgeGateModal
-          onVerified={() => {}}
-          logoUrl={layoutConfig.store?.logoUrl}
-          storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
-        />
-      )}
+      {/* AgeGateModal temporarily disabled for testing */}
 
       <Navbar
         activeCategory={activeCategory}
