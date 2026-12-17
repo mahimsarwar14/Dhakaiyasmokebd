@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { ShieldAlert, CheckCircle2 } from 'lucide-react';
 
 interface AgeGateModalProps {
@@ -68,16 +69,16 @@ export const AgeGateModal: React.FC<AgeGateModalProps> = ({
     onVerified();
   }, [onVerified]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       id="age-gate-modal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="age-gate-title"
       aria-describedby="age-gate-description"
-      className="fixed inset-0 z-[100] bg-neutral-950/95 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[99999] bg-neutral-950/95 flex items-center justify-center p-4"
     >
       <div className="w-full max-w-md rounded-2xl bg-neutral-900 border border-neutral-800 p-6 sm:p-8 text-center shadow-2xl space-y-5">
         <div className="flex flex-col items-center space-y-3">
@@ -150,6 +151,7 @@ export const AgeGateModal: React.FC<AgeGateModalProps> = ({
           By entering, you confirm that you meet the legal age requirement in Bangladesh.
         </p>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
