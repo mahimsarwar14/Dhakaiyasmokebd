@@ -54,7 +54,8 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
             {/* Warm Champagne Backlight */}
             <div className="absolute left-1/2 -translate-x-1/2 bottom-6 md:left-auto md:translate-x-0 md:right-[6%] md:top-1/2 md:-translate-y-1/2 w-[380px] h-[380px] sm:w-[560px] sm:h-[560px] rounded-full bg-[radial-gradient(circle_at_center,rgba(229,184,91,0.30)_0%,rgba(229,184,91,0.12)_40%,transparent_72%)]" />
 
-            {/* Live Looping Smoke Video */}
+            {/* Live Looping Smoke Video (desktop only to save 1.5MB on mobile) */}
+            {!isMobile && (
             <video
               src={smokeVideoUrl}
               autoPlay
@@ -73,6 +74,7 @@ export const LuxuryHero: React.FC<LuxuryHeroProps> = ({
               }}
               className="absolute left-0 bottom-0 w-full h-[65%] md:h-full md:inset-0 object-cover object-right mix-blend-screen brightness-110 contrast-125 select-none transition-all duration-150"
             />
+            )}
           </div>
 
           {/* Left Dark Vignette so Headline & Body Copy Stay Razor-Sharp */}

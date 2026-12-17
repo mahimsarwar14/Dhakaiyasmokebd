@@ -41,7 +41,7 @@ import { AgeGateModal } from './components/AgeGateModal';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { Footer } from './components/Footer';
 import { SplashIntroAnimation } from './components/SplashIntroAnimation';
-import { ClearDataScope } from './components/admin/OwnerSecuritySettings';
+import type { ClearDataScope } from './components/admin/OwnerSecuritySettings';
 import { AnnouncementBar } from './components/AnnouncementBar';
 import { TrustBadges } from './components/TrustBadges';
 import { AmbientMotes, VariantSwapBadge } from './components/VibeEffects';
