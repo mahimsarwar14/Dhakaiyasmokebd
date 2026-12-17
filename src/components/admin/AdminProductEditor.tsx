@@ -1472,7 +1472,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
       }));
       const safeColorImagesMap: Record<string, string> = {};
       for (const [k, v] of Object.entries(colorImagesMap)) {
-        const cleanImg = sanitizeForDraftStorage(v);
+        const cleanImg = sanitizeForDraftStorage(typeof v === 'string' ? v : '');
         if (cleanImg) safeColorImagesMap[k] = cleanImg;
       }
 
@@ -1713,7 +1713,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     setColorImagesMap((prev) => {
       const filtered: Record<string, string> = {};
       for (const [k, v] of Object.entries(prev)) {
-        if (activeSet.has(k)) filtered[k] = v;
+        if (activeSet.has(k)) filtered[k] = typeof v === 'string' ? v : '';
       }
       return filtered;
     });
@@ -1721,7 +1721,7 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
     setColorStockMap((prev) => {
       const filtered: Record<string, number> = {};
       for (const [k, v] of Object.entries(prev)) {
-        if (activeSet.has(k)) filtered[k] = v;
+        if (activeSet.has(k)) filtered[k] = Math.max(0, Number(v) || 0);
       }
       const values = Object.values(filtered);
       if (values.length > 0) {
@@ -3277,7 +3277,7 @@ Rules:
                 {bulkRows.map((row, idx) => {
                   const previewFullName = formatBulkFullName(row.variantName);
                   const rowStrengthTotal = Object.values(row.strengthStock || {}).reduce(
-                    (sum, n) => sum + Math.max(0, Number(n) || 0),
+                    (sum: number, n: unknown) => sum + Math.max(0, Number(n) || 0),
                     0
                   );
                   return (

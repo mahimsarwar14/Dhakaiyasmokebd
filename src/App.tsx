@@ -155,12 +155,13 @@ const trackMetaPixel = (
   event: 'AddToCart' | 'Purchase',
   params: Record<string, unknown>
 ) => {
-  if (typeof window !== 'undefined' && typeof (window as { fbq?: unknown }).fbq === 'function') {
-    (window as { fbq: (cmd: string, ev: string, data: Record<string, unknown>) => void }).fbq(
-      'track',
-      event,
-      params
-    );
+  if (typeof window !== 'undefined') {
+    const fbq = (window as unknown as {
+      fbq?: (cmd: string, ev: string, data: Record<string, unknown>) => void;
+    }).fbq;
+    if (typeof fbq === 'function') {
+      fbq('track', event, params);
+    }
   }
 };
 
@@ -462,7 +463,7 @@ export default function App() {
     Object.entries(overrides).forEach(([selector, text]) => {
       try {
         const el = document.querySelector(selector) as HTMLElement | null;
-        if (el && el.innerText !== text) {
+        if (el && typeof text === 'string' && el.innerText !== text) {
           el.innerText = text;
         }
       } catch {
@@ -1389,16 +1390,16 @@ export default function App() {
           prod.colorOptions.every((c) => typeof nextColorStock![c] === 'number'));
 
       if (allColorOptionsTracked) {
-        next = trackedColorValues.reduce<number>((sum, q) => sum + (Number(q) || 0), 0);
-      } else if (hasTrackedColors && anyTrackedColorAvailable && next === 0) {
-        next = trackedColorValues.reduce<number>((sum, q) => sum + (Number(q) || 0), 0);
+        nextStock = trackedColorValues.reduce<number>((sum, q) => sum + (Number(q) || 0), 0);
+      } else if (hasTrackedColors && anyTrackedColorAvailable && nextStock === 0) {
+        nextStock = trackedColorValues.reduce<number>((sum, q) => sum + (Number(q) || 0), 0);
       }
 
-      const nextInStock = allColorOptionsTracked ? anyTrackedColorAvailable : next > 0;
+      const nextInStock = allColorOptionsTracked ? anyTrackedColorAvailable : nextStock > 0;
 
       return {
         ...prod,
-        stockCount: next,
+        stockCount: nextStock,
         inStock: nextInStock,
         ...(nextColorStock ? { colorStock: nextColorStock } : {})
       };
@@ -1700,7 +1701,7 @@ export default function App() {
           };
 
           if (p.colorOptions && p.colorOptions.length > 0) {
-            nextStock = p.colorOptions.reduce<number>(
+            nextStock = (Array.isArray(p.colorOptions) ? p.colorOptions : []).reduce((sum: number, c: string) =>
               (sum, c) => sum + Math.max(0, Number(nextColorStock?.[c] ?? 0)),
               0
             );
