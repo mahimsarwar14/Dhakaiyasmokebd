@@ -2277,11 +2277,13 @@ export default function App() {
         />
       )}
 
-      <AgeGateModal
-        onVerified={() => {}}
-        logoUrl={layoutConfig.store?.logoUrl}
-        storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
-      />
+{!showSplash && (
+  <AgeGateModal
+    onVerified={() => {}}
+    logoUrl={layoutConfig.logoUrl}
+    storeName={layoutConfig.storeName}
+  />
+)}
 
       <Navbar
         activeCategory={activeCategory}
