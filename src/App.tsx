@@ -2275,17 +2275,9 @@ export default function App() {
         }}
       />
 
-      {layoutConfig.splashAnimation?.enabled && showSplash && (
-        <SplashIntroAnimation
-          durationSeconds={layoutConfig.splashAnimation.durationSeconds}
-          subtitle={layoutConfig.splashAnimation.subtitle}
-          logoUrl={layoutConfig.store?.logoUrl}
-          storeName={layoutConfig.store?.name || 'Dhakaiya Smoke'}
-          onComplete={() => setShowSplash(false)}
-        />
-      )}
+      {/* SplashIntroAnimation disabled */}
 
-      {!showSplash && (
+      {true && (
         <AgeGateModal
           onVerified={() => {}}
           logoUrl={layoutConfig.store?.logoUrl}
