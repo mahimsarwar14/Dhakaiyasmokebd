@@ -1,15 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import { 
-  Flame, 
-  ShieldAlert, 
-  MapPin, 
-  PhoneCall, 
-  Mail, 
-  Clock, 
-  Truck, 
-  CreditCard, 
-  ShieldCheck,
-  Heart
+import {
+  ShieldAlert,
+  MapPin,
+  PhoneCall,
+  Clock,
+  Facebook,
+  Instagram
 } from 'lucide-react';
 import { DhakaiyaLogo } from './DhakaiyaLogo';
 import { ProductCategory } from '../types';
@@ -45,11 +41,17 @@ export const Footer: React.FC<FooterProps> = ({
 
   if (config && !config.enabled) return null;
 
-  const aboutText = config?.aboutDescription || 'Welcome to Dhakaiya Smoke. Your trusted online vape shop delivering authentic devices, e-juices, and accessories straight to your doorstep. From sleek starter kits to high performance mods and signature flavors, we elevate your vaping experience.';
-  const phoneText = storeConfig?.contactPhone || '+880 1712-345678';
-  const whatsAppNum = storeConfig?.whatsAppNumber || '8801712345678';
+  const aboutText =
+    config?.aboutDescription ||
+    'Welcome to Dhakaiya Smoke. Your trusted online vape shop delivering authentic devices, e-juices, and accessories straight to your doorstep. From sleek starter kits to high performance mods and signature flavors, we elevate your vaping experience.';
+  const phoneText = storeConfig?.contactPhone || '+880 1810-955688';
+  const whatsAppNum = storeConfig?.whatsAppNumber || '8801810955688';
   const hubText = storeConfig?.hubLocation || 'Dhaka, Bangladesh';
-  const copyrightText = config?.copyright || `© ${new Date().getFullYear()} ${storeConfig?.name || 'Dhakaiya Smoke'}. All Rights Reserved.`;
+  const facebookUrl = storeConfig?.facebookUrl || 'https://www.facebook.com/dhakaiyasmoke.bd';
+  const instagramUrl = storeConfig?.instagramUrl || '';
+  const copyrightText =
+    config?.copyright ||
+    `© ${new Date().getFullYear()} ${storeConfig?.name || 'Dhakaiya Smoke'}. All Rights Reserved.`;
 
   const handleCopyrightTap = () => {
     if (!onSecretOwnerTrigger) return;
@@ -114,52 +116,85 @@ export const Footer: React.FC<FooterProps> = ({
                 <span>Order Processing: 10:00 AM – 11:30 PM (7 Days a Week)</span>
               </div>
             </div>
+
+            {/* Facebook & Instagram Links */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              {facebookUrl && (
+                <a
+                  href={facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Follow Dhakaiya Smoke on Facebook"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-neutral-900 hover:bg-blue-600/20 border border-neutral-800 hover:border-blue-500/40 text-xs font-semibold text-neutral-200 hover:text-blue-400 transition-colors"
+                >
+                  <Facebook className="w-4 h-4" aria-hidden="true" />
+                  <span>Facebook</span>
+                </a>
+              )}
+              {instagramUrl && (
+                <a
+                  href={instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Follow Dhakaiya Smoke on Instagram"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-neutral-900 hover:bg-pink-600/20 border border-neutral-800 hover:border-pink-500/40 text-xs font-semibold text-neutral-200 hover:text-pink-400 transition-colors"
+                >
+                  <Instagram className="w-4 h-4" aria-hidden="true" />
+                  <span>Instagram</span>
+                </a>
+              )}
+            </div>
           </div>
 
           {/* Col 2: E-Liquids */}
           <div className="space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              E-Liquids & Juices
+              E-Liquids &amp; Juices
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('nicsalts')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
                   Nicotine Salts (20mg - 50mg)
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('freebase')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
                   Freebase 70/30 (60ml / 100ml)
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('nicsalts')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
                   Tokyo Crazy Fruits Series
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('nicsalts')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
-                  VGOD Mighty Mint & Cubano
+                  VGOD Mighty Mint &amp; Cubano
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('nicsalts')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
-                  Nasty Juice Mango & Bad Blood
+                  Nasty Juice Mango &amp; Bad Blood
                 </button>
               </li>
             </ul>
@@ -168,45 +203,50 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Col 3: Hardware & Coils */}
           <div className="space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              Hardware & Parts
+              Hardware &amp; Parts
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('device')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
-                  Pod Kits & Box Mods
+                  Pod Kits &amp; Box Mods
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('disposable')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
                   10,000 - 15,000 Puff Disposables
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('coils-cartridge')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
-                  Caliburn & XROS Replacement Pods
+                  Caliburn &amp; XROS Replacement Pods
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('cotton')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
                   Cotton Bacon Prime Organic
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={onOpenAuthChecker}
-                  className="hover:text-emerald-400 transition-colors font-semibold"
+                  className="hover:text-emerald-400 transition-colors font-semibold cursor-pointer"
                 >
                   Check Scratch QR Authenticity
                 </button>
@@ -217,29 +257,32 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Col 4: Customer Services & Payments */}
           <div className="space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              Orders & Delivery
+              Orders &amp; Delivery
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
                 <button
+                  type="button"
                   onClick={onOpenTracker}
-                  className="hover:text-amber-400 transition-colors font-bold text-amber-400/90"
+                  className="hover:text-amber-400 transition-colors font-bold text-amber-400/90 cursor-pointer"
                 >
                   Track Existing Order
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('order')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
                   Express Checkout
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => onSelectCategory('feedback')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400 transition-colors cursor-pointer"
                 >
                   Customer Reviews Wall
                 </button>
@@ -254,6 +297,30 @@ export const Footer: React.FC<FooterProps> = ({
                   WhatsApp Ordering Desk
                 </a>
               </li>
+              {facebookUrl && (
+                <li>
+                  <a
+                    href={facebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-blue-400 transition-colors"
+                  >
+                    Facebook Page
+                  </a>
+                </li>
+              )}
+              {instagramUrl && (
+                <li>
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-pink-400 transition-colors"
+                  >
+                    Instagram Profile
+                  </a>
+                </li>
+              )}
             </ul>
 
             {/* Courier & Payment Badges */}
