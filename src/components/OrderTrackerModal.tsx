@@ -196,7 +196,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
     <AnimatePresence>
       <div
         id="order-tracker-backdrop"
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto"
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/92 overflow-y-auto"
         onClick={onClose}
       >
         <motion.div

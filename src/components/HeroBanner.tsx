@@ -119,8 +119,8 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   return (
     <section className="relative overflow-hidden bg-neutral-950 border-b border-neutral-800 py-8 lg:py-12">
       {/* Background ambient lighting */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2" />
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-red-600/10 rounded-full blur-3xl pointer-events-none translate-y-1/2" />
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[radial-gradient(circle_at_center,rgba(245,158,11,0.16)_0%,transparent_70%)] rounded-full pointer-events-none -translate-y-1/2" />
+      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.14)_0%,transparent_70%)] rounded-full pointer-events-none translate-y-1/2" />
       <AmbientMotes count={8} />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">

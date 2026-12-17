@@ -81,7 +81,7 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
     <AnimatePresence>
       <div
         id="order-success-backdrop"
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-md overflow-y-auto"
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/94 overflow-y-auto"
         onClick={onClose}
       >
         <motion.div

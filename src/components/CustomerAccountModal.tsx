@@ -182,7 +182,7 @@ export const CustomerAccountModal: React.FC<CustomerAccountModalProps> = ({
   return createPortal(
     <div
       style={{ zIndex: 99990 }}
-      className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 bg-black/90 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div

@@ -87,11 +87,11 @@ export const SplashIntroAnimation: React.FC<SplashIntroAnimationProps> = ({
           {/* Ambient Vapor Glow & Particle Background */}
           <div className="absolute inset-0 pointer-events-none">
             {/* Golden radial background glow */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] sm:w-[800px] h-[600px] sm:h-[800px] bg-gradient-to-tr from-amber-600/15 via-amber-500/10 to-transparent rounded-full blur-[100px] animate-pulse" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] sm:w-[800px] h-[600px] sm:h-[800px] bg-[radial-gradient(circle_at_center,rgba(217,119,6,0.20)_0%,rgba(245,158,11,0.08)_40%,transparent_72%)] rounded-full animate-pulse" />
 
             {/* Secondary smoke glow */}
-            <div className="absolute top-1/3 left-1/4 w-72 h-72 bg-amber-400/10 rounded-full blur-3xl" />
-            <div className="absolute bottom-1/3 right-1/4 w-80 h-80 bg-red-500/10 rounded-full blur-3xl" />
+            <div className="absolute top-1/3 left-1/4 w-72 h-72 bg-[radial-gradient(circle_at_center,rgba(251,191,36,0.14)_0%,transparent_70%)] rounded-full" />
+            <div className="absolute bottom-1/3 right-1/4 w-80 h-80 bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.14)_0%,transparent_70%)] rounded-full" />
 
             {/* Rising smoke rings SVG simulation */}
             <svg
@@ -138,10 +138,10 @@ export const SplashIntroAnimation: React.FC<SplashIntroAnimationProps> = ({
               className="relative"
             >
               {/* Outer Golden Aura Ring */}
-              <div className="absolute -inset-4 bg-gradient-to-r from-amber-500/30 via-yellow-400/40 to-amber-600/30 rounded-3xl blur-xl animate-pulse" />
+              <div className="absolute -inset-4 bg-[radial-gradient(ellipse_at_center,rgba(245,158,11,0.28)_0%,rgba(217,119,6,0.10)_50%,transparent_75%)] rounded-3xl animate-pulse" />
 
               {/* Logo Emblem Box */}
-              <div className="relative p-6 sm:p-8 rounded-3xl bg-neutral-900/90 border-2 border-amber-500/50 shadow-2xl shadow-amber-500/20 backdrop-blur-xl flex flex-col items-center justify-center">
+              <div className="relative p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-neutral-900/98 to-[#0a0a0c]/98 border-2 border-amber-500/50 shadow-[inset_0_1px_0_rgba(251,191,36,0.2),0_20px_50px_rgba(0,0,0,0.65)] flex flex-col items-center justify-center">
                 {/* Official Dhakaiya Smoke Logo */}
                 <DhakaiyaLogo
                   variant="full"
