@@ -69,7 +69,11 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
     const reviewPayload: CustomerReview = {
       id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       author: trimmedAuthor,
+      location: 'Dhaka, Bangladesh',
       rating,
+      productName: 'Store Experience',
+      productCategory: 'all',
+      title: `${rating}.0 Star Customer Feedback`,
       comment: trimmedComment,
       date: new Date().toISOString().split('T')[0],
       verifiedBuyer: false,
