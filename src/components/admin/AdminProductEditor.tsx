@@ -1076,11 +1076,7 @@ const getDraftStorageKey = (product: Product | null) =>
 
 async function resolveUploadedImage(file: File): Promise<string> {
   try {
-    return await compressImageFileToDataUrl(file, {
-      maxWidth: 900,
-      maxHeight: 900,
-      quality: 0.8
-    });
+    return await compressImageFileToDataUrl(file, 900);
   } catch {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -2457,7 +2453,7 @@ Rules:
       `DS-${category.substring(0, 3).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
     const { mappedColorStock, fields } = buildSharedCategoryFields();
-    const colorStockEntries = Object.values(mappedColorStock);
+    const colorStockEntries = Object.values(mappedColorStock).map((n) => Number(n) || 0);
     const safeStock =
       category === 'device' && colorStockEntries.length > 0
         ? colorStockEntries.reduce((sum, n) => sum + n, 0)
@@ -4083,12 +4079,9 @@ Rules:
                                   } else {
                                     next[color] = Math.max(0, parseInt(raw, 10) || 0);
                                   }
-                                  const entries = Object.values(next);
+                                  const entries = Object.values(next).map((n) => Number(n) || 0);
                                   if (entries.length > 0) {
-                                    const sum = entries.reduce(
-                                      (acc, n) => acc + Math.max(0, Number(n) || 0),
-                                      0
-                                    );
+                                    const sum = entries.reduce((acc, n) => acc + Math.max(0, n), 0);
                                     setStockCount(sum);
                                     setInStock(sum > 0);
                                   }
