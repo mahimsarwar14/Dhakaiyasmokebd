@@ -124,6 +124,8 @@ export interface SiteLayoutConfig {
     supportEmail: string;
     hubLocation: string;
     deliveryNotice: string;
+    facebookUrl?: string;
+    instagramUrl?: string;
   };
 
   // 2. Payment Settings (bKash / Bank / COD)
@@ -263,7 +265,9 @@ export const DEFAULT_LAYOUT_CONFIG: SiteLayoutConfig = {
     supportEmail: 'order@dhakaiyasmoke.com',
     hubLocation: 'Dhaka, Bangladesh',
     deliveryNotice:
-      'Fast Same-Day Delivery across Dhaka & Express Courier to all 64 districts in Bangladesh'
+      'Fast Same-Day Delivery across Dhaka & Express Courier to all 64 districts in Bangladesh',
+    facebookUrl: 'https://www.facebook.com/dhakaiyasmoke.bd/',
+    instagramUrl: 'https://www.instagram.com/dhakaiya_smoke/'
   },
 
   // 2. Payment Settings (bKash / Bank / COD)
