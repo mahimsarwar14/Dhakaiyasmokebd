@@ -1709,7 +1709,8 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
   const handleColorOptionsChange = (nextText: string) => {
     setColorOptionsText(nextText);
-    const activeSet = new Set(parseCommaList(nextText));
+    const activeColors = parseCommaList(nextText);
+    const activeSet = new Set(activeColors);
 
     setColorImagesMap((prev) => {
       const filtered: Record<string, string> = {};
@@ -1721,12 +1722,17 @@ export const AdminProductEditor: React.FC<AdminProductEditorProps> = ({
 
     setColorStockMap((prev) => {
       const filtered: Record<string, number> = {};
-      for (const [k, v] of Object.entries(prev)) {
-        if (activeSet.has(k)) filtered[k] = Math.max(0, Number(v) || 0);
+      for (const c of activeColors) {
+        filtered[c] =
+          typeof prev[c] === 'number' && !Number.isNaN(prev[c])
+            ? Math.max(0, Math.floor(prev[c]))
+            : 0;
       }
-      const values = Object.values(filtered);
-      if (values.length > 0) {
-        const total = values.reduce((sum, n) => sum + Math.max(0, Number(n) || 0), 0);
+      if (activeColors.length > 0) {
+        const total = Object.values(filtered).reduce(
+          (sum, n) => sum + Math.max(0, Number(n) || 0),
+          0
+        );
         setStockCount(total);
         setInStock(total > 0);
       }
@@ -2254,9 +2260,10 @@ Rules:
       if (colorImagesMap[c]?.trim()) {
         mappedColorImages[c] = colorImagesMap[c].trim();
       }
-      if (typeof colorStockMap[c] === 'number' && !Number.isNaN(colorStockMap[c])) {
-        mappedColorStock[c] = Math.max(0, Math.floor(colorStockMap[c]));
-      }
+      mappedColorStock[c] =
+        typeof colorStockMap[c] === 'number' && !Number.isNaN(colorStockMap[c])
+          ? Math.max(0, Math.floor(colorStockMap[c]))
+          : 0;
     }
 
     return {
@@ -2494,13 +2501,13 @@ Rules:
       rating: Math.min(5, Math.max(1, Number(rating) || 4.9)),
       reviewCount: Math.max(0, Math.floor(Number(reviewCount) || 0)),
       image: finalMainImage,
-      ...(Object.keys(hostedColorImages).length > 0 ? { colorImages: hostedColorImages } : {}),
       images: finalGallery.length > 1 ? finalGallery : undefined,
       description:
         description.trim() ||
         `Authentic ${brand.trim()} ${name.trim()} available at Dhakaiya Smoke with fast delivery across Bangladesh.`,
       features: cleanedFeatures,
-      ...fields
+      ...fields,
+      colorImages: Object.keys(hostedColorImages).length > 0 ? hostedColorImages : undefined
     };
 
     clearDraft();
@@ -4067,12 +4074,13 @@ Rules:
                 {editorMode === 'single' && selectedColors.length > 0 && (
                   <div className="sm:col-span-2 p-3 rounded-xl bg-neutral-900/90 border border-neutral-800 space-y-2.5">
                     <label className="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">
-                      Color Stock &amp; Photos (Enter 0 in Stock for out-of-stock colors)
+                      Color Stock &amp; Photos (Defaults to 0 if left blank)
                     </label>
                     <div className="space-y-2">
                       {selectedColors.map((color) => {
                         const currentColorImg = colorImagesMap[color] || '';
                         const currentStock = colorStockMap[color];
+                        const isZeroStock = (currentStock ?? 0) === 0;
                         return (
                           <div
                             key={color}
@@ -4100,19 +4108,34 @@ Rules:
                                   } else {
                                     next[color] = Math.max(0, parseInt(raw, 10) || 0);
                                   }
-                                  const entries = Object.values(next).map((n) => Number(n) || 0);
-                                  if (entries.length > 0) {
-                                    const sum = entries.reduce((acc, n) => acc + Math.max(0, n), 0);
-                                    setStockCount(sum);
-                                    setInStock(sum > 0);
-                                  }
+                                  const sum = selectedColors.reduce(
+                                    (acc, c) => acc + Math.max(0, Number(next[c]) || 0),
+                                    0
+                                  );
+                                  setStockCount(sum);
+                                  setInStock(sum > 0);
                                   return next;
                                 });
                               }}
-                              placeholder="Stock"
-                              title="Enter 0 if this color is out of stock"
-                              className={`w-20 bg-neutral-900 border rounded-lg px-2 py-1.5 text-xs font-mono placeholder-neutral-600 focus:outline-none focus:border-amber-500 ${
-                                currentStock === 0
+                              onBlur={() => {
+                                setColorStockMap((prev) => {
+                                  if (typeof prev[color] === 'number' && !Number.isNaN(prev[color])) {
+                                    return prev;
+                                  }
+                                  const next = { ...prev, [color]: 0 };
+                                  const sum = selectedColors.reduce(
+                                    (acc, c) => acc + Math.max(0, Number(next[c]) || 0),
+                                    0
+                                  );
+                                  setStockCount(sum);
+                                  setInStock(sum > 0);
+                                  return next;
+                                });
+                              }}
+                              placeholder="0"
+                              title="Defaults to 0 if left blank"
+                              className={`w-20 bg-neutral-900 border rounded-lg px-2 py-1.5 text-xs font-mono placeholder-neutral-500 focus:outline-none focus:border-amber-500 ${
+                                isZeroStock
                                   ? 'border-red-500/60 text-red-400 font-bold'
                                   : 'border-neutral-800 text-amber-300'
                               }`}

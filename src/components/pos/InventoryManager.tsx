@@ -13,11 +13,14 @@ import {
   Trash2,
   Copy,
   Image as ImageIcon,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Upload,
+  Loader2
 } from 'lucide-react';
 import { Product } from '../../types';
 import { AdminProductEditor } from '../admin/AdminProductEditor';
 import { handleImageFallback } from '../../utils/storage';
+import { uploadProductImage } from '../../utils/imageUpload';
 
 interface InventoryManagerProps {
   products: Product[];
@@ -47,6 +50,8 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
   const [editStockCount, setEditStockCount] = useState<number>(0);
   const [editMinAlert, setEditMinAlert] = useState<number>(8);
   const [editColorStockMap, setEditColorStockMap] = useState<Record<string, number>>({});
+  const [editColorImagesMap, setEditColorImagesMap] = useState<Record<string, string>>({});
+  const [uploadingColorPhoto, setUploadingColorPhoto] = useState<string | null>(null);
 
   // Full Product & Photo Editor state
   const [editorOpen, setEditorOpen] = useState(false);
@@ -81,10 +86,12 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
       });
     }
     setEditColorStockMap(initialMap);
+    setEditColorImagesMap(p.colorImages ? { ...p.colorImages } : {});
+    setUploadingColorPhoto(null);
   };
 
   const handleQuickColorQtyChange = (color: string, rawVal: string) => {
-    const nextQty = Math.max(0, Math.floor(Number(rawVal) || 0));
+    const nextQty = rawVal.trim() === '' ? 0 : Math.max(0, Math.floor(Number(rawVal) || 0));
     setEditColorStockMap((prev) => {
       const updated = { ...prev, [color]: nextQty };
       const sum = Object.values(updated).reduce<number>(
@@ -96,6 +103,18 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
     });
   };
 
+  const handleQuickColorPhotoUpload = async (color: string, file: File) => {
+    setUploadingColorPhoto(color);
+    try {
+      const url = await uploadProductImage(file, 'variants');
+      setEditColorImagesMap((prev) => ({ ...prev, [color]: url }));
+    } catch (err) {
+      console.error('Color photo upload failed:', err);
+    } finally {
+      setUploadingColorPhoto(null);
+    }
+  };
+
   const saveQuickEdit = (p: Product) => {
     const safeCost = Math.max(0, Number(editCostPrice) || 0);
     const safeSell = Math.max(0, Number(editSellingPrice) || 0);
@@ -103,6 +122,13 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
     const sanitizedColorStock: Record<string, number> = {};
     Object.entries(editColorStockMap).forEach(([c, qty]) => {
       sanitizedColorStock[c] = Math.max(0, Math.floor(Number(qty) || 0));
+    });
+
+    const sanitizedColorImages: Record<string, string> = {};
+    Object.entries(editColorImagesMap).forEach(([c, url]) => {
+      if (typeof url === 'string' && url.trim()) {
+        sanitizedColorImages[c] = url.trim();
+      }
     });
 
     const safeStock = hasColorEntries
@@ -119,6 +145,12 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
       price: safeSell,
       stockCount: safeStock,
       colorStock: hasColorEntries ? sanitizedColorStock : p.colorStock,
+      colorImages:
+        Object.keys(sanitizedColorImages).length > 0
+          ? sanitizedColorImages
+          : hasColorEntries
+          ? undefined
+          : p.colorImages,
       minStockAlert: safeMinAlert,
       inStock: safeStock > 0
     });
@@ -443,26 +475,82 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
                             className="w-20 bg-neutral-950 border border-amber-500 rounded px-2 py-1 text-center font-mono font-bold text-white text-xs disabled:opacity-70"
                           />
                           {Object.keys(editColorStockMap).length > 0 && (
-                            <div className="flex flex-col gap-1 text-left">
-                              {Object.entries(editColorStockMap).map(([cName, cQty]) => (
-                                <div
-                                  key={cName}
-                                  className="flex items-center justify-between gap-1 text-[10px]"
-                                >
-                                  <span className="text-neutral-300 truncate max-w-[80px]">
-                                    {cName}
-                                  </span>
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    value={cQty}
-                                    onChange={(e) =>
-                                      handleQuickColorQtyChange(cName, e.target.value)
-                                    }
-                                    className="w-12 bg-neutral-950 border border-neutral-700 focus:border-amber-500 rounded px-1.5 py-0.5 text-center font-mono text-white text-[10px]"
-                                  />
-                                </div>
-                              ))}
+                            <div className="flex flex-col gap-1.5 text-left min-w-[180px]">
+                              {Object.entries(editColorStockMap).map(([cName, cQty]) => {
+                                const cImg = editColorImagesMap[cName] || '';
+                                const isUploading = uploadingColorPhoto === cName;
+                                return (
+                                  <div
+                                    key={cName}
+                                    className="flex items-center justify-between gap-1.5 text-[10px]"
+                                  >
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <img
+                                        src={cImg || p.image}
+                                        alt={cName}
+                                        onError={handleImageFallback}
+                                        className="w-6 h-6 rounded object-cover border border-neutral-700 flex-shrink-0"
+                                      />
+                                      <span className="text-neutral-300 truncate max-w-[75px]">
+                                        {cName}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1 flex-shrink-0">
+                                      <label
+                                        title={`Upload ${cName} photo`}
+                                        className="p-1 rounded bg-neutral-800 hover:bg-amber-500 hover:text-black text-amber-400 cursor-pointer flex items-center justify-center"
+                                      >
+                                        {isUploading ? (
+                                          <Loader2 className="w-3 h-3 animate-spin" />
+                                        ) : (
+                                          <Upload className="w-3 h-3" />
+                                        )}
+                                        <input
+                                          type="file"
+                                          accept="image/*"
+                                          disabled={uploadingColorPhoto !== null}
+                                          onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) void handleQuickColorPhotoUpload(cName, file);
+                                            e.target.value = '';
+                                          }}
+                                          className="hidden"
+                                        />
+                                      </label>
+                                      {cImg && (
+                                        <button
+                                          type="button"
+                                          title={`Remove ${cName} photo`}
+                                          onClick={() =>
+                                            setEditColorImagesMap((prev) => {
+                                              const next = { ...prev };
+                                              delete next[cName];
+                                              return next;
+                                            })
+                                          }
+                                          className="p-0.5 rounded bg-neutral-900 hover:bg-red-500/20 text-neutral-400 hover:text-red-400 cursor-pointer"
+                                        >
+                                          <X className="w-3 h-3" />
+                                        </button>
+                                      )}
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        placeholder="0"
+                                        value={cQty}
+                                        onChange={(e) =>
+                                          handleQuickColorQtyChange(cName, e.target.value)
+                                        }
+                                        className={`w-12 bg-neutral-950 border focus:border-amber-500 rounded px-1.5 py-0.5 text-center font-mono text-[10px] ${
+                                          cQty === 0
+                                            ? 'border-red-500/50 text-red-400'
+                                            : 'border-neutral-700 text-white'
+                                        }`}
+                                      />
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
                           )}
                         </div>
