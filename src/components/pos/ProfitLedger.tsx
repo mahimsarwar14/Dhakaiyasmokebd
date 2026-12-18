@@ -12,7 +12,8 @@ import {
   Filter, 
   Eye, 
   FileSpreadsheet,
-  CheckCircle2
+  CheckCircle2,
+  RotateCcw
 } from 'lucide-react';
 import { POSSale } from '../../types';
 
@@ -23,7 +24,16 @@ interface ProfitLedgerProps {
 export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
+  const [dateRange, setDateRange] = useState<'all' | 'today' | '7d' | '30d' | 'month'>('all');
   const [expandedSaleId, setExpandedSaleId] = useState<string | null>(null);
+
+  const toLocalYMD = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const nowDate = new Date();
+  const todayYMD = toLocalYMD(nowDate);
+  const sevenDaysAgoYMD = toLocalYMD(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 6));
+  const thirtyDaysAgoYMD = toLocalYMD(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 29));
+  const currentMonthYM = todayYMD.slice(0, 7);
 
   // Filter sales
   const filteredSales = sales.filter((s) => {
@@ -36,13 +46,22 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
 
     const matchesPayment = paymentFilter === 'all' || s.paymentMethod === paymentFilter;
 
-    return matchesQuery && matchesPayment;
+    const saleDay = (s.date || '').slice(0, 10);
+    let matchesDate = true;
+    if (dateRange === 'today') matchesDate = saleDay === todayYMD;
+    else if (dateRange === '7d') matchesDate = saleDay >= sevenDaysAgoYMD;
+    else if (dateRange === '30d') matchesDate = saleDay >= thirtyDaysAgoYMD;
+    else if (dateRange === 'month') matchesDate = saleDay.slice(0, 7) === currentMonthYM;
+
+    return matchesQuery && matchesPayment && matchesDate;
   });
 
   const totalFilteredRevenue = filteredSales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
   const totalFilteredCost = filteredSales.reduce((sum, s) => sum + (Number(s.totalCost) || 0), 0);
   const totalFilteredProfit = filteredSales.reduce((sum, s) => sum + (Number(s.netProfit) || 0), 0);
   const filteredMargin = totalFilteredRevenue > 0 ? ((totalFilteredProfit / totalFilteredRevenue) * 100).toFixed(1) : '0';
+  const avgFilteredTicket = filteredSales.length > 0 ? Math.round(totalFilteredRevenue / filteredSales.length) : 0;
+  const hasLedgerFilters = Boolean(searchQuery.trim()) || paymentFilter !== 'all' || dateRange !== 'all';
 
   const toggleExpand = (id: string) => {
     setExpandedSaleId(expandedSaleId === id ? null : id);
@@ -87,6 +106,9 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
           <div className="text-xl font-black text-amber-400 font-mono mt-0.5">
             ৳{totalFilteredRevenue.toLocaleString()}
           </div>
+          <span className="text-[10px] text-neutral-500 font-mono">
+            {filteredSales.length} sale{filteredSales.length === 1 ? '' : 's'} • Avg ৳{avgFilteredTicket.toLocaleString()}
+          </span>
         </div>
 
         <div className="p-3 bg-neutral-950 rounded-xl border border-neutral-800">
@@ -140,7 +162,31 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Quick Date Range Pills */}
+          <div className="flex items-center bg-neutral-950 border border-neutral-800 rounded-xl p-1 text-[11px]">
+            {[
+              { id: 'all', label: 'All' },
+              { id: 'today', label: 'Today' },
+              { id: '7d', label: '7D' },
+              { id: '30d', label: '30D' },
+              { id: 'month', label: 'Month' }
+            ].map((dr) => (
+              <button
+                key={dr.id}
+                type="button"
+                onClick={() => setDateRange(dr.id as typeof dateRange)}
+                className={`px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
+                  dateRange === dr.id
+                    ? 'bg-amber-500 text-black'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                {dr.label}
+              </button>
+            ))}
+          </div>
+
           {/* Payment filter */}
           <select
             value={paymentFilter}
@@ -153,6 +199,22 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
             <option value="bank">Bank Transfer</option>
             <option value="card">Card / POS</option>
           </select>
+
+          {hasLedgerFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setPaymentFilter('all');
+                setDateRange('all');
+              }}
+              className="px-2.5 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+              title="Reset ledger filters"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
+              <span>Reset</span>
+            </button>
+          )}
 
           {/* Export CSV button */}
           <button

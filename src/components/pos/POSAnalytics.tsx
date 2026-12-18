@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
+  Calendar,
+  AlertTriangle,
   TrendingUp, 
   TrendingDown, 
   DollarSign, 
@@ -24,9 +26,33 @@ interface POSAnalyticsProps {
 }
 
 export const POSAnalytics: React.FC<POSAnalyticsProps> = ({
-  sales = [],
+  sales: allSales = [],
   products = []
 }) => {
+  const [dateRange, setDateRange] = useState<'all' | 'today' | '7d' | '30d' | 'month'>('all');
+
+  const toLocalYMD = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const nowDate = new Date();
+  const todayYMD = toLocalYMD(nowDate);
+  const sevenDaysAgoYMD = toLocalYMD(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 6));
+  const thirtyDaysAgoYMD = toLocalYMD(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 29));
+  const currentMonthYM = todayYMD.slice(0, 7);
+
+  const sales = allSales.filter((s) => {
+    const saleDay = (s.date || '').slice(0, 10);
+    if (dateRange === 'today') return saleDay === todayYMD;
+    if (dateRange === '7d') return saleDay >= sevenDaysAgoYMD;
+    if (dateRange === '30d') return saleDay >= thirtyDaysAgoYMD;
+    if (dateRange === 'month') return saleDay.slice(0, 7) === currentMonthYM;
+    return true;
+  });
+
+  const restockPriorityItems = products
+    .filter((p) => (p.stockCount ?? 0) <= (p.minStockAlert || 8))
+    .sort((a, b) => (a.stockCount ?? 0) - (b.stockCount ?? 0))
+    .slice(0, 5);
+
   // Financial Totals
   const totalRevenue = sales.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
   const totalCost = sales.reduce((acc, s) => acc + (Number(s.totalCost) || 0), 0);
@@ -97,7 +123,72 @@ export const POSAnalytics: React.FC<POSAnalyticsProps> = ({
   const topProducts = Object.values(productPerformance).sort((a, b) => b.profit - a.profit).slice(0, 6);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
+      {/* Timeframe & Live Snapshot Bar */}
+      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <Calendar className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-black text-white">Store Performance &amp; Profit Analytics</h2>
+            <p className="text-[11px] text-neutral-400 font-mono">
+              Showing {sales.length} of {allSales.length} POS sales • Avg Ticket: ৳{averageOrderValue.toLocaleString()}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center bg-neutral-950 border border-neutral-800 rounded-xl p-1 text-xs overflow-x-auto scrollbar-none">
+          {[
+            { id: 'all', label: 'All Time' },
+            { id: 'today', label: 'Today' },
+            { id: '7d', label: '7 Days' },
+            { id: '30d', label: '30 Days' },
+            { id: 'month', label: 'This Month' }
+          ].map((tf) => (
+            <button
+              key={tf.id}
+              type="button"
+              onClick={() => setDateRange(tf.id as typeof dateRange)}
+              className={`px-3 py-1.5 rounded-lg font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                dateRange === tf.id
+                  ? 'bg-amber-500 text-black shadow-sm'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              {tf.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Restock Priority Alert Strip */}
+      {restockPriorityItems.length > 0 && (
+        <div className="bg-amber-500/5 border border-amber-500/25 rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-amber-300 flex-shrink-0">
+            <AlertTriangle className="w-4 h-4 text-amber-400" />
+            <span>Restock Priority ({restockPriorityItems.length}):</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {restockPriorityItems.map((item) => {
+              const qty = item.stockCount ?? 0;
+              return (
+                <span
+                  key={item.id}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
+                    qty <= 0
+                      ? 'bg-red-500/15 border-red-500/35 text-red-300'
+                      : 'bg-neutral-900 border-amber-500/30 text-amber-200'
+                  }`}
+                >
+                  {item.name} <strong className="font-mono">({qty <= 0 ? 'OUT' : `${qty} left`})</strong>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Top 4 Primary Financial KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Revenue */}

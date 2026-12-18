@@ -548,21 +548,55 @@ export const POSCounter: React.FC<POSCounterProps> = ({
             <span className="font-mono font-bold text-white">৳{rawSubtotal}</span>
           </div>
 
-          <div className="flex items-center justify-between text-neutral-400">
-            <span className="flex items-center gap-1">
-              <Percent className="w-3 h-3 text-amber-400" />
-              Discount (BDT)
-            </span>
-            <div className="w-24">
-              <input
-                type="number"
-                min="0"
-                value={discountAmount || ''}
-                onChange={(e) => setDiscountAmount(Math.max(0, parseFloat(e.target.value) || 0))}
-                placeholder="0"
-                className="w-full bg-neutral-900 border border-neutral-800 rounded px-2 py-1 text-right text-xs text-amber-400 font-mono font-bold focus:outline-none focus:border-amber-500"
-              />
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-neutral-400">
+              <span className="flex items-center gap-1">
+                <Percent className="w-3 h-3 text-amber-400" />
+                Discount (BDT)
+              </span>
+              <div className="w-24">
+                <input
+                  type="number"
+                  min="0"
+                  value={discountAmount || ''}
+                  onChange={(e) => setDiscountAmount(Math.max(0, parseFloat(e.target.value) || 0))}
+                  placeholder="0"
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded px-2 py-1 text-right text-xs text-amber-400 font-mono font-bold focus:outline-none focus:border-amber-500"
+                />
+              </div>
             </div>
+            {rawSubtotal > 0 && (
+              <div className="flex items-center justify-end gap-1 flex-wrap">
+                {[
+                  { label: '5%', val: Math.round(rawSubtotal * 0.05) },
+                  { label: '10%', val: Math.round(rawSubtotal * 0.1) },
+                  { label: '৳50', val: 50 },
+                  { label: '৳100', val: 100 }
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setDiscountAmount(Math.min(rawSubtotal, preset.val))}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border transition-colors cursor-pointer ${
+                      discountAmount === Math.min(rawSubtotal, preset.val)
+                        ? 'bg-amber-500 text-black border-amber-400'
+                        : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:border-amber-500/40 hover:text-amber-300'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                {discountAmount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setDiscountAmount(0)}
+                    className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-neutral-900 text-red-300 border border-red-500/30 hover:bg-red-500/15 cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Profit telemetry for Admins */}
@@ -630,29 +664,76 @@ export const POSCounter: React.FC<POSCounterProps> = ({
             })}
           </div>
 
-          {/* Cash calculation helper */}
+          {/* Cash calculation helper with Quick BDT Tender */}
           {paymentMethod === 'cash' && (
-            <div className="grid grid-cols-2 gap-2 mt-1 bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-xs">
-              <div>
-                <label className="text-[10px] text-neutral-400 font-semibold block mb-1">
-                  Cash Received (৳)
-                </label>
-                <input
-                  type="number"
-                  value={cashReceived}
-                  onChange={(e) => setCashReceived(e.target.value)}
-                  placeholder={`৳${finalTotal}`}
-                  className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-amber-500"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-neutral-400 font-semibold block mb-1">
-                  Change to Return (৳)
-                </label>
-                <div className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-emerald-400 font-mono font-bold text-xs">
-                  ৳{changeGiven}
+            <div className="mt-1 bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-xs space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] text-neutral-400 font-semibold block mb-1">
+                    Cash Received (৳)
+                  </label>
+                  <input
+                    type="number"
+                    value={cashReceived}
+                    onChange={(e) => setCashReceived(e.target.value)}
+                    placeholder={`৳${finalTotal}`}
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-neutral-400 font-semibold block mb-1">
+                    {cashReceived !== '' && Number(cashReceived) < finalTotal
+                      ? 'Short Amount (৳)'
+                      : 'Change to Return (৳)'}
+                  </label>
+                  <div
+                    className={`w-full bg-neutral-900 border rounded-lg px-2.5 py-1.5 font-mono font-bold text-xs ${
+                      cashReceived !== '' && Number(cashReceived) < finalTotal
+                        ? 'border-red-500/40 text-red-400'
+                        : 'border-neutral-800 text-emerald-400'
+                    }`}
+                  >
+                    {cashReceived !== '' && Number(cashReceived) < finalTotal
+                      ? `Due ৳${Math.max(0, finalTotal - (Number(cashReceived) || 0))}`
+                      : `৳${changeGiven}`}
+                  </div>
                 </div>
               </div>
+
+              {finalTotal > 0 && (
+                <div className="flex items-center gap-1 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setCashReceived(String(finalTotal))}
+                    className="px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500 hover:text-black border border-amber-500/35 text-amber-300 font-mono text-[10px] font-bold cursor-pointer transition-colors"
+                  >
+                    Exact
+                  </button>
+                  {[500, 1000, 2000, 5000].map((bill) => (
+                    <button
+                      key={bill}
+                      type="button"
+                      onClick={() => setCashReceived(String(bill))}
+                      className={`px-2 py-0.5 rounded-md border font-mono text-[10px] font-bold cursor-pointer transition-colors ${
+                        Number(cashReceived) === bill
+                          ? 'bg-amber-500 text-black border-amber-400'
+                          : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-neutral-600'
+                      }`}
+                    >
+                      ৳{bill}
+                    </button>
+                  ))}
+                  {cashReceived !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => setCashReceived('')}
+                      className="ml-auto px-1.5 py-0.5 rounded text-[10px] text-neutral-400 hover:text-white cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -668,7 +749,7 @@ export const POSCounter: React.FC<POSCounterProps> = ({
           }`}
         >
           <CheckCircle2 className="w-4 h-4" />
-          Complete Sale (৳{finalTotal})
+          Complete Sale {cart.length > 0 ? `(${cart.reduce((s, it) => s + (Number(it.quantity) || 0), 0)} pcs • ৳${finalTotal})` : `(৳${finalTotal})`}
         </button>
       </div>
 
