@@ -11,10 +11,13 @@ import {
   MessageCircle,
   DollarSign,
   Package,
-  User
+  User,
+  Copy,
+  Check,
+  ArrowRight
 } from 'lucide-react';
 import { Order } from '../../types';
-import { escapeHtml, openExternalUrl, handleImageFallback } from '../../utils/storage';
+import { escapeHtml, openExternalUrl, handleImageFallback, safeCopyText } from '../../utils/storage';
 
 interface OrderManagerProps {
   orders: Order[];
@@ -33,6 +36,33 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const NEXT_ORDER_STATUS: Partial<
+    Record<Order['status'], { next: Order['status']; label: string }>
+  > = {
+    Pending: { next: 'Confirmed', label: 'Confirm' },
+    Confirmed: { next: 'Processing', label: 'Process' },
+    Processing: { next: 'Out for Delivery', label: 'Dispatch' },
+    'Out for Delivery': { next: 'Delivered', label: 'Deliver' }
+  };
+
+  const handleCopyQuick = (key: string, text: string) => {
+    if (!text.trim()) return;
+    void safeCopyText(text);
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 1800);
+  };
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: orders.length };
+    for (const o of orders) {
+      counts[o.status] = (counts[o.status] || 0) + 1;
+    }
+    return counts;
+  }, [orders]);
 
   const orderPaymentLabel = (method?: string) =>
     method === 'bank' ? 'BANK TRANSFER' : (method || '').toUpperCase();
@@ -379,20 +409,30 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
             'Out for Delivery',
             'Delivered',
             'Cancelled'
-          ].map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                statusFilter === st
-                  ? 'bg-amber-500 text-black'
-                  : 'bg-neutral-950 text-neutral-400 border border-neutral-800 hover:text-white'
-              }`}
-            >
-              {st === 'all' ? 'All Orders' : st}
-            </button>
-          ))}
+          ].map((st) => {
+            const count = statusCounts[st] || 0;
+            return (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  statusFilter === st
+                    ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20'
+                    : 'bg-neutral-950 text-neutral-400 border border-neutral-800 hover:text-white'
+                }`}
+              >
+                <span>{st === 'all' ? 'All Orders' : st}</span>
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                    statusFilter === st ? 'bg-black/20 text-black' : 'bg-neutral-800 text-neutral-300'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <button
@@ -431,8 +471,26 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-neutral-400">Status:</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {NEXT_ORDER_STATUS[order.status] && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateOrderStatus(
+                          order.orderId,
+                          NEXT_ORDER_STATUS[order.status]!.next,
+                          order.courier,
+                          order.trackingNumber
+                        )
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                      title={`Move order to ${NEXT_ORDER_STATUS[order.status]!.next}`}
+                    >
+                      <span>{NEXT_ORDER_STATUS[order.status]!.label}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  )}
+
                   <select
                     value={order.status}
                     onChange={(e) =>
@@ -468,24 +526,65 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 {/* Customer Info */}
                 <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-1.5 flex-wrap">
                     <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1">
                       <User className="w-3 h-3" /> Customer
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleSendWhatsAppNotification(order)}
-                      className="text-[10px] text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <MessageCircle className="w-3 h-3" /> WhatsApp
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyQuick(
+                            `courier-${order.orderId}`,
+                            `Order #${order.orderId}\nName: ${order.customer?.fullName || 'Customer'}\nPhone: ${order.customer?.phone || 'N/A'}\nAddress: ${order.customer?.address || 'Dhaka'} (${order.customer?.cityArea || 'Dhaka'})\nTotal: BDT ${Number(order.total) || 0} (${orderPaymentLabel(order.paymentMethod)})`
+                          )
+                        }
+                        className="px-1.5 py-0.5 rounded bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-[10px] text-neutral-300 hover:text-white flex items-center gap-1 cursor-pointer"
+                        title="Copy customer & delivery info for Pathao / Steadfast"
+                      >
+                        {copiedKey === `courier-${order.orderId}` ? (
+                          <>
+                            <Check className="w-2.5 h-2.5 text-emerald-400" /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-2.5 h-2.5 text-amber-400" /> Copy Info
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSendWhatsAppNotification(order)}
+                        className="px-1.5 py-0.5 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-[10px] text-emerald-300 font-semibold flex items-center gap-1 cursor-pointer"
+                      >
+                        <MessageCircle className="w-2.5 h-2.5" /> WhatsApp
+                      </button>
+                    </div>
                   </div>
                   <p className="font-bold text-white text-sm">
                     {order.customer?.fullName || 'Customer'}
                   </p>
-                  <p className="text-neutral-300 flex items-center gap-1 font-mono">
-                    <Phone className="w-3 h-3 text-neutral-500" /> {order.customer?.phone || 'N/A'}
-                  </p>
+                  <div className="text-neutral-300 flex items-center justify-between gap-1 font-mono">
+                    <span className="flex items-center gap-1">
+                      <Phone className="w-3 h-3 text-neutral-500" /> {order.customer?.phone || 'N/A'}
+                    </span>
+                    {order.customer?.phone && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyQuick(`phone-${order.orderId}`, order.customer?.phone || '')
+                        }
+                        className="text-[10px] text-neutral-400 hover:text-amber-300 cursor-pointer"
+                        title="Copy phone number"
+                      >
+                        {copiedKey === `phone-${order.orderId}` ? (
+                          <Check className="w-3 h-3 text-emerald-400" />
+                        ) : (
+                          <Copy className="w-3 h-3" />
+                        )}
+                      </button>
+                    )}
+                  </div>
                   <p className="text-neutral-400 flex items-start gap-1">
                     <MapPin className="w-3 h-3 text-neutral-500 mt-0.5 flex-shrink-0" />
                     <span>

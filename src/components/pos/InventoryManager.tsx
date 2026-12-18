@@ -15,7 +15,9 @@ import {
   Image as ImageIcon,
   SlidersHorizontal,
   Upload,
-  Loader2
+  Loader2,
+  Download,
+  RotateCcw
 } from 'lucide-react';
 import { Product } from '../../types';
 import { AdminProductEditor } from '../admin/AdminProductEditor';
@@ -42,6 +44,9 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out' | 'in'>('all');
+  const [sortBy, setSortBy] = useState<
+    'default' | 'stock-asc' | 'stock-desc' | 'margin-desc' | 'price-asc' | 'price-desc' | 'name-asc'
+  >('default');
 
   // Quick inline stock/price & per-color stock edit
   const [quickEditId, setQuickEditId] = useState<string | null>(null);
@@ -188,26 +193,40 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
     }
   };
 
-  const filteredProducts = products.filter((p) => {
-    const stock = p.stockCount ?? 20;
-    const minAlert = p.minStockAlert || 8;
+  const filteredProducts = products
+    .filter((p) => {
+      const stock = p.stockCount ?? 20;
+      const minAlert = p.minStockAlert || 8;
 
-    const q = searchQuery.toLowerCase();
-    const matchesQuery =
-      (p.name || '').toLowerCase().includes(q) ||
-      (p.brand || '').toLowerCase().includes(q) ||
-      (p.sku ? p.sku.toLowerCase().includes(q) : false) ||
-      (p.colorOptions || []).some((c) => c.toLowerCase().includes(q));
+      const q = searchQuery.toLowerCase();
+      const matchesQuery =
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.brand || '').toLowerCase().includes(q) ||
+        (p.sku ? p.sku.toLowerCase().includes(q) : false) ||
+        (p.colorOptions || []).some((c) => c.toLowerCase().includes(q));
 
-    const matchesCategory = selectedCategory === 'all' || p.category === selectedCategory;
+      const matchesCategory = selectedCategory === 'all' || p.category === selectedCategory;
 
-    let matchesStock = true;
-    if (stockFilter === 'out') matchesStock = stock <= 0;
-    else if (stockFilter === 'low') matchesStock = stock > 0 && stock <= minAlert;
-    else if (stockFilter === 'in') matchesStock = stock > minAlert;
+      let matchesStock = true;
+      if (stockFilter === 'out') matchesStock = stock <= 0;
+      else if (stockFilter === 'low') matchesStock = stock > 0 && stock <= minAlert;
+      else if (stockFilter === 'in') matchesStock = stock > minAlert;
 
-    return matchesQuery && matchesCategory && matchesStock;
-  });
+      return matchesQuery && matchesCategory && matchesStock;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'stock-asc') return (a.stockCount ?? 20) - (b.stockCount ?? 20);
+      if (sortBy === 'stock-desc') return (b.stockCount ?? 20) - (a.stockCount ?? 20);
+      if (sortBy === 'price-asc') return a.price - b.price;
+      if (sortBy === 'price-desc') return b.price - a.price;
+      if (sortBy === 'name-asc') return (a.name || '').localeCompare(b.name || '');
+      if (sortBy === 'margin-desc') {
+        const mA = a.price > 0 ? (a.price - (a.costPrice || Math.round(a.price * 0.68))) / a.price : 0;
+        const mB = b.price > 0 ? (b.price - (b.costPrice || Math.round(b.price * 0.68))) / b.price : 0;
+        return mB - mA;
+      }
+      return 0;
+    });
 
   const totalUnits = products.reduce((acc, p) => acc + (p.stockCount ?? 20), 0);
   const totalCostValuation = products.reduce(
@@ -218,10 +237,60 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
     (acc, p) => acc + (p.stockCount ?? 20) * p.price,
     0
   );
+  const totalPotentialProfit = totalRetailValuation - totalCostValuation;
+  const avgInventoryMargin =
+    totalRetailValuation > 0
+      ? ((totalPotentialProfit / totalRetailValuation) * 100).toFixed(1)
+      : '0.0';
   const lowStockCount = products.filter(
     (p) => (p.stockCount ?? 20) > 0 && (p.stockCount ?? 20) <= (p.minStockAlert || 8)
   ).length;
   const outOfStockCount = products.filter((p) => (p.stockCount ?? 20) <= 0).length;
+  const hasActiveInventoryFilters =
+    Boolean(searchQuery.trim()) ||
+    selectedCategory !== 'all' ||
+    stockFilter !== 'all' ||
+    sortBy !== 'default';
+
+  const handleExportInventoryCSV = () => {
+    try {
+      const esc = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+      const headers = ['SKU', 'Name', 'Brand', 'Category', 'Stock', 'Cost (BDT)', 'Price (BDT)', 'Margin %', 'Color Stock'];
+      const rows = filteredProducts.map((p) => {
+        const cost = p.costPrice || Math.round(p.price * 0.68);
+        const margin = p.price > 0 ? (((p.price - cost) / p.price) * 100).toFixed(1) : '0.0';
+        const colorSummary = p.colorStock
+          ? Object.entries(p.colorStock)
+              .map(([c, q]) => `${c}:${q}`)
+              .join(' | ')
+          : '';
+        return [
+          esc(p.sku || p.id),
+          esc(p.name),
+          esc(p.brand),
+          esc(p.category),
+          esc(p.stockCount ?? 0),
+          esc(cost),
+          esc(p.price),
+          esc(`${margin}%`),
+          esc(colorSummary)
+        ].join(',');
+      });
+      const blob = new Blob([[headers.join(','), ...rows].join('\n')], {
+        type: 'text/csv;charset=utf-8;'
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dhakaiya-inventory-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Ignore export errors in restricted environments
+    }
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -270,7 +339,9 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
           <div className="text-2xl font-black text-emerald-400 font-mono">
             ৳{totalRetailValuation.toLocaleString()}
           </div>
-          <span className="text-[10px] text-neutral-500 font-medium">Potential Revenue</span>
+          <span className="text-[10px] text-emerald-300/80 font-mono font-semibold">
+            Est. Profit: +৳{totalPotentialProfit.toLocaleString()} ({avgInventoryMargin}%)
+          </span>
         </div>
 
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 flex flex-col justify-between">
@@ -332,6 +403,21 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
             <option value="cotton">Cotton</option>
           </select>
 
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+            className="bg-neutral-950 border border-neutral-800 text-xs font-semibold text-neutral-200 rounded-xl px-3 py-2 focus:outline-none focus:border-amber-500"
+            title="Sort inventory items"
+          >
+            <option value="default">Sort: Default</option>
+            <option value="stock-asc">Lowest Stock First</option>
+            <option value="stock-desc">Highest Stock First</option>
+            <option value="margin-desc">Highest Margin %</option>
+            <option value="price-asc">Price: Low → High</option>
+            <option value="price-desc">Price: High → Low</option>
+            <option value="name-asc">Name: A → Z</option>
+          </select>
+
           <div className="flex items-center bg-neutral-950 border border-neutral-800 rounded-xl p-1 text-xs">
             {[
               { id: 'all', label: 'All' },
@@ -353,6 +439,33 @@ export const InventoryManager: React.FC<InventoryManagerProps> = ({
               </button>
             ))}
           </div>
+
+          {hasActiveInventoryFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('all');
+                setStockFilter('all');
+                setSortBy('default');
+              }}
+              className="px-2.5 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+              title="Reset search, category, stock filter and sorting"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
+              <span>{filteredProducts.length}/{products.length}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleExportInventoryCSV}
+            className="px-3 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 text-neutral-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            title="Export filtered inventory to CSV"
+          >
+            <Download className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline">CSV</span>
+          </button>
 
           <button
             type="button"

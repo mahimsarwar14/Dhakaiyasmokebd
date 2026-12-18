@@ -21,7 +21,10 @@ import {
   Smartphone,
   Banknote,
   AlertTriangle,
-  Cpu
+  Cpu,
+  Eye,
+  EyeOff,
+  Undo2
 } from 'lucide-react';
 import {
   SiteLayoutConfig,
@@ -78,10 +81,27 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
   const copyTimerRef = useRef<number | null>(null);
 
   const [localConfig, setLocalConfig] = useState<SiteLayoutConfig>(config);
+  const [showMiniPreview, setShowMiniPreview] = useState(false);
+
+  const hasUnsavedChanges = JSON.stringify(localConfig) !== JSON.stringify(config);
 
   useEffect(() => {
     setLocalConfig(config);
   }, [config]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        onUpdateConfig(localConfig);
+        setSavedSuccess(true);
+        if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+        savedTimerRef.current = window.setTimeout(() => setSavedSuccess(false), 3000);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [localConfig, onUpdateConfig]);
 
   useEffect(() => {
     return () => {
@@ -287,22 +307,70 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div className="space-y-5 pb-16">
+      {/* Floating Unsaved Changes Bar (accessible from anywhere in Layout Editor) */}
+      {hasUnsavedChanges && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-xl px-4 py-3 rounded-2xl bg-neutral-950/95 backdrop-blur-xl border border-amber-500/50 shadow-2xl shadow-black/70 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+            <span className="font-bold text-amber-200">You have unsaved storefront changes</span>
+            <span className="hidden sm:inline text-[10px] text-neutral-500 font-mono">(Ctrl+S)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLocalConfig(config)}
+              className="px-3 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+              Discard
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black text-xs font-black flex items-center gap-1.5 shadow-md shadow-amber-500/20 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              Save Changes
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="bg-gradient-to-r from-neutral-900 via-neutral-900/95 to-neutral-950 border border-neutral-800 rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 shadow-lg">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <Layout className="w-5 h-5 text-amber-400" />
             <h2 className="text-lg font-black text-white">Complete Storefront &amp; Settings Editor</h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase tracking-wider">
-              Live Editable
-            </span>
+            {hasUnsavedChanges ? (
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 uppercase tracking-wider">
+                Unsaved Edits
+              </span>
+            ) : (
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider">
+                Synced Live
+              </span>
+            )}
           </div>
           <p className="text-xs text-neutral-400 mt-1 max-w-2xl">
-            Edit payment details, delivery charges, hero cards, trust badges, pod/coil finder, category names, and branding. Click <strong className="text-amber-300">Save All Changes</strong> to publish live.
+            Edit payment details, delivery charges, hero cards, trust badges, pod/coil finder, category names, and branding. Press <strong className="text-amber-300">Ctrl+S</strong> or click <strong className="text-amber-300">Save All Changes</strong> to publish live.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <button
+            type="button"
+            onClick={() => setShowMiniPreview((prev) => !prev)}
+            className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+              showMiniPreview
+                ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
+                : 'bg-neutral-950 border-neutral-800 text-neutral-300 hover:border-neutral-700 hover:text-white'
+            }`}
+          >
+            {showMiniPreview ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{showMiniPreview ? 'Hide Preview' : 'Mini Preview'}</span>
+          </button>
+
           {confirmingReset ? (
             <div className="flex items-center gap-1.5">
               <button
@@ -338,7 +406,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           <button
             type="button"
             onClick={handleSave}
-            className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-neutral-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-amber-500/10 transition-all"
+            className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-neutral-950 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-amber-500/15 transition-all"
           >
             {savedSuccess ? (
               <>
@@ -355,7 +423,44 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-neutral-800 pb-3">
+      {showMiniPreview && (
+        <div className="rounded-2xl border border-amber-500/30 bg-neutral-950 overflow-hidden shadow-xl">
+          <div className="px-4 py-2.5 bg-neutral-900/90 border-b border-neutral-800 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {localConfig.store?.logoUrl ? (
+                <img
+                  src={localConfig.store.logoUrl}
+                  alt={localConfig.store.name || 'Store Logo'}
+                  onError={handleImageFallback}
+                  className="w-7 h-7 rounded-lg object-cover border border-amber-500/40"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 text-xs font-black">
+                  {(localConfig.store?.name || 'D').charAt(0)}
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="text-xs font-black text-white truncate">
+                  {localConfig.store?.name || 'Dhakaiya Smoke'}
+                </div>
+                <div className="text-[10px] text-neutral-400 truncate">
+                  {localConfig.productCatalog?.sectionTitleAll || 'Storefront Catalog'}
+                </div>
+              </div>
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-bold">
+              Live Header Preview
+            </span>
+          </div>
+          {localConfig.productCatalog?.sectionSubtitle && (
+            <div className="px-4 py-2 text-[11px] text-neutral-400">
+              {localConfig.productCatalog.sectionSubtitle}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-neutral-800 scrollbar-none">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -364,10 +469,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
                 isActive
-                  ? 'bg-amber-500 text-black'
-                  : 'bg-neutral-900 text-neutral-400 hover:text-white border border-neutral-800'
+                  ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-black shadow-md shadow-amber-500/20'
+                  : 'bg-neutral-900/80 text-neutral-400 hover:text-white hover:bg-neutral-800/80 border border-neutral-800'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
