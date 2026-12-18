@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useState } from 'react';
 import { 
   Search, 
@@ -791,6 +792,139 @@ export const POSCounter: React.FC<POSCounterProps> = ({
           </div>
         </div>
       )}
+      {completedSaleModal &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <>
+            <style>{`
+              #pos-thermal-print-root { display: none; }
+              @media print {
+                @page { margin: 6mm; }
+                html, body {
+                  height: auto !important;
+                  min-height: 0 !important;
+                  overflow: visible !important;
+                  background: #ffffff !important;
+                  margin: 0 !important;
+                  padding: 0 !important;
+                }
+                body > *:not(#pos-thermal-print-root) {
+                  display: none !important;
+                }
+                #pos-thermal-print-root {
+                  display: block !important;
+                  width: 100% !important;
+                  max-width: 80mm !important;
+                  margin: 0 auto !important;
+                  padding: 4px 0 !important;
+                  background: #ffffff !important;
+                  color: #000000 !important;
+                  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+                  font-size: 12px !important;
+                  line-height: 1.45 !important;
+                  break-inside: avoid !important;
+                  page-break-inside: avoid !important;
+                }
+                #pos-thermal-print-root * {
+                  color: #000000 !important;
+                  border-color: #000000 !important;
+                  box-shadow: none !important;
+                }
+              }
+            `}</style>
+            <div id="pos-thermal-print-root">
+              <div style={{ textAlign: 'center', paddingBottom: '10px', borderBottom: '1px dashed #000' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '6px' }}>
+                  <DhakaiyaLogo
+                    variant="full"
+                    size="sm"
+                    showTagline={true}
+                    logoUrl={logoUrl}
+                    storeName={storeName}
+                  />
+                </div>
+                <div style={{ fontWeight: 700, fontSize: '12px', marginTop: '4px' }}>
+                  Payment Confirmed
+                </div>
+                <div style={{ fontSize: '11px', marginTop: '2px' }}>
+                  Official POS Invoice #{completedSaleModal.receiptNo}
+                </div>
+              </div>
+
+              <div style={{ padding: '10px 0', borderBottom: '1px dashed #000', fontSize: '11px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
+                  <span>Date &amp; Time:</span>
+                  <span>{completedSaleModal.date} {completedSaleModal.timestamp}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
+                  <span>Customer:</span>
+                  <span>{completedSaleModal.customerName}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
+                  <span>Payment Mode:</span>
+                  <span style={{ textTransform: 'uppercase', fontWeight: 700 }}>{completedSaleModal.paymentMethod}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Cashier:</span>
+                  <span>{completedSaleModal.cashier}</span>
+                </div>
+              </div>
+
+              <div style={{ padding: '10px 0', borderBottom: '1px dashed #000', fontSize: '11px' }}>
+                <div style={{ fontWeight: 700, marginBottom: '6px' }}>Purchased Items:</div>
+                {completedSaleModal.items.map((it, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: '8px',
+                      marginBottom: '4px'
+                    }}
+                  >
+                    <span style={{ flex: 1, wordBreak: 'break-word' }}>
+                      {it.quantity}x {it.name}
+                      {it.selectedOption ? ` [${it.selectedOption}]` : ''}
+                    </span>
+                    <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>৳{it.subtotal}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ padding: '10px 0', borderBottom: '1px dashed #000', fontSize: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                  <span>Subtotal:</span>
+                  <span>৳{completedSaleModal.subtotal}</span>
+                </div>
+                {completedSaleModal.discount > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <span>Discount:</span>
+                    <span>-৳{completedSaleModal.discount}</span>
+                  </div>
+                )}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontWeight: 800,
+                    fontSize: '14px',
+                    paddingTop: '4px',
+                    borderTop: '1px solid #000'
+                  }}
+                >
+                  <span>Total Paid:</span>
+                  <span>৳{completedSaleModal.total}</span>
+                </div>
+              </div>
+
+              <div style={{ textAlign: 'center', paddingTop: '10px', fontSize: '11px' }}>
+                Thank you for shopping with us!
+              </div>
+            </div>
+          </>,
+          document.body
+        )}
     </div>
   );
 };
