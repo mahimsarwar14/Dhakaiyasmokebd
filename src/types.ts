@@ -157,6 +157,54 @@ export interface POSSale {
   customerPhone?: string;
   cashier: string;
   notes?: string;
+  originalTotal?: number;
+  returnStatus?: 'none' | 'partial' | 'returned' | 'exchanged';
+  refundedAmount?: number;
+  returns?: POSReturnRecord[];
+}
+
+export interface POSReturnItem {
+  itemIndex: number;
+  productId: string;
+  name: string;
+  category: string;
+  selectedOption?: string;
+  quantity: number;
+  unitPrice: number;
+  unitCost: number;
+  subtotal: number;
+  totalCost: number;
+  restocked: boolean;
+}
+
+export interface POSExchangeItem {
+  productId: string;
+  name: string;
+  category: string;
+  selectedOption?: string;
+  quantity: number;
+  unitPrice: number;
+  unitCost: number;
+  subtotal: number;
+  totalCost: number;
+}
+
+export interface POSReturnRecord {
+  id: string;
+  returnNo: string;
+  date: string;
+  timestamp: string;
+  type: 'refund' | 'exchange';
+  condition: 'resellable' | 'defective';
+  reason: string;
+  settlementMethod: 'cash' | 'bkash' | 'bank' | 'card';
+  returnedItems: POSReturnItem[];
+  exchangeItems: POSExchangeItem[];
+  returnedValue: number;
+  exchangeValue: number;
+  refundAmount: number;
+  extraPaidAmount: number;
+  processedBy: string;
 }
 
 export interface CartItem {
@@ -208,7 +256,7 @@ export interface Order {
   bankSenderName?: string;
   bankReference?: string;
   paymentReceiptImage?: string;
-  status: 'Pending' | 'Confirmed' | 'Processing' | 'Out for Delivery' | 'Delivered' | 'Cancelled';
+  status: 'Pending' | 'Confirmed' | 'Processing' | 'Out for Delivery' | 'Delivered' | 'Cancelled' | 'Returned';
   trackingNumber?: string;
   courier?: 'Pathao Express' | 'Steadfast Courier' | 'RedX' | 'Dhakaiya Smoke Express';
   estimatedDelivery: string;

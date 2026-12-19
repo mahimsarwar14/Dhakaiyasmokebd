@@ -19,7 +19,7 @@ import {
   CustomerReview,
   NicotineStrength,
   POSSale,
-  POSSaleItem,
+  POSSaleItem, POSReturnRecord,
   StockMovement,
   CustomerRecord,
   CustomerAccount
@@ -575,6 +575,13 @@ export default function App() {
     courier?: Order['courier'],
     trackingNum?: string
   ) => {
+    const existingOrder = orders.find((o) => o.orderId === orderId);
+    const shouldRestockReturn =
+      newStatus === 'Returned' &&
+      existingOrder &&
+      existingOrder.status !== 'Returned' &&
+      existingOrder.status !== 'Cancelled';
+
     setOrders((prev) =>
       prev.map((ord) =>
         ord.orderId === orderId
@@ -587,9 +594,93 @@ export default function App() {
           : ord
       )
     );
-    runAdminCloudOp((token) =>
-      updateOrderStatusCloud(orderId, newStatus, courier, trackingNum, token)
-    );
+
+    const restockedProducts: Product[] = [];
+    const returnMovements: StockMovement[] = [];
+
+    if (shouldRestockReturn && existingOrder) {
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+        now.getDate()
+      ).padStart(2, '0')}`;
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const prodMap = new Map<string, Product>();
+      products.forEach((p) => prodMap.set(p.id, { ...p, colorStock: p.colorStock ? { ...p.colorStock } : undefined }));
+
+      (existingOrder.items || []).forEach((item, idx) => {
+        const pid = item.product?.id;
+        if (!pid) return;
+        const target = prodMap.get(pid);
+        if (!target) return;
+
+        const qty = Math.max(0, Number(item.quantity) || 0);
+        if (qty <= 0) return;
+
+        const prevStock = target.stockCount ?? 0;
+        let nextColorStock = target.colorStock ? { ...target.colorStock } : undefined;
+        let nextStock = prevStock + qty;
+
+        if (item.selectedColor && nextColorStock && typeof nextColorStock[item.selectedColor] === 'number') {
+          nextColorStock[item.selectedColor] = (Number(nextColorStock[item.selectedColor]) || 0) + qty;
+          if (target.colorOptions && target.colorOptions.length > 0 && target.colorOptions.every((c) => typeof nextColorStock![c] === 'number')) {
+            nextStock = target.colorOptions.reduce((sum, c) => sum + Math.max(0, Number(nextColorStock![c]) || 0), 0);
+          }
+        }
+
+        const updated: Product = {
+          ...target,
+          stockCount: nextStock,
+          inStock: nextStock > 0,
+          ...(nextColorStock ? { colorStock: nextColorStock } : {})
+        };
+        prodMap.set(pid, updated);
+
+        returnMovements.push({
+          id: `mov-ordret-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+          productId: pid,
+          productName: target.name,
+          category: target.category,
+          selectedColor: item.selectedColor,
+          type: 'stock-in',
+          quantity: qty,
+          previousStock: prevStock,
+          newStock: nextStock,
+          unitCost: target.costPrice || Math.round(target.price * 0.68),
+          unitPrice: target.price,
+          totalCostOrValue: qty * target.price,
+          date: dateStr,
+          timestamp: timeStr,
+          reference: existingOrder.orderId,
+          note: `Online Order Return Restock (#${existingOrder.orderId})`,
+          user: 'Store Owner'
+        });
+      });
+
+      const changedIds = new Set(returnMovements.map((m) => m.productId));
+      changedIds.forEach((id) => {
+        const p = prodMap.get(id);
+        if (p) restockedProducts.push(p);
+      });
+
+      if (restockedProducts.length > 0) {
+        setProducts((prev) => prev.map((p) => (changedIds.has(p.id) ? prodMap.get(p.id)! : p)));
+      }
+      if (returnMovements.length > 0) {
+        setStockMovements((prev) => [...returnMovements, ...prev]);
+      }
+      showToast(`Order #${existingOrder.orderId} marked Returned & restocked.`);
+    }
+
+    runAdminCloudOp(async (token) => {
+      await updateOrderStatusCloud(orderId, newStatus, courier, trackingNum, token);
+      if (restockedProducts.length > 0 || returnMovements.length > 0) {
+        await Promise.all([
+          ...restockedProducts.map((p) => saveProductCloud(p, token)),
+          ...returnMovements.map((m) => saveStockMovementCloud(m, token))
+        ]);
+      }
+    });
   };
 
   useEffect(() => {
@@ -1692,6 +1783,144 @@ export default function App() {
     });
   };
 
+  const handlePOSReturn = (updatedSale: POSSale, returnRecord: POSReturnRecord) => {
+    setPosSales((prev) => prev.map((s) => (s.id === updatedSale.id ? updatedSale : s)));
+
+    const prodMap = new Map<string, Product>();
+    products.forEach((p) =>
+      prodMap.set(p.id, { ...p, colorStock: p.colorStock ? { ...p.colorStock } : undefined })
+    );
+
+    const movementsToAdd: StockMovement[] = [];
+    const changedProductIds = new Set<string>();
+
+    const applyDeltaToProduct = (
+      productId: string,
+      deltaQty: number,
+      selectedOption: string | undefined,
+      movementType: StockMovement['type'],
+      unitCost: number,
+      unitPrice: number,
+      subtotal: number,
+      note: string,
+      idxKey: string
+    ) => {
+      const target = prodMap.get(productId);
+      if (!target || deltaQty === 0) return;
+
+      const prevStock = target.stockCount ?? 0;
+      let nextColorStock = target.colorStock ? { ...target.colorStock } : undefined;
+      let nextStock = Math.max(0, prevStock + deltaQty);
+
+      if (selectedOption && nextColorStock && typeof nextColorStock[selectedOption] === 'number') {
+        nextColorStock[selectedOption] = Math.max(
+          0,
+          (Number(nextColorStock[selectedOption]) || 0) + deltaQty
+        );
+        if (
+          target.colorOptions &&
+          target.colorOptions.length > 0 &&
+          target.colorOptions.every((c) => typeof nextColorStock![c] === 'number')
+        ) {
+          nextStock = target.colorOptions.reduce(
+            (sum, c) => sum + Math.max(0, Number(nextColorStock![c]) || 0),
+            0
+          );
+        }
+      }
+
+      const updated: Product = {
+        ...target,
+        stockCount: nextStock,
+        inStock: nextStock > 0,
+        ...(nextColorStock ? { colorStock: nextColorStock } : {})
+      };
+      prodMap.set(productId, updated);
+      changedProductIds.add(productId);
+
+      movementsToAdd.push({
+        id: `mov-ret-${Date.now()}-${idxKey}-${Math.random().toString(36).slice(2, 6)}`,
+        productId,
+        productName: target.name,
+        category: target.category,
+        selectedColor: selectedOption,
+        type: movementType,
+        quantity: deltaQty,
+        previousStock: prevStock,
+        newStock: nextStock,
+        unitCost,
+        unitPrice,
+        totalCostOrValue: subtotal,
+        date: returnRecord.date,
+        timestamp: returnRecord.timestamp,
+        reference: returnRecord.returnNo,
+        note,
+        user: returnRecord.processedBy
+      });
+    };
+
+    // 1. Restock resellable returned items (stock-in)
+    if (returnRecord.condition === 'resellable') {
+      returnRecord.returnedItems.forEach((it, idx) => {
+        applyDeltaToProduct(
+          it.productId,
+          Math.abs(it.quantity),
+          it.selectedOption,
+          'stock-in',
+          it.unitCost,
+          it.unitPrice,
+          it.subtotal,
+          `POS Return Restock (${returnRecord.returnNo}) - Ref #${updatedSale.receiptNo} • ${returnRecord.reason}`,
+          `in-${idx}`
+        );
+      });
+    }
+
+    // 2. Deduct exchange replacement items (stock-out)
+    returnRecord.exchangeItems.forEach((it, idx) => {
+      applyDeltaToProduct(
+        it.productId,
+        -Math.abs(it.quantity),
+        it.selectedOption,
+        'stock-out',
+        it.unitCost,
+        it.unitPrice,
+        it.subtotal,
+        `POS Exchange Out (${returnRecord.returnNo}) - Ref #${updatedSale.receiptNo}`,
+        `out-${idx}`
+      );
+    });
+
+    const updatedProductsForCloud: Product[] = [];
+    changedProductIds.forEach((id) => {
+      const p = prodMap.get(id);
+      if (p) updatedProductsForCloud.push(p);
+    });
+
+    if (updatedProductsForCloud.length > 0) {
+      setProducts((prev) => prev.map((p) => (changedProductIds.has(p.id) ? prodMap.get(p.id)! : p)));
+    }
+    if (movementsToAdd.length > 0) {
+      setStockMovements((prev) => [...movementsToAdd, ...prev]);
+    }
+
+    showToast(
+      returnRecord.type === 'exchange'
+        ? `Exchange ${returnRecord.returnNo} saved & stock synced.`
+        : `Return ${returnRecord.returnNo} processed (Refund ৳${returnRecord.refundAmount}).`
+    );
+
+    runAdminCloudOp(async (token) => {
+      await savePOSSaleCloud(updatedSale, token);
+      if (updatedProductsForCloud.length > 0 || movementsToAdd.length > 0) {
+        await Promise.all([
+          ...updatedProductsForCloud.map((p) => saveProductCloud(p, token)),
+          ...movementsToAdd.map((m) => saveStockMovementCloud(m, token))
+        ]);
+      }
+    });
+  };
+
   const handleStockMovementAdded = (movement: StockMovement) => {
     setStockMovements((prev) => [movement, ...prev]);
 
@@ -2235,6 +2464,7 @@ export default function App() {
             showToast('Layout reset to defaults.');
           }}
           onCompleteSale={handlePOSSaleComplete}
+          onProcessPOSReturn={handlePOSReturn}
           onUpdateProduct={handleProductUpdated}
           onAddNewProduct={handleNewProductAdded}
           onDeleteProduct={handleDeleteProduct}

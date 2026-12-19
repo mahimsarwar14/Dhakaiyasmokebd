@@ -24,6 +24,7 @@ import { DhakaiyaLogo } from '../DhakaiyaLogo';
 import {
   Product,
   POSSale,
+  POSReturnRecord,
   StockMovement,
   Order,
   Coupon,
@@ -59,6 +60,7 @@ export interface AdminPOSProps {
   onUpdateLayoutConfig: (config: SiteLayoutConfig) => void;
   onResetLayoutConfig: () => void;
   onCompleteSale: (sale: POSSale) => void;
+  onProcessPOSReturn?: (updatedSale: POSSale, returnRecord: POSReturnRecord) => void;
   onUpdateProduct: (product: Product) => void;
   onAddNewProduct: (product: Product) => void;
   onDeleteProduct: (productId: string) => void;
@@ -114,6 +116,7 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
   onUpdateLayoutConfig,
   onResetLayoutConfig,
   onCompleteSale,
+  onProcessPOSReturn,
   onUpdateProduct,
   onAddNewProduct,
   onDeleteProduct,
@@ -542,7 +545,16 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
           />
         )}
 
-        {activeTab === 'profit-ledger' && <ProfitLedger sales={sales} />}
+        {activeTab === 'profit-ledger' && (
+          <ProfitLedger
+            sales={sales}
+            products={products}
+            onProcessReturn={onProcessPOSReturn}
+            activeCashier={cashierName}
+            logoUrl={layoutConfig?.store?.logoUrl}
+            storeName={layoutConfig?.store?.name || 'Dhakaiya Smoke'}
+          />
+        )}
 
         {activeTab === 'analytics' && <POSAnalytics sales={sales} products={products} />}
 

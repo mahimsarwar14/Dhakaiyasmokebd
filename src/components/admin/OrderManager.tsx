@@ -14,7 +14,8 @@ import {
   User,
   Copy,
   Check,
-  ArrowRight
+  ArrowRight,
+  RotateCcw
 } from 'lucide-react';
 import { Order } from '../../types';
 import { escapeHtml, openExternalUrl, handleImageFallback, safeCopyText } from '../../utils/storage';
@@ -37,6 +38,7 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [confirmReturnOrderId, setConfirmReturnOrderId] = useState<string | null>(null);
 
   const NEXT_ORDER_STATUS: Partial<
     Record<Order['status'], { next: Order['status']; label: string }>
@@ -106,7 +108,7 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
     const outForDeliveryCount = orders.filter((o) => o.status === 'Out for Delivery').length;
     const deliveredCount = orders.filter((o) => o.status === 'Delivered').length;
     const totalRevenue = orders
-      .filter((o) => o.status !== 'Cancelled')
+      .filter((o) => o.status !== 'Cancelled' && o.status !== 'Returned')
       .reduce((sum, o) => sum + (Number(o.total) || 0), 0);
 
     return {
@@ -132,6 +134,8 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
         return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
       case 'Cancelled':
         return 'bg-red-500/10 text-red-400 border-red-500/30';
+      case 'Returned':
+        return 'bg-orange-500/15 text-orange-300 border-orange-500/40';
       default:
         return 'bg-neutral-800 text-neutral-300 border-neutral-700';
     }
@@ -408,6 +412,7 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
             'Processing',
             'Out for Delivery',
             'Delivered',
+            'Returned',
             'Cancelled'
           ].map((st) => {
             const count = statusCounts[st] || 0;
@@ -491,6 +496,44 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
                     </button>
                   )}
 
+                  {(order.status === 'Delivered' || order.status === 'Out for Delivery') &&
+                    (confirmReturnOrderId === order.orderId ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onUpdateOrderStatus(
+                              order.orderId,
+                              'Returned',
+                              order.courier,
+                              order.trackingNumber
+                            );
+                            setConfirmReturnOrderId(null);
+                          }}
+                          className="px-2 py-1 rounded-lg bg-orange-500 hover:bg-orange-400 text-black text-[11px] font-black cursor-pointer"
+                        >
+                          Confirm Return &amp; Restock
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReturnOrderId(null)}
+                          className="px-2 py-1 rounded-lg bg-neutral-800 text-neutral-300 text-[11px] font-bold cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmReturnOrderId(order.orderId)}
+                        className="px-2.5 py-1 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/35 text-orange-300 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Mark order as Returned and restore item stock"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Return &amp; Restock
+                      </button>
+                    ))}
+
                   <select
                     value={order.status}
                     onChange={(e) =>
@@ -508,6 +551,7 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
                     <option value="Processing">Processing</option>
                     <option value="Out for Delivery">Out for Delivery</option>
                     <option value="Delivered">Delivered</option>
+                    <option value="Returned">Returned</option>
                     <option value="Cancelled">Cancelled</option>
                   </select>
 

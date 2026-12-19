@@ -13,19 +13,43 @@ import {
   Eye, 
   FileSpreadsheet,
   CheckCircle2,
-  RotateCcw
+  RotateCcw,
+  ArrowLeftRight
 } from 'lucide-react';
-import { POSSale } from '../../types';
+import { POSSale, Product, POSReturnRecord } from '../../types';
+import { POSReturnModal, POSReturnReceiptModal } from './POSReturnModal';
 
 interface ProfitLedgerProps {
   sales: POSSale[];
+  products?: Product[];
+  onProcessReturn?: (updatedSale: POSSale, returnRecord: POSReturnRecord) => void;
+  activeCashier?: string;
+  logoUrl?: string;
+  storeName?: string;
 }
 
-export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
+export const ProfitLedger: React.FC<ProfitLedgerProps> = ({
+  sales = [],
+  products = [],
+  onProcessReturn,
+  activeCashier = 'Store Owner',
+  logoUrl,
+  storeName = 'Dhakaiya Smoke'
+}) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
   const [dateRange, setDateRange] = useState<'all' | 'today' | '7d' | '30d' | 'month'>('all');
+  const [returnFilter, setReturnFilter] = useState<'all' | 'returned'>('all');
   const [expandedSaleId, setExpandedSaleId] = useState<string | null>(null);
+  const [returningSale, setReturningSale] = useState<POSSale | null>(null);
+  const [receiptPreview, setReceiptPreview] = useState<{
+    sale: POSSale;
+    record: POSReturnRecord;
+  } | null>(null);
+
+  const returnedOrExchangedCount = sales.filter(
+    (s) => (s.returns && s.returns.length > 0) || (s.returnStatus && s.returnStatus !== 'none')
+  ).length;
 
   const toLocalYMD = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -53,7 +77,11 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
     else if (dateRange === '30d') matchesDate = saleDay >= thirtyDaysAgoYMD;
     else if (dateRange === 'month') matchesDate = saleDay.slice(0, 7) === currentMonthYM;
 
-    return matchesQuery && matchesPayment && matchesDate;
+    const isReturnedOrExchanged =
+      (s.returns && s.returns.length > 0) || (s.returnStatus && s.returnStatus !== 'none');
+    const matchesReturnFilter = returnFilter === 'all' || Boolean(isReturnedOrExchanged);
+
+    return matchesQuery && matchesPayment && matchesDate && matchesReturnFilter;
   });
 
   const totalFilteredRevenue = filteredSales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
@@ -61,7 +89,11 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
   const totalFilteredProfit = filteredSales.reduce((sum, s) => sum + (Number(s.netProfit) || 0), 0);
   const filteredMargin = totalFilteredRevenue > 0 ? ((totalFilteredProfit / totalFilteredRevenue) * 100).toFixed(1) : '0';
   const avgFilteredTicket = filteredSales.length > 0 ? Math.round(totalFilteredRevenue / filteredSales.length) : 0;
-  const hasLedgerFilters = Boolean(searchQuery.trim()) || paymentFilter !== 'all' || dateRange !== 'all';
+  const hasLedgerFilters =
+    Boolean(searchQuery.trim()) ||
+    paymentFilter !== 'all' ||
+    dateRange !== 'all' ||
+    returnFilter !== 'all';
 
   const toggleExpand = (id: string) => {
     setExpandedSaleId(expandedSaleId === id ? null : id);
@@ -187,6 +219,20 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
             ))}
           </div>
 
+          {/* Returned & Exchanged Filter Pill */}
+          <button
+            type="button"
+            onClick={() => setReturnFilter((prev) => (prev === 'returned' ? 'all' : 'returned'))}
+            className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+              returnFilter === 'returned'
+                ? 'bg-orange-500 text-black border-orange-400'
+                : 'bg-neutral-950 text-orange-300 border-neutral-800 hover:border-orange-500/40'
+            }`}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Returned / Exchanged ({returnedOrExchangedCount})</span>
+          </button>
+
           {/* Payment filter */}
           <select
             value={paymentFilter}
@@ -207,6 +253,7 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
                 setSearchQuery('');
                 setPaymentFilter('all');
                 setDateRange('all');
+                setReturnFilter('all');
               }}
               className="px-2.5 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
               title="Reset ledger filters"
@@ -264,7 +311,24 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
                     >
                       {/* Receipt No */}
                       <td className="py-3.5 px-4 font-mono font-bold text-amber-400">
-                        {s.receiptNo}
+                        <div>{s.receiptNo}</div>
+                        {s.returnStatus && s.returnStatus !== 'none' && (
+                          <span
+                            className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-sans font-black uppercase tracking-wider border ${
+                              s.returnStatus === 'exchanged'
+                                ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                                : s.returnStatus === 'partial'
+                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                                : 'bg-orange-500/15 text-orange-300 border-orange-500/40'
+                            }`}
+                          >
+                            {s.returnStatus === 'exchanged'
+                              ? 'Exchanged'
+                              : s.returnStatus === 'partial'
+                              ? 'Partial Return'
+                              : 'Returned'}
+                          </span>
+                        )}
                       </td>
 
                       {/* Date & Time */}
@@ -321,11 +385,30 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
                         </span>
                       </td>
 
-                      {/* Expand toggle */}
+                      {/* Actions & Expand toggle */}
                       <td className="py-3.5 px-4 text-center">
-                        <button className="p-1 rounded bg-neutral-800 text-neutral-400 hover:text-white">
-                          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                        </button>
+                        <div className="flex items-center justify-center gap-1.5">
+                          {onProcessReturn && s.returnStatus !== 'returned' && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setReturningSale(s);
+                              }}
+                              className="px-2 py-1 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/35 text-orange-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                              title="Process Return or Product Exchange"
+                            >
+                              <ArrowLeftRight className="w-3 h-3" />
+                              Return
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="p-1 rounded bg-neutral-800 text-neutral-400 hover:text-white cursor-pointer"
+                          >
+                            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                          </button>
+                        </div>
                       </td>
                     </tr>
 
@@ -401,6 +484,94 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
                                 Discount Applied: -৳{s.discount}
                               </div>
                             )}
+
+                            {/* Return & Exchange History + Reprint Slip */}
+                            {s.returns && s.returns.length > 0 && (
+                              <div className="pt-3 mt-2 border-t border-neutral-800 space-y-2">
+                                <div className="text-[11px] font-bold uppercase tracking-wider text-orange-300 flex items-center gap-1.5">
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  Returns &amp; Exchanges ({s.returns.length})
+                                </div>
+                                {s.returns.map((ret) => (
+                                  <div
+                                    key={ret.id}
+                                    className="p-3 rounded-xl bg-neutral-950 border border-orange-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]"
+                                  >
+                                    <div className="space-y-0.5">
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="font-mono font-bold text-amber-400">
+                                          {ret.returnNo}
+                                        </span>
+                                        <span className="px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-[10px] uppercase font-bold text-neutral-300">
+                                          {ret.type}
+                                        </span>
+                                        <span
+                                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                                            ret.condition === 'resellable'
+                                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                                              : 'bg-red-500/10 text-red-300 border-red-500/30'
+                                          }`}
+                                        >
+                                          {ret.condition === 'resellable' ? 'Restocked' : 'Defective Write-off'}
+                                        </span>
+                                        <span className="text-neutral-500 font-mono">
+                                          {ret.date} {ret.timestamp}
+                                        </span>
+                                      </div>
+                                      <div className="text-neutral-300">
+                                        Returned:{' '}
+                                        {ret.returnedItems
+                                          .map(
+                                            (it) =>
+                                              `${it.name}${it.selectedOption ? ` (${it.selectedOption})` : ''} ×${it.quantity}`
+                                          )
+                                          .join(', ')}
+                                      </div>
+                                      {ret.exchangeItems.length > 0 && (
+                                        <div className="text-cyan-300">
+                                          Exchanged For:{' '}
+                                          {ret.exchangeItems
+                                            .map(
+                                              (it) =>
+                                                `${it.name}${it.selectedOption ? ` (${it.selectedOption})` : ''} ×${it.quantity}`
+                                            )
+                                            .join(', ')}
+                                        </div>
+                                      )}
+                                      <div className="text-neutral-500">
+                                        Reason: {ret.reason} • Settlement: {ret.settlementMethod.toUpperCase()}
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-3 flex-shrink-0">
+                                      <div className="text-right font-mono">
+                                        {ret.refundAmount > 0 && (
+                                          <div className="text-orange-400 font-bold">
+                                            Refunded ৳{ret.refundAmount}
+                                          </div>
+                                        )}
+                                        {ret.extraPaidAmount > 0 && (
+                                          <div className="text-emerald-400 font-bold">
+                                            Paid +৳{ret.extraPaidAmount}
+                                          </div>
+                                        )}
+                                        {ret.refundAmount === 0 && ret.extraPaidAmount === 0 && (
+                                          <div className="text-cyan-300 font-bold">Even Swap (৳0)</div>
+                                        )}
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => setReceiptPreview({ sale: s, record: ret })}
+                                        className="px-2.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-bold flex items-center gap-1 cursor-pointer"
+                                      >
+                                        <Printer className="w-3.5 h-3.5 text-amber-400" />
+                                        Print Slip
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -428,6 +599,30 @@ export const ProfitLedger: React.FC<ProfitLedgerProps> = ({ sales = [] }) => {
           </table>
         </div>
       </div>
+
+      {returningSale && onProcessReturn && (
+        <POSReturnModal
+          sale={returningSale}
+          products={products}
+          activeCashier={activeCashier}
+          onClose={() => setReturningSale(null)}
+          onConfirmReturn={(updatedSale, returnRecord) => {
+            onProcessReturn(updatedSale, returnRecord);
+            setReturningSale(null);
+            setReceiptPreview({ sale: updatedSale, record: returnRecord });
+          }}
+        />
+      )}
+
+      {receiptPreview && (
+        <POSReturnReceiptModal
+          sale={receiptPreview.sale}
+          record={receiptPreview.record}
+          logoUrl={logoUrl}
+          storeName={storeName}
+          onClose={() => setReceiptPreview(null)}
+        />
+      )}
     </div>
   );
 };
