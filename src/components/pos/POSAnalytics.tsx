@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { 
   Calendar,
   AlertTriangle,
+  RotateCcw,
+  ArrowLeftRight,
   TrendingUp, 
   TrendingDown, 
   DollarSign, 
@@ -39,14 +41,55 @@ export const POSAnalytics: React.FC<POSAnalyticsProps> = ({
   const thirtyDaysAgoYMD = toLocalYMD(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 29));
   const currentMonthYM = todayYMD.slice(0, 7);
 
-  const sales = allSales.filter((s) => {
-    const saleDay = (s.date || '').slice(0, 10);
-    if (dateRange === 'today') return saleDay === todayYMD;
-    if (dateRange === '7d') return saleDay >= sevenDaysAgoYMD;
-    if (dateRange === '30d') return saleDay >= thirtyDaysAgoYMD;
-    if (dateRange === 'month') return saleDay.slice(0, 7) === currentMonthYM;
+  const matchesSelectedRange = (rawDate?: string) => {
+    const day = (rawDate || '').slice(0, 10);
+    if (dateRange === 'today') return day === todayYMD;
+    if (dateRange === '7d') return day >= sevenDaysAgoYMD;
+    if (dateRange === '30d') return day >= thirtyDaysAgoYMD;
+    if (dateRange === 'month') return day.slice(0, 7) === currentMonthYM;
     return true;
-  });
+  };
+
+  const sales = allSales.filter((s) => matchesSelectedRange(s.date));
+
+  const filteredReturnRecords = allSales
+    .flatMap((s) => s.returns || [])
+    .filter((ret) => matchesSelectedRange(ret.date));
+
+  const totalRefundedAmount = filteredReturnRecords.reduce(
+    (sum, ret) => sum + (Number(ret.refundAmount) || 0),
+    0
+  );
+  const refundTxCount = filteredReturnRecords.filter((ret) => ret.type === 'refund').length;
+  const exchangeTxCount = filteredReturnRecords.filter((ret) => ret.type === 'exchange').length;
+  const exchangeExtraCollected = filteredReturnRecords.reduce(
+    (sum, ret) => sum + (Number(ret.extraPaidAmount) || 0),
+    0
+  );
+  const defectiveWriteOffCost = filteredReturnRecords
+    .filter((ret) => ret.condition === 'defective')
+    .reduce(
+      (sum, ret) =>
+        sum +
+        (ret.returnedItems || []).reduce((itemSum, it) => itemSum + (Number(it.totalCost) || 0), 0),
+      0
+    );
+  const defectiveUnitsCount = filteredReturnRecords
+    .filter((ret) => ret.condition === 'defective')
+    .reduce(
+      (sum, ret) =>
+        sum +
+        (ret.returnedItems || []).reduce((itemSum, it) => itemSum + (Number(it.quantity) || 0), 0),
+      0
+    );
+  const restockedUnitsCount = filteredReturnRecords
+    .filter((ret) => ret.condition === 'resellable')
+    .reduce(
+      (sum, ret) =>
+        sum +
+        (ret.returnedItems || []).reduce((itemSum, it) => itemSum + (Number(it.quantity) || 0), 0),
+      0
+    );
 
   const restockPriorityItems = products
     .filter((p) => (p.stockCount ?? 0) <= (p.minStockAlert || 8))
@@ -188,6 +231,86 @@ export const POSAnalytics: React.FC<POSAnalyticsProps> = ({
           </div>
         </div>
       )}
+
+      {/* Return & Exchange Summary Card */}
+      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="p-2 rounded-xl bg-orange-500/15 border border-orange-500/30 text-orange-400">
+              <RotateCcw className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-wider">
+                Returns &amp; Exchanges Summary
+              </h3>
+              <p className="text-[11px] text-neutral-400">
+                {filteredReturnRecords.length} processed event
+                {filteredReturnRecords.length === 1 ? '' : 's'} in selected timeframe
+              </p>
+            </div>
+          </div>
+          {defectiveWriteOffCost > 0 && (
+            <span className="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-300 text-[10px] font-bold font-mono">
+              Defective Loss Impact: -৳{defectiveWriteOffCost.toLocaleString()}
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800">
+            <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
+              Total Refunded
+            </span>
+            <div className="text-xl font-black text-orange-400 font-mono mt-0.5">
+              ৳{totalRefundedAmount.toLocaleString()}
+            </div>
+            <span className="text-[10px] text-neutral-500 font-mono">
+              {refundTxCount} refund{refundTxCount === 1 ? '' : 's'} issued
+            </span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
+                Exchanges
+              </span>
+              <ArrowLeftRight className="w-3.5 h-3.5 text-cyan-400" />
+            </div>
+            <div className="text-xl font-black text-cyan-400 font-mono mt-0.5">
+              {exchangeTxCount}
+            </div>
+            <span className="text-[10px] text-neutral-500 font-mono">
+              {exchangeExtraCollected > 0
+                ? `+৳${exchangeExtraCollected.toLocaleString()} upgrade paid`
+                : 'No extra balance'}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-neutral-950 border border-red-500/20">
+            <span className="text-[10px] font-bold text-red-400/90 uppercase tracking-wider block">
+              Defective Write-Off
+            </span>
+            <div className="text-xl font-black text-red-400 font-mono mt-0.5">
+              ৳{defectiveWriteOffCost.toLocaleString()}
+            </div>
+            <span className="text-[10px] text-neutral-500 font-mono">
+              {defectiveUnitsCount} damaged unit{defectiveUnitsCount === 1 ? '' : 's'} (COGS)
+            </span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-neutral-950 border border-emerald-500/20">
+            <span className="text-[10px] font-bold text-emerald-400/90 uppercase tracking-wider block">
+              Restocked Units
+            </span>
+            <div className="text-xl font-black text-emerald-400 font-mono mt-0.5">
+              {restockedUnitsCount} pcs
+            </div>
+            <span className="text-[10px] text-neutral-500 font-mono">
+              Auto-added to sellable stock
+            </span>
+          </div>
+        </div>
+      </div>
 
       {/* Top 4 Primary Financial KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
