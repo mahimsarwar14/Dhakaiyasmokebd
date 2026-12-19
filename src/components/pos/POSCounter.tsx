@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Search, 
   Plus, 
@@ -20,11 +20,15 @@ import {
   Landmark
 } from 'lucide-react';
 import { DhakaiyaLogo } from '../DhakaiyaLogo';
-import { Product, POSSale, POSSaleItem } from '../../types';
+import { Product, POSSale, POSSaleItem, CustomerRecord, Order } from '../../types';
 
 interface POSCounterProps {
   products: Product[];
+  customers?: CustomerRecord[];
+  orders?: Order[];
+  sales?: POSSale[];
   onCompleteSale: (sale: POSSale) => void;
+  onSaveCustomer?: (customer: CustomerRecord) => void;
   activeCashier?: string;
   logoUrl?: string;
   storeName?: string;
@@ -32,7 +36,11 @@ interface POSCounterProps {
 
 export const POSCounter: React.FC<POSCounterProps> = ({
   products,
+  customers = [],
+  orders = [],
+  sales = [],
   onCompleteSale,
+  onSaveCustomer,
   activeCashier = 'Store Owner',
   logoUrl,
   storeName
@@ -44,8 +52,95 @@ export const POSCounter: React.FC<POSCounterProps> = ({
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'bkash' | 'bank' | 'card'>('cash');
   const [cashReceived, setCashReceived] = useState<string>('');
-  const [customerName, setCustomerName] = useState<string>('Walk-in Customer');
+  const [customerName, setCustomerName] = useState<string>('');
   const [customerPhone, setCustomerPhone] = useState<string>('');
+  const [showCustomerSuggestions, setShowCustomerSuggestions] = useState<boolean>(false);
+
+  const normalizePhone = (ph?: string) => (ph || '').replace(/[^0-9]/g, '').replace(/^88/, '');
+
+  const directoryProfiles = useMemo(() => {
+    const map = new Map<
+      string,
+      { key: string; name: string; phone: string; orderCount: number; totalSpent: number }
+    >();
+
+    const upsert = (rawPhone?: string, rawName?: string) => {
+      const norm = normalizePhone(rawPhone);
+      const cleanName = (rawName || '').trim();
+      if (!norm && !cleanName) return null;
+      if (cleanName.toLowerCase() === 'walk-in customer' && !norm) return null;
+      const key = norm.length >= 6 ? `p:${norm}` : `n:${cleanName.toLowerCase()}`;
+      const existing = map.get(key);
+      if (existing) {
+        if ((!existing.name || existing.name === 'Walk-in Customer') && cleanName && cleanName !== 'Walk-in Customer') {
+          existing.name = cleanName;
+        }
+        if (!existing.phone && rawPhone) existing.phone = rawPhone.trim();
+        return existing;
+      }
+      const created = {
+        key,
+        name: cleanName || 'Walk-in Customer',
+        phone: (rawPhone || '').trim(),
+        orderCount: 0,
+        totalSpent: 0
+      };
+      map.set(key, created);
+      return created;
+    };
+
+    customers.forEach((c) => {
+      const entry = upsert(c.phone, c.fullName);
+      if (entry && c.fullName.trim()) entry.name = c.fullName.trim();
+    });
+
+    const seenOrderIds = new Set<string>();
+    orders.forEach((ord) => {
+      seenOrderIds.add(ord.orderId);
+      const entry = upsert(ord.customer?.phone, ord.customer?.fullName);
+      if (!entry) return;
+      entry.orderCount += 1;
+      if (ord.status !== 'Cancelled' && ord.status !== 'Returned') {
+        entry.totalSpent += Number(ord.total) || 0;
+      }
+    });
+
+    sales.forEach((s) => {
+      if (seenOrderIds.has(s.receiptNo)) return;
+      const entry = upsert(s.customerPhone, s.customerName);
+      if (!entry) return;
+      entry.orderCount += 1;
+      entry.totalSpent += Number(s.total) || 0;
+    });
+
+    return Array.from(map.values()).sort((a, b) => b.totalSpent - a.totalSpent);
+  }, [customers, orders, sales]);
+
+  const matchedCustomerProfile = useMemo(() => {
+    const normPhone = normalizePhone(customerPhone);
+    const cleanName = customerName.trim().toLowerCase();
+    if (normPhone.length >= 6) {
+      return directoryProfiles.find((p) => normalizePhone(p.phone) === normPhone) || null;
+    }
+    if (cleanName.length >= 2) {
+      return directoryProfiles.find((p) => p.name.toLowerCase() === cleanName) || null;
+    }
+    return null;
+  }, [directoryProfiles, customerName, customerPhone]);
+
+  const customerSuggestions = useMemo(() => {
+    const q = (customerName || customerPhone).trim().toLowerCase();
+    if (!q) return directoryProfiles.slice(0, 6);
+    const qDigits = normalizePhone(q);
+    return directoryProfiles
+      .filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (qDigits.length >= 3 && normalizePhone(p.phone).includes(qDigits)) ||
+          p.phone.toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  }, [directoryProfiles, customerName, customerPhone]);
   const [saleNote, setSaleNote] = useState<string>('');
   const [completedSaleModal, setCompletedSaleModal] = useState<POSSale | null>(null);
   const [isCompletingSale, setIsCompletingSale] = useState(false);
@@ -212,11 +307,30 @@ export const POSCounter: React.FC<POSCounterProps> = ({
       paymentMethod,
       cashReceived: paymentMethod === 'cash' ? cashNum : undefined,
       changeGiven: paymentMethod === 'cash' ? changeGiven : undefined,
-      customerName: customerName.trim() || 'Walk-in Customer',
+      customerName: customerName.trim(),
       customerPhone: customerPhone.trim() || undefined,
       cashier: activeCashier,
       notes: saleNote.trim() || undefined
     };
+
+    if (onSaveCustomer && customerName.trim() && customerPhone.trim()) {
+      const normNewPhone = normalizePhone(customerPhone);
+      const alreadySaved = customers.some((c) => normalizePhone(c.phone) === normNewPhone);
+      if (!alreadySaved && normNewPhone.length >= 6) {
+        const nowIso = new Date().toISOString();
+        onSaveCustomer({
+          id: `cust-pos-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          fullName: customerName.trim(),
+          phone: customerPhone.trim(),
+          address: 'Walk-in / Counter',
+          cityArea: 'Dhaka',
+          deliveryZone: 'inside-dhaka',
+          tags: ['POS Walk-in'],
+          createdAt: nowIso,
+          updatedAt: nowIso
+        });
+      }
+    }
 
     onCompleteSale(saleRecord);
     setCompletedSaleModal(saleRecord);
@@ -440,28 +554,107 @@ export const POSCounter: React.FC<POSCounterProps> = ({
           )}
         </div>
 
-        {/* Customer & Cashier Info */}
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 flex items-center gap-2">
-            <User className="w-4 h-4 text-neutral-400 flex-shrink-0" />
-            <input
-              type="text"
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Customer Name"
-              className="w-full bg-transparent text-white text-xs placeholder-neutral-500 focus:outline-none"
-            />
+        {/* Customer & Cashier Info (with 1-Click Directory Picker & Blank Name Option) */}
+        <div className="relative space-y-1.5">
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="bg-neutral-950 border border-neutral-800 focus-within:border-amber-500/60 rounded-xl p-2.5 flex items-center gap-2">
+              <User className="w-4 h-4 text-neutral-400 flex-shrink-0" />
+              <input
+                type="text"
+                value={customerName}
+                onFocus={() => setShowCustomerSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowCustomerSuggestions(false), 180)}
+                onChange={(e) => {
+                  setCustomerName(e.target.value);
+                  setShowCustomerSuggestions(true);
+                }}
+                placeholder="Name (or leave blank)"
+                className="w-full bg-transparent text-white text-xs placeholder-neutral-500 focus:outline-none"
+              />
+              {customerName && (
+                <button
+                  type="button"
+                  onClick={() => setCustomerName('')}
+                  title="Leave customer name blank"
+                  className="text-neutral-500 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="bg-neutral-950 border border-neutral-800 focus-within:border-amber-500/60 rounded-xl p-2.5 flex items-center gap-2">
+              <Phone className="w-4 h-4 text-neutral-400 flex-shrink-0" />
+              <input
+                type="text"
+                value={customerPhone}
+                onFocus={() => setShowCustomerSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowCustomerSuggestions(false), 180)}
+                onChange={(e) => {
+                  setCustomerPhone(e.target.value);
+                  setShowCustomerSuggestions(true);
+                }}
+                placeholder="Phone (Optional)"
+                className="w-full bg-transparent text-white text-xs placeholder-neutral-500 focus:outline-none"
+              />
+              {customerPhone && (
+                <button
+                  type="button"
+                  onClick={() => setCustomerPhone('')}
+                  title="Clear phone"
+                  className="text-neutral-500 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
-          <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 flex items-center gap-2">
-            <Phone className="w-4 h-4 text-neutral-400 flex-shrink-0" />
-            <input
-              type="text"
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              placeholder="Phone (Optional)"
-              className="w-full bg-transparent text-white text-xs placeholder-neutral-500 focus:outline-none"
-            />
-          </div>
+
+          {matchedCustomerProfile && (
+            <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px]">
+              <span className="text-amber-300 font-semibold truncate">
+                {matchedCustomerProfile.name}
+                {matchedCustomerProfile.totalSpent >= 10000 || matchedCustomerProfile.orderCount >= 3 ? ' ★ VIP' : ''}
+              </span>
+              <span className="text-neutral-300 font-mono font-bold flex-shrink-0">
+                {matchedCustomerProfile.orderCount} order{matchedCustomerProfile.orderCount === 1 ? '' : 's'} • ৳{matchedCustomerProfile.totalSpent.toLocaleString()}
+              </span>
+            </div>
+          )}
+
+          {showCustomerSuggestions && customerSuggestions.length > 0 && (
+            <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-neutral-950 border border-neutral-700 rounded-xl shadow-2xl overflow-hidden max-h-48 overflow-y-auto">
+              <div className="px-2.5 py-1.5 bg-neutral-900/90 border-b border-neutral-800 text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex justify-between">
+                <span>Saved &amp; Past Customers</span>
+                <span>Click to fill</span>
+              </div>
+              {customerSuggestions.map((prof) => (
+                <button
+                  key={prof.key}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setCustomerName(prof.name === 'Walk-in Customer' ? '' : prof.name);
+                    setCustomerPhone(prof.phone);
+                    setShowCustomerSuggestions(false);
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-neutral-900 border-b border-neutral-800/60 last:border-b-0 flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-white truncate">{prof.name}</div>
+                    <div className="text-[10px] text-neutral-400 font-mono">
+                      {prof.phone || 'No phone'}
+                    </div>
+                  </div>
+                  <div className="text-right font-mono text-[10px] flex-shrink-0">
+                    <div className="text-amber-400 font-bold">৳{prof.totalSpent.toLocaleString()}</div>
+                    <div className="text-neutral-500">
+                      {prof.orderCount} order{prof.orderCount === 1 ? '' : 's'}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Cart Item Rows */}
@@ -939,7 +1132,7 @@ export const POSCounter: React.FC<POSCounterProps> = ({
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
                   <span>Customer:</span>
-                  <span>{completedSaleModal.customerName}</span>
+                  <span>{completedSaleModal.customerName || '________________'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
                   <span>Payment Mode:</span>

@@ -202,6 +202,14 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
 
       const existing = map.get(key);
       if (existing) {
+        if (
+          (!existing.savedRecord) &&
+          (!existing.fullName || existing.fullName === 'Walk-in Customer') &&
+          cleanName &&
+          cleanName !== 'Walk-in Customer'
+        ) {
+          existing.fullName = cleanName;
+        }
         if ((!existing.address || existing.address === 'Walk-in / Counter') && fallbackAddress) {
           existing.address = fallbackAddress;
         }
@@ -300,7 +308,10 @@ export const CustomerDirectory: React.FC<CustomerDirectoryProps> = ({
     // 3. Aggregate POS Sales (avoid double-counting web orders mirrored into posSales)
     sales.forEach((sale) => {
       if (orderIdsSeenInOrders.has(sale.receiptNo)) return;
-      const entry = getOrCreate(sale.customerPhone, sale.customerName, 'Walk-in / Counter', 'Dhaka');
+      const trimmedPosName = (sale.customerName || '').trim();
+      const trimmedPosPhone = (sale.customerPhone || '').trim();
+      if (!trimmedPosName && !trimmedPosPhone) return;
+      const entry = getOrCreate(trimmedPosPhone, trimmedPosName || 'Walk-in Customer', 'Walk-in / Counter', 'Dhaka');
       const dateLabel = `${sale.date}${sale.timestamp ? `, ${sale.timestamp}` : ''}`;
       const ts = parseTimestamp(sale.date);
 

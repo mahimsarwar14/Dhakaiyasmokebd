@@ -529,7 +529,11 @@ export const AdminPOS: React.FC<AdminPOSProps> = ({
         {activeTab === 'counter' && (
           <POSCounter
             products={products}
+            customers={customers}
+            orders={orders}
+            sales={sales}
             onCompleteSale={onCompleteSale}
+            onSaveCustomer={onSaveCustomer}
             activeCashier={cashierName}
             logoUrl={layoutConfig?.store?.logoUrl}
             storeName={layoutConfig?.store?.name || 'Dhakaiya Smoke'}
