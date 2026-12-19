@@ -611,7 +611,14 @@ export default function App() {
             '@type': 'Product',
             name: (p.name || '').trim(),
             ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}),
-            description: (p.description || '').replace(/[\u0000-\u001F]+/g, ' ').trim(),
+            description: (() => {
+              const base = (p.description || '').replace(/[\u0000-\u001F]+/g, ' ').trim();
+              const name = (p.name || '').trim();
+              const cat = (p.category || 'vape').replace(/[-_]/g, ' ');
+              const suffix = ` Buy authentic ${name} (${cat}) price in Bangladesh with fast delivery in Dhaka & nationwide from Dhakaiya Smoke.`;
+              if (!base) return suffix.trim();
+              return /bangladesh|dhaka/i.test(base) ? base : `${base}.${suffix}`;
+            })(),
             image: safeImage,
             offers: {
               '@type': 'Offer',
