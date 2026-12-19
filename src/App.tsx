@@ -491,18 +491,73 @@ export default function App() {
 
   useEffect(() => {
     const storeName = layoutConfig.store?.name || 'Dhakaiya Smoke';
+    const origin = 'https://www.dhakaiyasmokebd.com';
+    const categoryLabel =
+      layoutConfig.categoryLabels?.[
+        activeCategory as keyof typeof layoutConfig.categoryLabels
+      ]?.label || activeCategory;
+
+    const descriptions: Record<string, string> = {
+      device: `Shop authentic pod systems, mods, and Uwell Caliburn devices including Caliburn G5 Pro at ${storeName} in Dhaka with fast delivery across Bangladesh.`,
+      disposable: `Browse original disposable vapes with high puff counts at ${storeName} in Dhaka. Same-day Dhaka dispatch and nationwide COD.`,
+      freebase: `Buy authentic 60ml & 100ml freebase e-liquids (70/30 VG/PG) at ${storeName}. Verified flavors and fast Dhaka delivery.`,
+      nicsalts: `Shop 20mg-50mg nic salts and pod juices at ${storeName} in Dhaka, Bangladesh. Fresh stock and reliable delivery.`,
+      'coils-cartridge': `Replacement pods, GPP/G3 cartridges, and coils for Caliburn, Argus, and top pod systems at ${storeName} Dhaka.`,
+      cotton: `Organic and bacon wicking cotton for rebuildable atomizers and coils at ${storeName} in Dhaka, Bangladesh.`
+    };
+
+    const isAdminRoute = activeCategory === 'admin-pos';
     const categoryTitle = isPrivacyPage
       ? `Privacy Policy | ${storeName}`
       : activeCategory === 'all'
       ? `${storeName} | Authentic Vape Shop in Dhaka, Bangladesh`
-      : activeCategory === 'admin-pos'
+      : isAdminRoute
       ? `Owner Studio | ${storeName}`
-      : `${
-          layoutConfig.categoryLabels?.[
-            activeCategory as keyof typeof layoutConfig.categoryLabels
-          ]?.label || activeCategory
-        } | ${storeName}`;
+      : `${categoryLabel} Price in Bangladesh | ${storeName}`;
+
+    const description = isPrivacyPage
+      ? `Privacy Policy for ${storeName} (dhakaiyasmokebd.com). How we handle orders, delivery details, and customer data in Bangladesh.`
+      : isAdminRoute
+      ? `Internal store management console for ${storeName}.`
+      : activeCategory === 'all'
+      ? `Shop authentic vapes, Caliburn G5 Pro, nic salts, freebase e-liquids, disposables, and pods at ${storeName}. Fast delivery across Dhaka & Bangladesh.`
+      : descriptions[activeCategory] ||
+        `Shop ${categoryLabel} at ${storeName} in Dhaka, Bangladesh with authentic stock and fast delivery.`;
+
+    const canonicalHref = isPrivacyPage
+      ? `${origin}/privacy-policy`
+      : activeCategory === 'all' || isAdminRoute
+      ? `${origin}/`
+      : `${origin}/?category=${encodeURIComponent(activeCategory)}`;
+
     document.title = categoryTitle;
+
+    let metaDesc = document.querySelector('meta[name="description"]');
+    if (!metaDesc) {
+      metaDesc = document.createElement('meta');
+      metaDesc.setAttribute('name', 'description');
+      document.head.appendChild(metaDesc);
+    }
+    metaDesc.setAttribute('content', description);
+
+    let canonicalEl = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonicalEl) {
+      canonicalEl = document.createElement('link');
+      canonicalEl.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalEl);
+    }
+    canonicalEl.href = canonicalHref;
+
+    let robotsEl = document.querySelector('meta[name="robots"]');
+    if (!robotsEl) {
+      robotsEl = document.createElement('meta');
+      robotsEl.setAttribute('name', 'robots');
+      document.head.appendChild(robotsEl);
+    }
+    robotsEl.setAttribute(
+      'content',
+      isAdminRoute ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'
+    );
   }, [activeCategory, layoutConfig.store?.name, layoutConfig.categoryLabels, isPrivacyPage]);
 
   useEffect(() => {
