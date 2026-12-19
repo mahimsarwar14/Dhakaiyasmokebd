@@ -1665,6 +1665,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             )}
 
             <div className="space-y-2.5">
+              <p className="text-[11px] leading-relaxed text-neutral-400 bg-neutral-950/70 border border-neutral-800/90 rounded-xl px-3 py-2.5">
+                <span className="font-semibold text-neutral-300">Please note:</span> For hygiene and safety reasons, all purchased products are non-refundable and non-exchangeable once delivered or unsealed. Review your order details carefully before confirming. Please inspect your parcel in front of the delivery rider before accepting.
+              </p>
+
               <button
                 type="submit"
                 id="checkout-place-order-btn"

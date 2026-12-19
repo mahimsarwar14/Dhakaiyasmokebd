@@ -999,7 +999,11 @@ export const POSCounter: React.FC<POSCounterProps> = ({
                 </div>
               </div>
 
-              <div style={{ textAlign: 'center', paddingTop: '10px', fontSize: '11px' }}>
+              <div style={{ textAlign: 'center', paddingTop: '8px', fontSize: '9.5px', lineHeight: 1.35 }}>
+                Please note: For hygiene &amp; safety reasons, all purchased products are non-refundable and non-exchangeable once unsealed. Please inspect your items at the counter before leaving.
+              </div>
+
+              <div style={{ textAlign: 'center', paddingTop: '8px', fontSize: '11px', fontWeight: 700 }}>
                 Thank you for shopping with us!
               </div>
             </div>

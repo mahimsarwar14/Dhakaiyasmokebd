@@ -243,6 +243,9 @@ export const OrderManager: React.FC<OrderManagerProps> = ({
           </div>
 
           <div class="footer">
+            <p style="margin: 0 0 8px 0; font-size: 10px; color: #4b5563; line-height: 1.45;">
+              <strong>Please note:</strong> For hygiene and safety reasons, all purchased products are non-refundable and non-exchangeable once delivered or unsealed. Please inspect your parcel in front of the delivery rider before accepting.
+            </p>
             Thank you for shopping at Dhakaiya Smoke! • 100% Genuine Imports • Dhaka, Bangladesh
           </div>
         </body>
