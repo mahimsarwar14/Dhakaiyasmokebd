@@ -1665,10 +1665,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             )}
 
             <div className="space-y-2.5">
-              <p className="text-[11px] leading-relaxed text-neutral-400 bg-neutral-950/70 border border-neutral-800/90 rounded-xl px-3 py-2.5">
-                <span className="font-semibold text-neutral-300">Please note:</span> For hygiene and safety reasons, all purchased products are non-refundable and non-exchangeable once delivered or unsealed. Review your order details carefully before confirming. Please inspect your parcel in front of the delivery rider before accepting.
-              </p>
-
               <button
                 type="submit"
                 id="checkout-place-order-btn"
@@ -1695,6 +1691,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <MessageCircle className="w-4 h-4" />
                 <span>Send Order to WhatsApp Manager</span>
               </button>
+
+              <p className="text-[10px] leading-relaxed text-neutral-500 text-center px-2 pt-1">
+                By placing an order, you acknowledge that for hygiene and safety reasons all purchased products are non-refundable and non-exchangeable once delivered or unsealed. Please review your order carefully and inspect your parcel in front of the delivery rider before accepting.
+              </p>
             </div>
 
             <div className="p-3 rounded-xl bg-neutral-900/50 border border-neutral-800 text-[11px] text-neutral-400 space-y-1">
