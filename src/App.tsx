@@ -584,28 +584,46 @@ export default function App() {
       script.type = 'application/ld+json';
       document.head.appendChild(script);
     }
+    const seenNames = new Set<string>();
+    const uniqueProducts = products
+      .filter((p) => {
+        const key = (p.name || '').trim().toLowerCase();
+        if (!key || seenNames.has(key)) return false;
+        seenNames.add(key);
+        return true;
+      })
+      .slice(0, 24);
+
     const itemList = {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      itemListElement: products.slice(0, 24).map((p, idx) => ({
-        '@type': 'ListItem',
-        position: idx + 1,
-        item: {
-          '@type': 'Product',
-          name: p.name,
-          brand: { '@type': 'Brand', name: p.brand },
-          description: p.description,
-          image: p.image,
-          offers: {
-            '@type': 'Offer',
-            priceCurrency: 'BDT',
-            price: p.price,
-            availability: p.inStock
-              ? 'https://schema.org/InStock'
-              : 'https://schema.org/OutOfStock'
+      numberOfItems: uniqueProducts.length,
+      itemListElement: uniqueProducts.map((p, idx) => {
+        const safeImage =
+          typeof p.image === 'string' && /^https?:\/\//i.test(p.image)
+            ? p.image
+            : 'https://www.dhakaiyasmokebd.com/hero-device.webp';
+        const numericPrice = Number(p.price);
+        return {
+          '@type': 'ListItem',
+          position: idx + 1,
+          item: {
+            '@type': 'Product',
+            name: (p.name || '').trim(),
+            ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}),
+            description: (p.description || '').replace(/[\u0000-\u001F]+/g, ' ').trim(),
+            image: safeImage,
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'BDT',
+              price: Number.isFinite(numericPrice) && numericPrice > 0 ? numericPrice : 0,
+              availability: p.inStock
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock'
+            }
           }
-        }
-      }))
+        };
+      })
     };
     script.textContent = JSON.stringify(itemList);
   }, [products]);
