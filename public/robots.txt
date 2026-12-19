@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /pos
 
-Sitemap: https://dhakaiyasmokebd.com/sitemap.xml
+Sitemap: https://www.dhakaiyasmokebd.com/sitemap.xml
