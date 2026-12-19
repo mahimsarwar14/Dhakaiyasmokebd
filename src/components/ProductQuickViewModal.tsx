@@ -248,7 +248,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
             <div className="w-full h-56 sm:h-64 md:h-72 rounded-xl bg-white/95 p-3 flex items-center justify-center overflow-hidden">
               <img
                 src={currentImg}
-                alt={selectedColor ? `${product.name} - ${selectedColor}` : product.name}
+                alt={`${product.name}${selectedColor ? ` - ${selectedColor}` : ''} price in Bangladesh – authentic ${(product.category || 'vape').replace(/[-_]/g, ' ')} at Dhakaiya Smoke`}
                 onError={handleImageFallback}
                 className="w-full h-full object-contain"
               />
@@ -269,7 +269,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                   >
                     <img
                       src={imgSrc || FALLBACK_PRODUCT_IMAGE}
-                      alt={`${product.name} view ${idx + 1}`}
+                      alt={`${product.name} view ${idx + 1} – Dhakaiya Smoke`}
                       onError={handleImageFallback}
                       className="w-full h-full object-contain"
                     />

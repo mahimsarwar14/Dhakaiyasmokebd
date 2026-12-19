@@ -157,7 +157,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
         >
           <img
             src={imgSrc}
-            alt={selectedColor ? `${product.name} - ${selectedColor}` : product.name}
+            alt={`${product.name}${selectedColor ? ` - ${selectedColor}` : ''} price in Bangladesh – authentic ${(product.category || 'vape').replace(/[-_]/g, ' ')} at Dhakaiya Smoke`}
             width={400}
             height={400}
             loading="lazy"
